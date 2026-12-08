@@ -1,0 +1,82 @@
+// Kueri bersama (React Query) untuk data master.
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "./supabase";
+import type { AnggotaRombel, Mapel, Pengampu, Profil, Rombel, Sekolah, Semester, Siswa, TahunAjaran } from "./types";
+
+async function ambil<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
+  const { data, error } = await p;
+  if (error) throw error;
+  return data as T;
+}
+
+export const useSekolah = () =>
+  useQuery({ queryKey: ["sekolah"], queryFn: () => ambil<Sekolah>(supabase.from("sekolah").select("*").eq("id", 1).single()) });
+
+export const useTahunAjaran = () =>
+  useQuery({
+    queryKey: ["tahun_ajaran"],
+    queryFn: () => ambil<TahunAjaran[]>(supabase.from("tahun_ajaran").select("*").order("nama", { ascending: false })),
+  });
+
+export const useSemester = () =>
+  useQuery({
+    queryKey: ["semester"],
+    queryFn: () => ambil<Semester[]>(supabase.from("semester").select("*").order("nomor")),
+  });
+
+/** Tahun ajaran dan semester yang sedang aktif. */
+export function usePeriodeAktif() {
+  const ta = useTahunAjaran();
+  const smt = useSemester();
+  const semester = smt.data?.find((s) => s.aktif) ?? null;
+  const tahunAjaran = ta.data?.find((t) => t.id === semester?.tahun_ajaran_id) ?? ta.data?.find((t) => t.aktif) ?? null;
+  return { tahunAjaran, semester, memuat: ta.isLoading || smt.isLoading };
+}
+
+export const useRombel = (tahunAjaranId?: string | null) =>
+  useQuery({
+    queryKey: ["rombel", tahunAjaranId ?? "semua"],
+    queryFn: () => {
+      let q = supabase.from("rombel").select("*").order("tingkat").order("nama");
+      if (tahunAjaranId) q = q.eq("tahun_ajaran_id", tahunAjaranId);
+      return ambil<Rombel[]>(q);
+    },
+  });
+
+export const usePengguna = () =>
+  useQuery({ queryKey: ["profil"], queryFn: () => ambil<Profil[]>(supabase.from("profil").select("*").order("nama")) });
+
+export const useMapel = () =>
+  useQuery({
+    queryKey: ["mapel"],
+    queryFn: () => ambil<Mapel[]>(supabase.from("mapel").select("*").order("urutan").order("nama")),
+  });
+
+export const usePengampu = (semesterId?: string | null) =>
+  useQuery({
+    enabled: Boolean(semesterId),
+    queryKey: ["pengampu", semesterId],
+    queryFn: () => ambil<Pengampu[]>(supabase.from("pengampu").select("*").eq("semester_id", semesterId!)),
+  });
+
+export const useAnggota = (rombelIds?: string[]) =>
+  useQuery({
+    enabled: Boolean(rombelIds && rombelIds.length),
+    queryKey: ["anggota_rombel", ...(rombelIds ?? [])],
+    queryFn: () => ambil<AnggotaRombel[]>(supabase.from("anggota_rombel").select("*").in("rombel_id", rombelIds!)),
+  });
+
+/** Semua siswa yang boleh dilihat pengguna ini (RLS yang menyaring). */
+export const useSiswa = () =>
+  useQuery({
+    queryKey: ["siswa"],
+    queryFn: async () => {
+      const semua: Siswa[] = [];
+      for (let dari = 0; ; dari += 1000) {
+        const bagian = await ambil<Siswa[]>(supabase.from("siswa").select("*").order("nama").range(dari, dari + 999));
+        semua.push(...bagian);
+        if (bagian.length < 1000) break;
+      }
+      return semua;
+    },
+  });

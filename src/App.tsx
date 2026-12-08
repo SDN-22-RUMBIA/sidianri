@@ -1,0 +1,69 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./lib/auth";
+import { konfigurasiAda } from "./lib/supabase";
+import { Kerangka } from "./components/Kerangka";
+import { Memuat, Pesan } from "./components/ui";
+import Masuk from "./pages/Masuk";
+import Beranda from "./pages/Beranda";
+import Akun from "./pages/Akun";
+import Segera from "./pages/Segera";
+import Nonaktif from "./pages/Nonaktif";
+
+const Kelas = lazy(() => import("./pages/Kelas"));
+const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
+const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
+const TahunAjaran = lazy(() => import("./pages/pengaturan/TahunAjaran"));
+const RombelHal = lazy(() => import("./pages/pengaturan/Rombel"));
+const Murid = lazy(() => import("./pages/pengaturan/Murid"));
+const ImporDapodik = lazy(() => import("./pages/pengaturan/ImporDapodik"));
+const MapelHal = lazy(() => import("./pages/pengaturan/Mapel"));
+const PengampuHal = lazy(() => import("./pages/pengaturan/Pengampu"));
+const Pengguna = lazy(() => import("./pages/pengaturan/Pengguna"));
+
+function KhususAdmin({ children }: { children: ReactNode }) {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+export default function App() {
+  const { memuat, sesi, profil } = useAuth();
+
+  if (!konfigurasiAda) {
+    return (
+      <div className="isi">
+        <Pesan jenis="salah">
+          Alamat database belum diatur. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY di pengaturan hosting.
+        </Pesan>
+      </div>
+    );
+  }
+  if (memuat) return <Memuat teks="Membuka SIDIANRI…" />;
+  if (!sesi) return <Masuk />;
+  if (!profil) return <Memuat teks="Menyiapkan akun…" />;
+  if (!profil.aktif) return <Nonaktif />;
+
+  return (
+    <Suspense fallback={<Memuat />}>
+      <Routes>
+        <Route element={<Kerangka />}>
+          <Route index element={<Beranda />} />
+          <Route path="kelas" element={<Kelas />} />
+          <Route path="akun" element={<Akun />} />
+          <Route path="segera/:fitur" element={<Segera />} />
+          <Route path="cetak" element={<Segera judul="Cetak" />} />
+          <Route path="pengaturan" element={<KhususAdmin><Pengaturan /></KhususAdmin>} />
+          <Route path="pengaturan/sekolah" element={<KhususAdmin><Sekolah /></KhususAdmin>} />
+          <Route path="pengaturan/tahun-ajaran" element={<KhususAdmin><TahunAjaran /></KhususAdmin>} />
+          <Route path="pengaturan/rombel" element={<KhususAdmin><RombelHal /></KhususAdmin>} />
+          <Route path="pengaturan/murid" element={<KhususAdmin><Murid /></KhususAdmin>} />
+          <Route path="pengaturan/impor-dapodik" element={<KhususAdmin><ImporDapodik /></KhususAdmin>} />
+          <Route path="pengaturan/mapel" element={<KhususAdmin><MapelHal /></KhususAdmin>} />
+          <Route path="pengaturan/pengampu" element={<KhususAdmin><PengampuHal /></KhususAdmin>} />
+          <Route path="pengaturan/pengguna" element={<KhususAdmin><Pengguna /></KhususAdmin>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
