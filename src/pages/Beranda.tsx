@@ -1,0 +1,152 @@
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { BookOpen, Check, ClipboardCheck, FileText, Mail, PencilLine, Users, ChevronRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { supabase } from "../lib/supabase";
+import { usePeriodeAktif, useRombel, useSekolah } from "../lib/data";
+import { romawi, sapaan, tanggalPanjang } from "../lib/format";
+import { LABEL_PERAN } from "../lib/types";
+import { Merek } from "../components/Logo";
+import { StatusSinkron } from "../components/ui";
+
+type Ubin = { ke: string; label: string; ikon: LucideIcon; warna: string; latar: string; segera?: boolean };
+
+const UBIN: Ubin[] = [
+  { ke: "/segera/absensi", label: "Absensi", ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", segera: true },
+  { ke: "/segera/jurnal", label: "Jurnal", ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", segera: true },
+  { ke: "/segera/nilai", label: "Nilai", ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA", segera: true },
+  { ke: "/segera/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6", segera: true },
+  { ke: "/kelas", label: "Murid", ikon: Users, warna: "#B3265E", latar: "#FCE7EF" },
+  { ke: "/segera/surat", label: "Surat", ikon: Mail, warna: "#0E7484", latar: "#DDF3F6", segera: true },
+];
+
+async function hitung(tabel: string, saring?: (q: any) => any) {
+  let q = supabase.from(tabel).select("*", { count: "exact", head: true });
+  if (saring) q = saring(q);
+  const { count, error } = await q;
+  if (error) throw error;
+  return count ?? 0;
+}
+
+function ChecklistAdmin() {
+  const sekolah = useSekolah();
+  const { tahunAjaran, semester } = usePeriodeAktif();
+  const jumlah = useQuery({
+    queryKey: ["ringkas-admin", tahunAjaran?.id, semester?.id],
+    enabled: Boolean(tahunAjaran && semester),
+    queryFn: async () => ({
+      rombel: await hitung("rombel", (q) => q.eq("tahun_ajaran_id", tahunAjaran!.id)),
+      murid: await hitung("siswa", (q) => q.eq("status", "aktif")),
+      guru: await hitung("profil", (q) => q.eq("aktif", true)),
+      pengampu: await hitung("pengampu", (q) => q.eq("semester_id", semester!.id)),
+    }),
+  });
+  const s = sekolah.data;
+  const j = jumlah.data;
+  const langkah = [
+    { label: "Data sekolah dan kepala sekolah", selesai: Boolean(s?.kepala_nama && s?.kepala_nip), ke: "/pengaturan/sekolah" },
+    { label: "Logo sekolah dan kop", selesai: Boolean(s?.logo_path), ke: "/pengaturan/sekolah" },
+    { label: "Tanggal semester aktif", selesai: Boolean(semester?.tanggal_mulai && semester?.tanggal_rapor), ke: "/pengaturan/tahun-ajaran" },
+    { label: "Akun guru", selesai: (j?.guru ?? 0) > 1, ke: "/pengaturan/pengguna", isi: j ? `${j.guru} akun` : undefined },
+    { label: "Rombel dan wali kelas", selesai: (j?.rombel ?? 0) > 0, ke: "/pengaturan/rombel", isi: j ? `${j.rombel} rombel` : undefined },
+    { label: "Data murid", selesai: (j?.murid ?? 0) > 0, ke: "/pengaturan/murid", isi: j ? `${j.murid} murid` : undefined },
+    { label: "Guru pengampu mapel", selesai: (j?.pengampu ?? 0) > 0, ke: "/pengaturan/pengampu" },
+  ];
+  const beres = langkah.filter((l) => l.selesai).length;
+  return (
+    <div className="kartu menonjol">
+      <div className="kartu-judul">
+        <h2>Persiapan data sekolah</h2>
+        <span className="redup kecil-teks">{beres} dari {langkah.length} selesai</span>
+      </div>
+      <div className="progres"><div style={{ width: `${(beres / langkah.length) * 100}%` }} /></div>
+      {langkah.map((l) => (
+        <Link key={l.label} to={l.ke} style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 48 }}>
+          {l.selesai ? (
+            <span style={{ width: 26, height: 26, borderRadius: 999, background: "var(--hijau)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+              <Check size={16} color="#fff" strokeWidth={3} />
+            </span>
+          ) : (
+            <span style={{ width: 26, height: 26, borderRadius: 999, border: "2px solid #C9D6EA", flex: "none" }} />
+          )}
+          <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{l.label}</span>
+          <span className="kecil-teks tebal" style={{ color: l.selesai ? "var(--hijau-teks)" : "var(--oranye-teks)" }}>
+            {l.isi ?? (l.selesai ? "Selesai" : "Belum")}
+          </span>
+          <ChevronRight size={18} color="var(--teks-2)" />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function KelasSaya() {
+  const { akses, profil } = useAuth();
+  const { tahunAjaran, semester } = usePeriodeAktif();
+  const rombel = useRombel(tahunAjaran?.id);
+  const waliIds = akses?.rombel_wali ?? [];
+  const terkait = akses?.rombel_terkait ?? [];
+  const daftar = (rombel.data ?? []).filter((r) => terkait.includes(r.id));
+  return (
+    <div className="kartu menonjol">
+      <div className="kartu-judul">
+        <h2>Kelas saya</h2>
+        {semester && <span className="redup kecil-teks">Semester {semester.nomor} · {tahunAjaran?.nama}</span>}
+      </div>
+      {daftar.length === 0 ? (
+        <p className="redup">
+          Anda belum ditugaskan ke kelas mana pun. Operator sekolah akan mengatur kelas dan mapel {profil?.nama ? `untuk ${profil.nama}` : ""}.
+        </p>
+      ) : (
+        daftar.map((r) => (
+          <Link key={r.id} to="/kelas" style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 52 }}>
+            <span className="inisial">{romawi(r.tingkat)}</span>
+            <span style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Kelas {r.nama}</span>
+            <span className={"lencana " + (waliIds.includes(r.id) ? "biru" : "abu")}>{waliIds.includes(r.id) ? "Wali kelas" : "Guru mapel"}</span>
+            <ChevronRight size={18} color="var(--teks-2)" />
+          </Link>
+        ))
+      )}
+    </div>
+  );
+}
+
+export default function Beranda() {
+  const { profil, isAdmin } = useAuth();
+  const sekolah = useSekolah();
+  const peranUtama = profil?.peran?.[0];
+  const ubin = UBIN;
+
+  return (
+    <>
+      <header className="pahlawan">
+        <div className="pahlawan-dalam">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <Merek />
+            <StatusSinkron />
+          </div>
+          <div>
+            <h1>{sapaan()}, {(profil?.nama ?? "").split(",")[0].trim().split(/\s+/).slice(0, 2).join(" ")}</h1>
+            <p className="sub">
+              {peranUtama ? LABEL_PERAN[peranUtama] : "Pengguna"} · {tanggalPanjang(new Date(), true)}
+            </p>
+            {sekolah.data && <p className="sub">{sekolah.data.nama}</p>}
+          </div>
+        </div>
+      </header>
+      <main className="isi angkat">
+        {isAdmin ? <ChecklistAdmin /> : <KelasSaya />}
+        <div className="ubin-grid">
+          {ubin.map((u) => (
+            <Link key={u.label} to={u.ke} className="ubin">
+              <span className="ikon" style={{ background: u.latar }}><u.ikon size={28} color={u.warna} /></span>
+              {u.label}
+              {u.segera && <span className="lencana abu" style={{ fontSize: 11, padding: "1px 7px" }}>Segera</span>}
+            </Link>
+          ))}
+        </div>
+      </main>
+    </>
+  );
+}

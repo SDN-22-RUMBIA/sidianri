@@ -1,0 +1,159 @@
+export type Peran = "superadmin" | "kepala_sekolah" | "wali_kelas" | "guru_mapel";
+export type StatusSiswa = "aktif" | "lulus" | "pindah" | "keluar";
+
+export const LABEL_PERAN: Record<Peran, string> = {
+  superadmin: "Superadmin (operator)",
+  kepala_sekolah: "Kepala sekolah",
+  wali_kelas: "Wali kelas",
+  guru_mapel: "Guru mapel",
+};
+export const SEMUA_PERAN: Peran[] = ["superadmin", "kepala_sekolah", "wali_kelas", "guru_mapel"];
+
+export const IZIN_TAMBAHAN: { kode: string; label: string }[] = [
+  { kode: "guru_asuh", label: "Guru asuh" },
+  { kode: "koordinator_p5", label: "Koordinator P5" },
+];
+
+export interface Sekolah {
+  id: number;
+  nama: string;
+  npsn: string | null;
+  nss: string | null;
+  status: string | null;
+  akreditasi: string | null;
+  alamat: string | null;
+  desa: string | null;
+  kecamatan: string | null;
+  kabupaten: string | null;
+  provinsi: string | null;
+  kode_pos: string | null;
+  telepon: string | null;
+  email: string | null;
+  website: string | null;
+  kepala_nama: string | null;
+  kepala_nip: string | null;
+  logo_path: string | null;
+  logo_pemda_path: string | null;
+  kop_baris1: string | null;
+  kop_baris2: string | null;
+  kop_baris3: string | null;
+  kertas: "A4" | "F4";
+  margin_mm: number;
+  modul: Record<string, boolean>;
+}
+
+export interface Profil {
+  id: string;
+  nama: string;
+  email: string | null;
+  nip: string | null;
+  no_wa: string | null;
+  jabatan: string | null;
+  peran: Peran[];
+  izin: string[];
+  aktif: boolean;
+}
+
+export interface TahunAjaran {
+  id: string;
+  nama: string;
+  aktif: boolean;
+}
+
+export interface Semester {
+  id: string;
+  tahun_ajaran_id: string;
+  nomor: 1 | 2;
+  aktif: boolean;
+  tanggal_mulai: string | null;
+  tanggal_selesai: string | null;
+  tanggal_rapor: string | null;
+  batas_input: string | null;
+  kunci_otomatis: string | null;
+}
+
+export interface Rombel {
+  id: string;
+  tahun_ajaran_id: string;
+  tingkat: number;
+  nama: string;
+  fase: "A" | "B" | "C";
+  wali_kelas_id: string | null;
+  aktif: boolean;
+}
+
+export interface Siswa {
+  id: string;
+  nisn: string | null;
+  nis: string | null;
+  nik: string | null;
+  nama: string;
+  nama_panggilan: string | null;
+  jk: "L" | "P" | null;
+  tempat_lahir: string | null;
+  tanggal_lahir: string | null;
+  agama: string | null;
+  anak_ke: number | null;
+  status_keluarga: string | null;
+  pendidikan_sebelumnya: string | null;
+  alamat: string | null;
+  rt: string | null;
+  rw: string | null;
+  dusun: string | null;
+  desa: string | null;
+  kecamatan: string | null;
+  kode_pos: string | null;
+  hp: string | null;
+  nama_ayah: string | null;
+  pekerjaan_ayah: string | null;
+  nama_ibu: string | null;
+  pekerjaan_ibu: string | null;
+  alamat_ortu: string | null;
+  telp_ortu: string | null;
+  nama_wali: string | null;
+  pekerjaan_wali: string | null;
+  alamat_wali: string | null;
+  telp_wali: string | null;
+  tanggal_masuk: string | null;
+  diterima_di_kelas: number | null;
+  status: StatusSiswa;
+  foto_path: string | null;
+  data_dapodik: Record<string, unknown>;
+}
+
+export interface AnggotaRombel {
+  id: string;
+  rombel_id: string;
+  siswa_id: string;
+  no_absen: number | null;
+  keputusan: "naik" | "tinggal" | "lulus" | null;
+}
+
+export interface Mapel {
+  id: string;
+  kode: string | null;
+  nama: string;
+  singkatan: string | null;
+  kelompok: "umum" | "muatan_lokal" | "pilihan";
+  urutan: number;
+  kktp: number;
+  tingkat: number[];
+  aktif: boolean;
+}
+
+export interface Pengampu {
+  id: string;
+  rombel_id: string;
+  mapel_id: string;
+  semester_id: string;
+  guru_id: string | null;
+  urutan: number | null;
+  kktp: number | null;
+}
+
+export interface Akses {
+  peran: Peran[];
+  aktif: boolean;
+  rombel_wali: string[];
+  rombel_terkait: string[];
+}
