@@ -43,6 +43,7 @@ export interface Sekolah {
   kop: BarisKop[];
   kop_garis: "tunggal" | "ganda" | "tanpa";
   kertas: "A4" | "F4";
+  hari_sekolah: 5 | 6;
   margin_mm: number;
   modul: Record<string, boolean>;
 }
@@ -209,4 +210,21 @@ export interface NilaiEkskul {
   ekskul_id: string;
   predikat: string | null;
   keterangan: string | null;
+}
+
+export type StatusHadir = "H" | "S" | "I" | "A";
+
+export interface Absensi {
+  id: string;
+  siswa_id: string;
+  rombel_id: string;
+  tanggal: string;
+  status: StatusHadir;
+  keterangan: string | null;
+}
+
+export interface HariLibur {
+  id: string;
+  tanggal: string;
+  keterangan: string;
 }

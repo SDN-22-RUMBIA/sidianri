@@ -106,3 +106,26 @@ export const useNilaiEkskul = (rombelId?: string | null, semesterId?: string | n
     queryKey: ["nilai_ekskul", rombelId, semesterId],
     queryFn: () => ambil<NilaiEkskul[]>(supabase.from("nilai_ekskul").select("*").eq("rombel_id", rombelId!).eq("semester_id", semesterId!)),
   });
+
+import type { Absensi, HariLibur } from "./types";
+
+export const useHariLibur = () =>
+  useQuery({ queryKey: ["hari_libur"], queryFn: () => ambil<HariLibur[]>(supabase.from("hari_libur").select("*").order("tanggal")) });
+
+/** Absensi harian satu rombel dalam rentang tanggal (inklusif). */
+export const useAbsensi = (rombelId?: string | null, dari?: string, sampai?: string) =>
+  useQuery({
+    enabled: Boolean(rombelId && dari && sampai),
+    queryKey: ["absensi_harian", rombelId, dari, sampai],
+    queryFn: async () => {
+      const semua: Absensi[] = [];
+      for (let i = 0; ; i += 1000) {
+        const bagian = await ambil<Absensi[]>(
+          supabase.from("absensi_harian").select("*").eq("rombel_id", rombelId!).gte("tanggal", dari!).lte("tanggal", sampai!).order("tanggal").range(i, i + 999),
+        );
+        semua.push(...bagian);
+        if (bagian.length < 1000) break;
+      }
+      return semua;
+    },
+  });

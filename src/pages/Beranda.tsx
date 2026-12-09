@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Check, ClipboardCheck, FileText, Mail, PencilLine, Users, ChevronRight } from "lucide-react";
+import { BarChart3, BookOpen, Check, ClipboardCheck, FileText, Mail, PencilLine, Users, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { usePeriodeAktif, useRombel, useSekolah } from "../lib/data";
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
+import { hariIni } from "../lib/tanggal";
 import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
 import { StatusSinkron } from "../components/ui";
@@ -13,7 +14,7 @@ import { StatusSinkron } from "../components/ui";
 type Ubin = { ke: string; label: string; ikon: LucideIcon; warna: string; latar: string; segera?: boolean };
 
 const UBIN: Ubin[] = [
-  { ke: "/segera/absensi", label: "Absensi", ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", segera: true },
+  { ke: "/absensi", label: "Absensi", ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA" },
   { ke: "/segera/jurnal", label: "Jurnal", ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", segera: true },
   { ke: "/nilai", label: "Nilai", ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA" },
   { ke: "/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6" },
@@ -88,6 +89,15 @@ function KelasSaya() {
   const waliIds = akses?.rombel_wali ?? [];
   const terkait = akses?.rombel_terkait ?? [];
   const daftar = (rombel.data ?? []).filter((r) => terkait.includes(r.id));
+  const hari = hariIni();
+  const absen = useQuery({
+    enabled: waliIds.length > 0,
+    queryKey: ["absen-hari-ini", hari, ...waliIds],
+    queryFn: async () => {
+      const { data } = await supabase.from("absensi_harian").select("rombel_id").eq("tanggal", hari).in("rombel_id", waliIds).limit(1000);
+      return new Set((data ?? []).map((x) => x.rombel_id as string));
+    },
+  });
   return (
     <div className="kartu menonjol">
       <div className="kartu-judul">
@@ -100,10 +110,12 @@ function KelasSaya() {
         </p>
       ) : (
         daftar.map((r) => (
-          <Link key={r.id} to="/kelas" style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 52 }}>
+          <Link key={r.id} to={waliIds.includes(r.id) ? "/absensi" : "/nilai"} style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 52 }}>
             <span className="inisial">{romawi(r.tingkat)}</span>
             <span style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Kelas {r.nama}</span>
-            <span className={"lencana " + (waliIds.includes(r.id) ? "biru" : "abu")}>{waliIds.includes(r.id) ? "Wali kelas" : "Guru mapel"}</span>
+            {waliIds.includes(r.id) ? (
+              absen.data?.has(r.id) ? <span className="lencana hijau">Absensi hari ini ✓</span> : <span className="lencana oranye">Absensi belum</span>
+            ) : <span className="lencana abu">Guru mapel</span>}
             <ChevronRight size={18} color="var(--teks-2)" />
           </Link>
         ))
@@ -113,10 +125,12 @@ function KelasSaya() {
 }
 
 export default function Beranda() {
-  const { profil, isAdmin } = useAuth();
+  const { profil, isAdmin, isPimpinan } = useAuth();
   const sekolah = useSekolah();
   const peranUtama = profil?.peran?.[0];
-  const ubin = UBIN;
+  const ubin: Ubin[] = isPimpinan
+    ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...UBIN]
+    : UBIN;
 
   return (
     <>

@@ -14,6 +14,8 @@ const Kelas = lazy(() => import("./pages/Kelas"));
 const Nilai = lazy(() => import("./pages/Nilai"));
 const Rapor = lazy(() => import("./pages/Rapor"));
 const Cetak = lazy(() => import("./pages/Cetak"));
+const Absensi = lazy(() => import("./pages/Absensi"));
+const Pantauan = lazy(() => import("./pages/Pantauan"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -28,6 +30,11 @@ const Pengguna = lazy(() => import("./pages/pengaturan/Pengguna"));
 function KhususAdmin({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
   return isAdmin ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+function KhususPimpinan({ children }: { children: ReactNode }) {
+  const { isPimpinan } = useAuth();
+  return isPimpinan ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 export default function App() {
@@ -56,6 +63,8 @@ export default function App() {
           <Route path="akun" element={<Akun />} />
           <Route path="segera/:fitur" element={<Segera />} />
           <Route path="nilai" element={<Nilai />} />
+          <Route path="absensi" element={<Absensi />} />
+          <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
           <Route path="cetak" element={<Cetak />} />
           <Route path="pengaturan/drive" element={<KhususAdmin><DriveHal /></KhususAdmin>} />

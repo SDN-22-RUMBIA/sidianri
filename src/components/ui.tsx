@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link, useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Loader2, Search, X, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { kirimAntrean, useAntrean } from "../lib/antrean";
 
 /* ── Kepala halaman dengan tombol Kembali ───────────── */
 export function KepalaHalaman({ judul, sub, kembali = "/", aksi }: { judul: string; sub?: string; kembali?: string | false; aksi?: ReactNode }) {
@@ -222,10 +223,33 @@ export function useDaring() {
 
 export function StatusSinkron() {
   const daring = useDaring();
+  const menunggu = useAntrean();
+  const baik = daring && menunggu === 0;
   return (
-    <span className={"status-sinkron " + (daring ? "on" : "off")} role="status">
+    <button className={"status-sinkron " + (baik ? "on" : "off")} role="status" style={{ border: 0, cursor: "pointer" }}
+      onClick={() => kirimAntrean()} title="Tekan untuk mengirim data yang menunggu">
       <span className="titik" />
-      {daring ? "Tersambung" : "Tanpa sinyal"}
-    </span>
+      {!daring ? `Offline${menunggu ? ` · ${menunggu} menunggu` : ""}` : menunggu ? `${menunggu} menunggu dikirim` : "Tersinkron"}
+    </button>
   );
+}
+
+/** Pasang sekali di akar aplikasi: kirim antrean saat sinyal kembali dan saat aplikasi dibuka. */
+export function PengirimAntrean() {
+  const { kabar } = useToast();
+  useEffect(() => {
+    const kirim = async () => {
+      const r = await kirimAntrean();
+      if (r.terkirim) kabar(`${r.terkirim} data terkirim`);
+      r.gagal.forEach((g) => kabar("Gagal dikirim: " + g, "salah"));
+    };
+    kirim();
+    window.addEventListener("online", kirim);
+    const t = setInterval(kirim, 60_000);
+    return () => {
+      window.removeEventListener("online", kirim);
+      clearInterval(t);
+    };
+  }, [kabar]);
+  return null;
 }

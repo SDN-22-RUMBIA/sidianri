@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, CheckCircle2, Pencil } from "lucide-react";
-import { useSemester, useTahunAjaran } from "../../lib/data";
+import { CalendarPlus, CheckCircle2, Pencil, Trash2 } from "lucide-react";
+import { useHariLibur, useSemester, useTahunAjaran } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { tanggalPanjang } from "../../lib/format";
 import type { Semester, TahunAjaran } from "../../lib/types";
@@ -40,6 +40,58 @@ function FormSemester({ smt, ta, tutup }: { smt: Semester; ta: TahunAjaran; tutu
         <Isian label="Kunci otomatis" {...tgl("kunci_otomatis")} bantuan="Setelah tanggal ini data semester terkunci" />
       </div>
     </Lembar>
+  );
+}
+
+function HariLibur() {
+  const libur = useHariLibur();
+  const qc = useQueryClient();
+  const { kabar } = useToast();
+  const [tgl, setTgl] = useState("");
+  const [sampai, setSampai] = useState("");
+  const [ket, setKet] = useState("");
+  async function tambah() {
+    if (!tgl || !ket.trim()) return kabar("Isi tanggal dan keterangan", "salah");
+    const baris: { tanggal: string; keterangan: string }[] = [];
+    const akhir = sampai && sampai >= tgl ? sampai : tgl;
+    for (let d = new Date(tgl + "T00:00:00"); ; d.setDate(d.getDate() + 1)) {
+      const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (t > akhir || baris.length > 60) break;
+      baris.push({ tanggal: t, keterangan: ket.trim() });
+    }
+    const { error } = await supabase.from("hari_libur").upsert(baris, { onConflict: "tanggal" });
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["hari_libur"] });
+    setTgl(""); setSampai(""); setKet("");
+    kabar(`${baris.length} hari libur ditambahkan`);
+  }
+  async function hapus(id: string) {
+    const { error } = await supabase.from("hari_libur").delete().eq("id", id);
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["hari_libur"] });
+  }
+  const mendatang = (libur.data ?? []).filter((l) => l.tanggal >= new Date().toISOString().slice(0, 7) + "-01");
+  return (
+    <div className="kartu">
+      <h2>Hari libur dan hari tidak efektif</h2>
+      <p className="redup kecil-teks">Hari Minggu otomatis libur. Tanggal di sini tidak dihitung sebagai hari absensi.</p>
+      <div className="kisi-isian tiga">
+        <Isian label="Dari tanggal" type="date" value={tgl} onChange={(e) => setTgl(e.target.value)} />
+        <Isian label="Sampai (opsional)" type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} />
+        <Isian label="Keterangan" value={ket} onChange={(e) => setKet(e.target.value)} placeholder="mis. Libur semester" />
+      </div>
+      <button className="tombol kedua" onClick={tambah}><CalendarPlus size={20} /> Tambah hari libur</button>
+      {mendatang.length > 0 && (
+        <div className="daftar-menu">
+          {mendatang.map((l) => (
+            <div key={l.id} className="baris-orang" style={{ cursor: "default", minHeight: 52 }}>
+              <span className="teks"><div className="tebal">{tanggalPanjang(l.tanggal, true)}</div><div className="ket">{l.keterangan}</div></span>
+              <button className="tombol-ikon" style={{ background: "#fdecec", color: "var(--merah)" }} aria-label={`Hapus libur ${l.tanggal}`} onClick={() => hapus(l.id)}><Trash2 size={18} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -122,6 +174,7 @@ export default function TahunAjaranHal() {
             ))}
           </div>
         ))}
+        <HariLibur />
       </main>
       {ubah && <FormSemester smt={ubah.s} ta={ubah.t} tutup={() => setUbah(null)} />}
       {baru && (

@@ -160,10 +160,12 @@ export default function SekolahHal() {
         </div>
 
         <div className="kartu">
-          <h2>Kertas cetak bawaan</h2>
+          <h2>Kertas cetak dan hari sekolah</h2>
           <div className="kisi-isian dua">
             <Pilihan label="Ukuran kertas" nilai={d.kertas} ubah={(v) => set("kertas", v as "A4" | "F4")}
               pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
+            <Pilihan label="Hari sekolah per pekan" nilai={d.hari_sekolah} ubah={(v) => set("hari_sekolah", Number(v) as 5 | 6)}
+              pilihan={[{ nilai: 6, label: "6 hari (Senin–Sabtu)" }, { nilai: 5, label: "5 hari (Senin–Jumat)" }]} bantuan="Dipakai untuk menghitung hari efektif absensi" />
             <Isian label="Margin (mm)" type="number" min={5} max={50} value={d.margin_mm}
               onChange={(e) => set("margin_mm", Number(e.target.value))} bantuan="Standar 20 mm (2 cm)" />
           </div>

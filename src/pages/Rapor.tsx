@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useEkskul, useNilai, useNilaiEkskul, useRaporKelas, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MuridKelas } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
+import { simpanAtauAntre } from "../lib/antrean";
 import type { Rapor as DataRapor } from "../lib/types";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
@@ -70,13 +71,16 @@ export default function Rapor() {
 
   async function ubahRapor(siswaId: string, ubah: Partial<DataRapor>) {
     const lama = petaRapor.get(siswaId);
-    const { error } = await supabase.from("rapor").upsert(
-      { siswa_id: siswaId, rombel_id: rid, semester_id: semester!.id, sakit: lama?.sakit ?? 0, izin: lama?.izin ?? 0, alpa: lama?.alpa ?? 0,
-        kokurikuler: lama?.kokurikuler ?? null, catatan_wali: lama?.catatan_wali ?? null, ...ubah },
-      { onConflict: "siswa_id,semester_id" },
-    );
-    if (error) return kabar(pesanGalat(error), "salah");
-    segarkan();
+    try {
+      const hasil = await simpanAtauAntre("rapor",
+        [{ siswa_id: siswaId, rombel_id: rid, semester_id: semester!.id, sakit: lama?.sakit ?? 0, izin: lama?.izin ?? 0, alpa: lama?.alpa ?? 0,
+          kokurikuler: lama?.kokurikuler ?? null, catatan_wali: lama?.catatan_wali ?? null, ...ubah }],
+        "siswa_id,semester_id", "Data rapor");
+      if (hasil === "antre") kabar("Tanpa sinyal: disimpan di HP dan dikirim nanti", "info");
+      else segarkan();
+    } catch (e) {
+      kabar(pesanGalat(e), "salah");
+    }
   }
 
   async function ubahEkskul(s: MuridKelas, predikat: string | null, keterangan?: string) {
@@ -137,6 +141,37 @@ export default function Rapor() {
     setTemplat(null);
     setTeksTemplat("");
     kabar(`${isiBaru.length} murid terisi. Sunting supaya sesuai tiap anak.`);
+  }
+
+  async function ambilAbsensi() {
+    if (!semester) return;
+    const dari = semester.tanggal_mulai ?? "1900-01-01";
+    const sampai = semester.tanggal_selesai ?? "2999-12-31";
+    const { data, error } = await supabase.from("absensi_harian").select("siswa_id, status")
+      .eq("rombel_id", rid).gte("tanggal", dari).lte("tanggal", sampai).neq("status", "H").limit(20000);
+    if (error) return kabar(pesanGalat(error), "salah");
+    const { count } = await supabase.from("absensi_harian").select("*", { count: "exact", head: true })
+      .eq("rombel_id", rid).gte("tanggal", dari).lte("tanggal", sampai);
+    if (!count) return kabar("Belum ada absensi harian untuk kelas ini di rentang semester", "info");
+    const ok = await tanya({
+      judul: "Ambil dari absensi harian?",
+      isi: `Angka Sakit, Izin, dan Tanpa keterangan semua murid diganti dengan rekap absensi harian ${tanggalPanjang(semester.tanggal_mulai)} sampai ${tanggalPanjang(semester.tanggal_selesai)}. Angka masih bisa diubah sesudahnya.`,
+      ya: "Ambil",
+    });
+    if (!ok) return;
+    const baris = isi.murid.map((s) => {
+      const milik = (data ?? []).filter((a) => a.siswa_id === s.id);
+      const lama = petaRapor.get(s.id);
+      return {
+        siswa_id: s.id, rombel_id: rid, semester_id: semester.id,
+        sakit: milik.filter((a) => a.status === "S").length, izin: milik.filter((a) => a.status === "I").length, alpa: milik.filter((a) => a.status === "A").length,
+        kokurikuler: lama?.kokurikuler ?? null, catatan_wali: lama?.catatan_wali ?? null,
+      };
+    });
+    const { error: e2 } = await supabase.from("rapor").upsert(baris, { onConflict: "siswa_id,semester_id" });
+    if (e2) return kabar(pesanGalat(e2), "salah");
+    segarkan();
+    kabar("Kehadiran rapor diisi dari absensi harian");
   }
 
   // kelengkapan
@@ -201,6 +236,9 @@ export default function Rapor() {
                 {tab === "kehadiran" && (
                   <>
                     <Pesan>Isi jumlah hari Sakit, Izin, dan Tanpa keterangan selama semester. Kosong berarti 0 (tercetak "-").</Pesan>
+                    {boleh && !terkunci && (
+                      <button className="tombol kedua" onClick={ambilAbsensi}><ClipboardCheck size={20} /> Ambil dari absensi harian</button>
+                    )}
                     <div className="daftar-menu">
                       {isi.murid.map((s) => {
                         const x = petaRapor.get(s.id);

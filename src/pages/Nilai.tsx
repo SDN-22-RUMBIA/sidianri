@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { useNilai } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MapelKelas, type MuridKelas } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
+import { simpanAtauAntre } from "../lib/antrean";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../lib/excel";
 import type { NilaiAkhir } from "../lib/types";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
@@ -112,15 +113,16 @@ export default function Nilai() {
 
   async function simpan(siswaId: string, ubah: { nilai?: number | null; capaian?: string | null }) {
     const ada = nilaiMapel.find((n) => n.siswa_id === siswaId);
-    const { error } = await supabase.from("nilai_akhir").upsert(
-      { siswa_id: siswaId, rombel_id: rid, mapel_id: mid, semester_id: semester!.id, nilai: ada?.nilai ?? null, capaian: ada?.capaian ?? null, ...ubah },
-      { onConflict: "siswa_id,mapel_id,semester_id" },
-    );
-    if (error) {
+    try {
+      const hasil = await simpanAtauAntre("nilai_akhir",
+        [{ siswa_id: siswaId, rombel_id: rid, mapel_id: mid, semester_id: semester!.id, nilai: ada?.nilai ?? null, capaian: ada?.capaian ?? null, ...ubah }],
+        "siswa_id,mapel_id,semester_id", "Nilai");
+      if (hasil === "antre") kabar("Tanpa sinyal: nilai disimpan di HP dan dikirim nanti", "info");
+      else qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester?.id] });
+    } catch (error) {
       kabar(pesanGalat(error), "salah");
       throw error;
     }
-    qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester?.id] });
   }
 
   async function susunSemua() {
