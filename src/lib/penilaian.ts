@@ -123,22 +123,53 @@ export function usulCentang(perTP: Map<string, number>, tpId: string, kktp: numb
   return v === undefined ? null : v >= kktp;
 }
 
+/** Gabung daftar TP dengan "serta", karena rumusan TP sering sudah memuat kata "dan". */
 function gabung(x: string[]) {
-  return x.length <= 1 ? x.join("") : `${x.slice(0, -1).join(", ")} dan ${x[x.length - 1]}`;
+  return x.length <= 1 ? x.join("") : `${x.slice(0, -1).join(", ")} serta ${x[x.length - 1]}`;
 }
 
-/** Kalimat capaian kompetensi dari centang TP (pola blueprint), dua TP terkuat dan terlemah. */
+/** Nama panggilan murid untuk deskripsi rapor ("Ananda Rani"). */
+export function panggilan(s: { nama: string; nama_panggilan?: string | null }) {
+  const p = s.nama_panggilan?.trim();
+  if (p) return p;
+  const k = s.nama.trim().split(/\s+/);
+  const lewati = ["muh", "muh.", "muhammad", "moh", "moh.", "andi", "a.", "nur", "st", "st.", "sitti", "siti"];
+  const kata = k.find((x) => !lewati.includes(x.toLowerCase())) ?? k[0];
+  return kata.charAt(0).toUpperCase() + kata.slice(1).toLowerCase();
+}
+
+/**
+ * Kalimat capaian kompetensi dari centang TP (pola blueprint).
+ * - semua TP tercapai: penguasaan + "siap ke tingkat yang lebih menantang";
+ * - tidak ada yang tercapai: perlu bimbingan + kalimat penyemangat;
+ * - sebagian: TP terkuat yang tercapai + TP terlemah yang belum (perlu peningkatan / bimbingan).
+ * Paling banyak `maks` TP disebut per kalimat agar deskripsi tetap ringkas.
+ */
 export function deskripsiTP(pgl: string, akhir: number | null, kktp: number, tp: TP[], centang: Map<string, boolean>, perTP: Map<string, number>, maks = 2) {
   const label = (t: TP) => (t.ringkas?.trim() || t.rumusan.trim()).replace(/\.$/, "");
-  const ya = tp.filter((t) => centang.get(t.id) === true).sort((a, b) => (perTP.get(b.id) ?? 0) - (perTP.get(a.id) ?? 0));
+  const ya = tp.filter((t) => centang.get(t.id) === true)
+    .sort((a, b) => (perTP.get(b.id) ?? -1) - (perTP.get(a.id) ?? -1) || a.urutan - b.urutan);
   const tidak = tp.filter((t) => centang.get(t.id) === false || (centang.get(t.id) === undefined && perTP.has(t.id) && perTP.get(t.id)! < kktp))
-    .sort((a, b) => (perTP.get(a.id) ?? 0) - (perTP.get(b.id) ?? 0));
-  const n = akhir ?? 0;
+    .sort((a, b) => (perTP.get(a.id) ?? 101) - (perTP.get(b.id) ?? 101) || a.urutan - b.urutan);
   if (!ya.length && !tidak.length) return "";
-  if (!ya.length) return `Ananda ${pgl} perlu bimbingan dalam ${gabung(tidak.slice(0, maks).map(label))}.`;
-  const k1 = `Ananda ${pgl} menunjukkan penguasaan yang ${n >= 90 ? "sangat baik" : "baik"} dalam ${gabung(ya.slice(0, maks).map(label))}.`;
-  if (!tidak.length) return `${k1} Ananda siap mengembangkan materi ini ke tingkat yang lebih menantang.`;
-  return `${k1} Perlu ${n < kktp ? "bimbingan" : "peningkatan"} dalam ${gabung(tidak.slice(0, maks).map(label))}.`;
+  const tingkat = akhir === null ? "baik" : akhir >= 90 ? "sangat baik" : akhir >= kktp ? "baik" : "cukup";
+  const sebut = (x: TP[]) => gabung(x.slice(0, maks).map(label));
+
+  // semua TP tercapai
+  if (tp.length > 0 && ya.length === tp.length) {
+    const inti = tp.length > maks ? `seluruh tujuan pembelajaran, terutama ${sebut(ya)}` : sebut(ya);
+    return `Ananda ${pgl} menunjukkan penguasaan yang ${tingkat} dalam ${inti}. Ananda siap mengembangkan kemampuan ini ke tingkat yang lebih menantang.`;
+  }
+  // tidak ada TP yang tercapai
+  if (!ya.length) {
+    const semua = tidak.length === tp.length;
+    return semua
+      ? `Ananda ${pgl} belum mencapai tujuan pembelajaran semester ini dan perlu bimbingan, terutama dalam ${sebut(tidak)}. Dengan pendampingan dan latihan yang teratur, Ananda dapat mencapainya.`
+      : `Ananda ${pgl} perlu bimbingan dalam ${sebut(tidak)}. Dengan pendampingan dan latihan yang teratur, Ananda dapat mencapainya.`;
+  }
+  const k1 = `Ananda ${pgl} menunjukkan penguasaan yang ${tingkat} dalam ${sebut(ya)}.`;
+  if (!tidak.length) return k1;
+  return `${k1} Perlu ${akhir !== null && akhir < kktp ? "bimbingan" : "peningkatan"} dalam ${sebut(tidak)}.`;
 }
 
 /* ── Kelengkapan penilaian satu kelas (semua mapel) ─────────────────────────── */

@@ -1,5 +1,5 @@
 // Layar penilaian lengkap di menu Nilai: Daftar TP, Input nilai per penilaian, Centang TP, Remedi.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ClipboardList, Download, FileUp, Plus, Printer, Sparkles, X } from "lucide-react";
@@ -9,7 +9,7 @@ import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../../lib/excel";
 import type { MapelKelas, MuridKelas } from "../../lib/kelas";
 import type { NilaiAkhir, Rombel } from "../../lib/types";
 import {
-  LABEL_JENIS, SINGKAT_JENIS, URUT_JENIS, hitungMurid, statusTP, usulCentang, type Bobot, type Komponen, type JenisKomponen, type Remedi, type TP, type usePenilaian,
+  LABEL_JENIS, SINGKAT_JENIS, URUT_JENIS, deskripsiTP, hitungMurid, panggilan, statusTP, usulCentang, type Bobot, type Komponen, type JenisKomponen, type Remedi, type TP, type usePenilaian,
 } from "../../lib/penilaian";
 import { Isian, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../../components/ui";
 import { tanggalPanjang } from "../../lib/format";
@@ -326,22 +326,58 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
 }
 
 /* ── Centang capaian TP ────────────────────────────────── */
-export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir }: Dasar & { hadir: Map<string, number | null> | undefined }) {
+/** Peta centang satu murid: tersimpan (atau ubahan yang sedang dikirim), selain itu usulan dari nilai. */
+function petaCentang(sid: string, tp: TP[], tersimpan: (s: string, t: string) => boolean | undefined, perTP: Map<string, number> | undefined, kktp: number) {
+  return new Map(tp.map((t) => [t.id, tersimpan(sid, t.id) ?? usulCentang(perTP ?? new Map(), t.id, kktp) ?? undefined])) as Map<string, boolean>;
+}
+
+export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir, nilaiAkhir = [], segarkanNilai }: Dasar & {
+  hadir: Map<string, number | null> | undefined; nilaiAkhir?: NilaiAkhir[]; segarkanNilai?: () => void;
+}) {
   const qc = useQueryClient();
   const { kabar } = useToast();
   const tp = d.tp.data ?? [];
   const komponen = d.komponen.data ?? [];
   const nilai = d.nilai.data ?? [];
-  const tersimpan = (s: string, t: string) => d.capaian.data?.find((x) => x.siswa_id === s && x.tp_id === t)?.tercapai;
-  const perTP = useMemo(() => new Map(murid.map((s) => [s.id, hitungMurid(s.id, komponen, nilai, d.bobot, hadir?.get(s.id)).perTP])), [murid, komponen, nilai, d.bobot, hadir]);
+  // ubahan yang baru diketuk tampil seketika, sebelum data dari server kembali
+  const [lokal, setLokal] = useState<Map<string, boolean>>(new Map());
+  useEffect(() => { setLokal(new Map()); }, [d.capaian.data]);
+  const tersimpan = (s: string, t: string) => lokal.get(s + "|" + t) ?? d.capaian.data?.find((x) => x.siswa_id === s && x.tp_id === t)?.tercapai;
+  const hitungan = useMemo(() => new Map(murid.map((s) => [s.id, hitungMurid(s.id, komponen, nilai, d.bobot, hadir?.get(s.id))])), [murid, komponen, nilai, d.bobot, hadir]);
+  const perTP = useMemo(() => new Map([...hitungan].map(([k, h]) => [k, h.perTP])), [hitungan]);
   const segarkan = () => qc.invalidateQueries({ queryKey: ["capaian_tp", ...d.kunci] });
+  const na = (s: MuridKelas) => nilaiAkhir.find((n) => n.siswa_id === s.id && n.mapel_id === m.id);
+  /** nilai yang dipakai untuk kata "sangat baik/baik/cukup": nilai akhir tersimpan, kalau belum ada hasil hitungan */
+  const nilaiPakai = (s: MuridKelas) => na(s)?.nilai ?? hitungan.get(s.id)?.akhir ?? null;
+  const desk = (s: MuridKelas, peta: Map<string, boolean>) => deskripsiTP(panggilan(s), nilaiPakai(s), m.kktpEfektif, tp, peta, perTP.get(s.id) ?? new Map());
+
+  /** Simpan deskripsi ke Nilai akhir bila deskripsi di sana kosong atau masih buatan otomatis sebelumnya (belum disunting guru). */
+  async function perbaruiDeskripsi(daftar: { s: MuridKelas; lama: string; baru: string }[]) {
+    const isi = daftar.filter(({ s, lama, baru }) => {
+      const kini = na(s)?.capaian?.trim() ?? "";
+      return baru && baru !== kini && (!kini || kini === lama);
+    }).map(({ s, baru }) => ({ siswa_id: s.id, rombel_id: r.id, mapel_id: m.id, semester_id: sid, nilai: na(s)?.nilai ?? null, capaian: baru }));
+    if (!isi.length) return;
+    const { error } = await supabase.from("nilai_akhir").upsert(isi, { onConflict: "siswa_id,mapel_id,semester_id" });
+    if (!error) segarkanNilai?.();
+  }
 
   async function setel(s: MuridKelas, t: TP, v: boolean) {
+    const lama = desk(s, petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif));
+    const petaBaru = petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif);
+    petaBaru.set(t.id, v);
+    setLokal((x) => new Map(x).set(s.id + "|" + t.id, v));
     try {
       const h = await simpanAtauAntre("capaian_tp", [{ tp_id: t.id, siswa_id: s.id, rombel_id: r.id, mapel_id: m.id, semester_id: sid, tercapai: v }], "tp_id,siswa_id", "Centang TP");
       if (h === "antre") kabar("Tanpa sinyal: disimpan di HP dan dikirim nanti", "info");
-      else segarkan();
-    } catch (e) { kabar(pesanGalat(e), "salah"); }
+      else {
+        segarkan();
+        await perbaruiDeskripsi([{ s, lama, baru: desk(s, petaBaru) }]);
+      }
+    } catch (e) {
+      setLokal((x) => { const y = new Map(x); y.delete(s.id + "|" + t.id); return y; });
+      kabar(pesanGalat(e), "salah");
+    }
   }
   async function terapkanUsulan() {
     const isi = murid.filter((s) => !terkunci(s)).flatMap((s) => tp.map((t) => {
@@ -353,47 +389,72 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir }: Dasa
     const { error } = await supabase.from("capaian_tp").upsert(isi as object[], { onConflict: "tp_id,siswa_id" });
     if (error) return kabar(pesanGalat(error), "salah");
     segarkan();
+    // peta sesudah = peta sebelum (usulan sudah ikut di dalamnya), jadi deskripsi kosong langsung terisi
+    await perbaruiDeskripsi(murid.filter((s) => !terkunci(s)).map((s) => {
+      const peta = petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif);
+      return { s, lama: "", baru: desk(s, peta) };
+    }));
     kabar(`${isi.length} centang diisi dari nilai. Periksa dan ubah bila perlu.`);
   }
 
   if (!tp.length) return <div className="kartu"><Kosong ikon={Check} judul="Belum ada TP" ket="Isi Daftar TP dulu." /></div>;
   return (
     <>
-      <Pesan>Centang TP yang sudah tercapai. Usulan otomatis: TP tercapai bila rata-rata nilai penilaian yang dikaitkan ke TP itu mencapai KKTP {m.kktpEfektif}.</Pesan>
+      <Pesan>Centang TP yang sudah tercapai. Usulan otomatis: TP tercapai bila rata-rata nilai penilaian yang dikaitkan ke TP itu mencapai KKTP {m.kktpEfektif}. Deskripsi rapor di bawah nama murid ikut berubah setiap kali TP dicentang.</Pesan>
       {boleh && <button className="tombol kedua" onClick={terapkanUsulan}><Sparkles size={20} /> Isi centang dari nilai (yang masih kosong)</button>}
       <div className="kecil-teks redup" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {tp.map((t) => <span key={t.id}><strong>{t.kode}</strong> {t.ringkas || t.rumusan};</span>)}
       </div>
       {d.capaian.isLoading ? <Memuat /> : (
         <div className="daftar-menu">
-          {murid.map((s) => (
-            <div key={s.id} className="kartu" style={{ gap: 8, padding: 12 }}>
-              <strong>{s.no_absen ? `${s.no_absen}. ` : ""}{s.nama}{terkunci(s) && <span className="kecil-teks redup"> · terkunci</span>}</strong>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {tp.map((t) => {
-                  const v = tersimpan(s.id, t.id);
-                  const u = usulCentang(perTP.get(s.id)!, t.id, m.kktpEfektif);
-                  const tampil = v ?? u;
-                  return (
-                    <button key={t.id} disabled={!boleh || terkunci(s)} onClick={() => setel(s, t, !(tampil ?? false))}
-                      title={t.rumusan + (perTP.get(s.id)?.has(t.id) ? ` · rata-rata ${Math.round(perTP.get(s.id)!.get(t.id)!)}` : "")}
-                      className="chip" style={{
-                        minHeight: 42, padding: "0 12px", gap: 4,
-                        background: tampil === true ? (v === undefined ? "#E7F6EE" : "var(--hijau)") : tampil === false ? (v === undefined ? "#FFF3E6" : "#FDE3E3") : "#fff",
-                        color: tampil === true && v !== undefined ? "#fff" : "var(--teks)",
-                        borderStyle: v === undefined ? "dashed" : "solid",
-                        borderColor: v === undefined ? "var(--merah)" : undefined,
-                      }}>
-                      {tampil === true ? <Check size={16} /> : tampil === false ? <X size={16} /> : null}{t.kode}
-                    </button>
-                  );
-                })}
+          {murid.map((s) => {
+            const peta = petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif);
+            const deskripsi = desk(s, peta);
+            const tersimpanNa = na(s);
+            const nAkhir = tersimpanNa?.nilai ?? null;
+            const nHitung = hitungan.get(s.id)?.akhir ?? null;
+            const capKini = tersimpanNa?.capaian?.trim() ?? "";
+            const beda = capKini && deskripsi && capKini !== deskripsi;
+            return (
+              <div key={s.id} className="kartu" style={{ gap: 8, padding: 12 }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+                  <strong style={{ flex: 1 }}>{s.no_absen ? `${s.no_absen}. ` : ""}{s.nama}{terkunci(s) && <span className="kecil-teks redup"> · terkunci</span>}</strong>
+                  <span className={"lencana " + (nAkhir === null && nHitung === null ? "abu" : (nAkhir ?? nHitung)! < m.kktpEfektif ? "oranye" : "hijau")}
+                    title={nAkhir === null ? "Belum ada nilai akhir tersimpan; angka ini hasil hitungan dari penilaian" : "Nilai akhir tersimpan"}>
+                    Nilai akhir {nAkhir ?? (nHitung !== null ? `${nHitung} (hitungan)` : "–")}
+                  </span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {tp.map((t) => {
+                    const v = tersimpan(s.id, t.id);
+                    const u = usulCentang(perTP.get(s.id)!, t.id, m.kktpEfektif);
+                    const tampil = v ?? u;
+                    return (
+                      <button key={t.id} disabled={!boleh || terkunci(s)} onClick={() => setel(s, t, !(tampil ?? false))}
+                        title={t.rumusan + (perTP.get(s.id)?.has(t.id) ? ` · rata-rata ${Math.round(perTP.get(s.id)!.get(t.id)!)}` : "")}
+                        className="chip" style={{
+                          minHeight: 42, padding: "0 12px", gap: 4,
+                          background: tampil === true ? (v === undefined ? "#E7F6EE" : "var(--hijau)") : tampil === false ? (v === undefined ? "#FFF3E6" : "#FDE3E3") : "#fff",
+                          color: tampil === true && v !== undefined ? "#fff" : "var(--teks)",
+                          borderStyle: v === undefined ? "dashed" : "solid",
+                          borderColor: v === undefined ? "var(--merah)" : undefined,
+                        }}>
+                        {tampil === true ? <Check size={16} /> : tampil === false ? <X size={16} /> : null}{t.kode}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ fontSize: 13, lineHeight: 1.45, background: "#F4F7FB", borderRadius: 10, padding: "8px 10px", color: deskripsi ? "var(--teks)" : "var(--redup, #66778F)" }}>
+                  <span style={{ fontWeight: 700, color: "var(--biru)" }}>Deskripsi rapor: </span>
+                  {deskripsi || "Centang minimal satu TP (tercapai atau belum) agar deskripsi tersusun."}
+                  {beda && <div className="redup" style={{ fontSize: 12, marginTop: 4 }}>Deskripsi yang tersimpan di Nilai akhir berbeda (sudah disunting atau dibuat dengan cara lain), jadi tidak diganti otomatis. Untuk memakai versi ini: tab Nilai akhir → Deskripsi dari centang TP → centang Timpa.</div>}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
-      <p className="kecil-teks redup">Garis merah putus-putus = belum disimpan (warna di dalamnya usulan dari nilai). Ketuk untuk menyimpan atau membalik centang. Rapor tidak bisa diajukan selama masih ada TP yang belum dicentang.</p>
+      <p className="kecil-teks redup">Garis merah putus-putus = belum disimpan (warna di dalamnya usulan dari nilai). Ketuk untuk menyimpan atau membalik centang. Deskripsi tersimpan otomatis ke tab Nilai akhir selama belum disunting manual. Rapor tidak bisa diajukan selama masih ada TP yang belum dicentang.</p>
     </>
   );
 }

@@ -100,6 +100,8 @@ const BAGIAN: Bagian[] = [
     langkah: [
       "Di menu Nilai, angka merah pada tab menunjukkan isian yang masih kosong; kotak nilai merah berarti belum diisi.",
       "TP bergaris merah putus-putus berarti belum dicentang. Tekan Isi centang dari nilai, lalu periksa.",
+      "Di tab Centang TP, setiap murid menampilkan nilai akhir dan deskripsi rapor yang tersusun dari centangnya. Ketuk TP (hijau = tercapai, merah = belum) dan lihat deskripsinya berubah; deskripsi ikut tersimpan ke Nilai akhir selama belum disunting.",
+      "Nilai akhir diisi manual atau lewat leger? Di tab Nilai akhir tekan Deskripsi dari centang TP untuk menyusun deskripsi tanpa mengubah nilai.",
       "Rapor baru bisa diajukan bila semua penilaian, centang TP, nilai akhir, dan catatan wali kelas terisi (semester 2: juga keputusan naik/tinggal/lulus).",
       "Di Rapor → Ajukan & cetak terlihat daftar murid dan mapel yang masih kosong.",
     ],

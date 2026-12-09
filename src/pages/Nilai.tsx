@@ -9,20 +9,13 @@ import { simpanAtauAntre } from "../lib/antrean";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../lib/excel";
 import type { NilaiAkhir } from "../lib/types";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
-import { SINGKAT_JENIS, URUT_JENIS, cekKelengkapan, deskripsiTP, hitungMurid, useKehadiranPersen, useKelengkapanKelas, usePenilaian, useRemediKelas, usulCentang } from "../lib/penilaian";
+import { SINGKAT_JENIS, URUT_JENIS, panggilan, cekKelengkapan, deskripsiTP, hitungMurid, useKehadiranPersen, useKelengkapanKelas, usePenilaian, useRemediKelas, usulCentang } from "../lib/penilaian";
 import { KartuBobot, TabCentang, TabInput, TabRemedi, TabTP } from "./nilai/Penilaian";
 import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
 
 type Tab = "akhir" | "tp" | "input" | "centang" | "remedi";
 
-export function panggilan(s: MuridKelas) {
-  const p = s.nama_panggilan?.trim();
-  if (p) return p;
-  const k = s.nama.trim().split(/\s+/);
-  const lewati = ["muh", "muh.", "muhammad", "moh", "moh.", "andi", "a.", "nur", "st", "st.", "sitti", "siti"];
-  const kata = k.find((x) => !lewati.includes(x.toLowerCase())) ?? k[0];
-  return kata.charAt(0).toUpperCase() + kata.slice(1).toLowerCase();
-}
+export { panggilan };
 
 /** Kalimat capaian sesuai pola blueprint. */
 export function susunCapaian(s: MuridKelas, nilai: number | null, kktp: number, kuat: string, perlu: string) {
@@ -100,6 +93,7 @@ export default function Nilai() {
   const [timpa, setTimpa] = useState(false);
   const [tab, setTab] = useState<Tab>("akhir");
   const [hitung, setHitung] = useState<{ timpa: boolean } | null>(null);
+  const [dariCentang, setDariCentang] = useState<{ timpa: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const legerRef = useRef<HTMLInputElement>(null);
   const [hasilLeger, setHasilLeger] = useState<null | { masuk: number; mapel: number; murid: number; catatan: string[] }>(null);
@@ -207,6 +201,31 @@ export default function Nilai() {
     qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester?.id] });
     setHitung(null);
     kabar(`Nilai akhir ${baris.length} murid dihitung${tp.length ? " dan deskripsi disusun dari centang TP" : ""}. Periksa dan sunting bila perlu.`);
+  }
+
+  /** Deskripsi dari centang TP tanpa mengubah nilai akhir (cocok untuk nilai yang diisi manual atau lewat leger). */
+  function deskDariCentang(s: MuridKelas) {
+    if (!m) return "";
+    const tp = d.tp.data ?? [];
+    const h = rincian.get(s.id);
+    const peta = new Map(tp.map((t) => [t.id, d.capaian.data?.find((c) => c.siswa_id === s.id && c.tp_id === t.id)?.tercapai ?? usulCentang(h?.perTP ?? new Map(), t.id, m.kktpEfektif) ?? undefined])) as Map<string, boolean>;
+    const na = nilaiMapel.find((x) => x.siswa_id === s.id)?.nilai ?? h?.akhir ?? null;
+    return deskripsiTP(panggilan(s), na, m.kktpEfektif, tp, peta, h?.perTP ?? new Map());
+  }
+  async function terapkanDariCentang() {
+    if (!m || !dariCentang) return;
+    const baris = isi.murid.filter((s) => !terkunci(s)).map((s) => {
+      const ada = nilaiMapel.find((x) => x.siswa_id === s.id);
+      const desk = deskDariCentang(s);
+      if (!desk || (!dariCentang.timpa && ada?.capaian?.trim())) return null;
+      return { siswa_id: s.id, rombel_id: rid, mapel_id: mid, semester_id: semester!.id, nilai: ada?.nilai ?? null, capaian: desk };
+    }).filter(Boolean);
+    if (!baris.length) return kabar("Tidak ada deskripsi yang perlu diisi. Centang TP dulu, atau pilih Timpa.", "info");
+    const { error } = await supabase.from("nilai_akhir").upsert(baris as object[], { onConflict: "siswa_id,mapel_id,semester_id" });
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester?.id] });
+    setDariCentang(null);
+    kabar(`Deskripsi ${baris.length} murid disusun dari centang TP. Nilai akhir tidak berubah.`, "berhasil");
   }
 
   async function unduh() {
@@ -384,8 +403,8 @@ export default function Nilai() {
             )}
             {m && r && semester && tab !== "akhir" && (() => {
               const dasar = { r, m, sid: semester.id, boleh, murid: isi.murid, terkunci, d };
-              if (!boleh && tab !== "remedi") return <><Pesan>Mapel ini diampu guru lain. Anda hanya dapat melihat.</Pesan>{tab === "tp" ? <TabTP {...dasar} /> : tab === "input" ? <TabInput {...dasar} /> : <TabCentang {...dasar} hadir={hadir.data} />}</>;
-              return tab === "tp" ? <TabTP {...dasar} /> : tab === "input" ? <TabInput {...dasar} /> : tab === "centang" ? <TabCentang {...dasar} hadir={hadir.data} />
+              if (!boleh && tab !== "remedi") return <><Pesan>Mapel ini diampu guru lain. Anda hanya dapat melihat.</Pesan>{tab === "tp" ? <TabTP {...dasar} /> : tab === "input" ? <TabInput {...dasar} /> : <TabCentang {...dasar} hadir={hadir.data} nilaiAkhir={nilai.data ?? []} />}</>;
+              return tab === "tp" ? <TabTP {...dasar} /> : tab === "input" ? <TabInput {...dasar} /> : tab === "centang" ? <TabCentang {...dasar} hadir={hadir.data} nilaiAkhir={nilai.data ?? []} segarkanNilai={() => qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester.id] })} />
                 : <TabRemedi r={r} m={m} sid={semester.id} boleh={boleh} murid={isi.murid} nilaiAkhir={nilai.data ?? []} remedi={remedi.data ?? []}
                     segarkan={() => qc.invalidateQueries({ queryKey: ["nilai_remedi", rid, semester.id] })} />;
             })()}
@@ -402,6 +421,7 @@ export default function Nilai() {
                 {boleh && (
                   <div className="baris-tombol">
                     <button className="tombol utama kecil" onClick={() => setHitung({ timpa: false })}><Calculator size={18} /> Hitung dari penilaian</button>
+                    {(d.tp.data ?? []).length > 0 && <button className="tombol kedua kecil" onClick={() => setDariCentang({ timpa: false })}><Sparkles size={18} /> Deskripsi dari centang TP</button>}
                     <button className="tombol kedua kecil" onClick={() => setBantu(true)}><Sparkles size={18} /> Susun deskripsi manual</button>
                     <button className="tombol kedua kecil" onClick={unduh}><Download size={18} /> Unduh Excel</button>
                     <button className="tombol kedua kecil" onClick={() => fileRef.current?.click()}><FileUp size={18} /> Unggah Excel</button>
@@ -439,6 +459,14 @@ export default function Nilai() {
               new Map((d.tp.data ?? []).map((tpx) => [tpx.id, d.capaian.data?.find((c) => c.siswa_id === isi.murid[0].id && c.tp_id === tpx.id)?.tercapai ?? usulCentang(rincian.get(isi.murid[0].id)!.perTP, tpx.id, m.kktpEfektif) ?? undefined])) as Map<string, boolean>,
               rincian.get(isi.murid[0].id)!.perTP)}</Pesan>
           )}
+        </Lembar>
+      )}
+      {dariCentang && m && (
+        <Lembar judul="Deskripsi dari centang TP" tutup={() => setDariCentang(null)}
+          kaki={<><button className="tombol kedua" onClick={() => setDariCentang(null)}>Batal</button><button className="tombol utama" onClick={terapkanDariCentang}><Sparkles size={20} /> Susun deskripsi</button></>}>
+          <Pesan>Deskripsi capaian disusun dari centang TP setiap murid (TP yang belum dicentang memakai usulan dari nilai). Nilai akhir tidak diubah. Murid yang rapornya terkunci dilewati.</Pesan>
+          <label className="saklar"><input type="checkbox" checked={dariCentang.timpa} onChange={(e) => setDariCentang({ timpa: e.target.checked })} />Timpa deskripsi yang sudah ada</label>
+          {isi.murid[0] && deskDariCentang(isi.murid[0]) && <Pesan jenis="berhasil">Contoh: {deskDariCentang(isi.murid[0])}</Pesan>}
         </Lembar>
       )}
       {hasilLeger && (
