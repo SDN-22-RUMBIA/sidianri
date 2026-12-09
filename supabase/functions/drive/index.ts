@@ -20,7 +20,7 @@ const GAS_KUNCI = Deno.env.get("GAS_KUNCI");
 
 const TABEL_CADANGAN = [
   "sekolah", "profil", "tahun_ajaran", "semester", "rombel", "siswa", "anggota_rombel",
-  "mapel", "pengampu", "nilai_akhir", "rapor", "ekskul", "nilai_ekskul", "berkas", "absensi_harian", "hari_libur",
+  "mapel", "pengampu", "nilai_akhir", "rapor", "ekskul", "nilai_ekskul", "berkas", "absensi_harian", "hari_libur", "jurnal_mengajar",
 ];
 const BATAS_BYTE = 6 * 1024 * 1024;
 
