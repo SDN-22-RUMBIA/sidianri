@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { sebutan, useSebutNama } from "../lib/sebutNama";
+import { PilihSebutNama } from "../components/PilihSebutNama";
+import { PilihPeriode } from "../components/PilihPeriode";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
@@ -18,6 +21,9 @@ import { simpanAtauAntre } from "../lib/antrean";
 import type { Rapor as DataRapor } from "../lib/types";
 import { cekKelengkapan, teksKurang, useKelengkapanKelas } from "../lib/penilaian";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
+
+/** Hal yang tidak boleh ada di catatan wali kelas: angka nilai, juara/peringkat lomba, penghargaan. */
+const TERLARANG_CATATAN = [/\b\d{2,3}\b/, /\bnilai(nya)?\s+(rata|akhir|ujian|ulangan|rapor|\d)/i, /\bnilainya\b/i, /\bjuara\b/i, /\bperingkat\b/i, /\branking\b/i, /\bpenghargaan\b/i, /\bmedali\b/i, /\bpiala\b/i, /\bpiagam\b/i];
 
 type Tab = "kehadiran" | "ekskul" | "kokurikuler" | "catatan" | "keputusan" | "selesai";
 const PREDIKAT = ["Sangat Baik", "Baik", "Cukup", "Perlu Bimbingan"];
@@ -51,20 +57,22 @@ export default function Rapor() {
   const qc = useQueryClient();
   const { kabar, tanya } = useToast();
   const sekolah = useSekolah();
-  const { daftar, semester, tahunAjaran, memuat, isWali } = useKelasSaya();
+  const { daftar, semester, tahunAjaran, memuat, isWali } = useKelasSaya({ arsip: true });
   const [rid, setRid] = useState("");
   const [tab, setTab] = useState<Tab>("kehadiran");
   const [ekskulId, setEkskulId] = useState("");
   const [templat, setTemplat] = useState<null | "kokurikuler" | "catatan">(null);
   const [teksTemplat, setTeksTemplat] = useState("");
   const [ekskulBaru, setEkskulBaru] = useState<string | null>(null);
+  const [ekskulBaruWajib, setEkskulBaruWajib] = useState(false);
   const [pakta, setPakta] = useState(false);
 
   const kelasWali = daftar.filter((r) => isWali(r));
   const pilihan = isAdmin ? daftar : kelasWali.length ? kelasWali : daftar;
-  useEffect(() => { if (!rid && pilihan.length) setRid(pilihan[0].id); }, [pilihan, rid]);
+  useEffect(() => { if (pilihan.length && !pilihan.some((x) => x.id === rid)) setRid(pilihan[0].id); }, [pilihan, rid]);
   const r = daftar.find((x) => x.id === rid);
   const boleh = isWali(r);
+  const [sebutNama] = useSebutNama();
   const isi = useIsiKelas(r);
   const rapor = useRaporKelas(rid, semester?.id);
   const nilai = useNilai(rid, semester?.id);
@@ -99,7 +107,11 @@ export default function Rapor() {
   async function ubahEkskul(s: MuridKelas, predikat: string | null, keterangan?: string) {
     const nama = ekskul.data?.find((e) => e.id === ekskulId)?.nama ?? "ekstrakurikuler";
     const lama = nilaiEkskul.data?.find((n) => n.siswa_id === s.id && n.ekskul_id === ekskulId);
-    if (!predikat) {
+    const wajib = ekskul.data?.find((e) => e.id === ekskulId)?.wajib ?? false;
+    if (!predikat && !wajib) {
+      // ekskul pilihan: murid tetap tercatat sebagai peserta, hanya predikatnya dikosongkan
+      if (lama) await supabase.from("nilai_ekskul").update({ predikat: null }).eq("id", lama.id);
+    } else if (!predikat) {
       if (lama) await supabase.from("nilai_ekskul").delete().eq("id", lama.id);
     } else {
       const ket = keterangan ?? (lama?.keterangan || `${predikat}, rutin mengikuti kegiatan ${nama}.`);
@@ -112,13 +124,34 @@ export default function Rapor() {
     qc.invalidateQueries({ queryKey: ["nilai_ekskul", rid, semester?.id] });
   }
 
+  /** Ikut / tidak ikut ekskul pilihan. */
+  async function setPeserta(s: MuridKelas, ikut: boolean) {
+    const lama = nilaiEkskul.data?.find((n) => n.siswa_id === s.id && n.ekskul_id === ekskulId);
+    const { error } = ikut
+      ? await supabase.from("nilai_ekskul").upsert({ siswa_id: s.id, rombel_id: rid, semester_id: semester!.id, ekskul_id: ekskulId, predikat: null, keterangan: null }, { onConflict: "siswa_id,semester_id,ekskul_id" })
+      : lama ? await supabase.from("nilai_ekskul").delete().eq("id", lama.id) : { error: null };
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["nilai_ekskul", rid, semester?.id] });
+  }
+
   async function semuaEkskul(predikat: string) {
-    const nama = ekskul.data?.find((e) => e.id === ekskulId)?.nama ?? "";
+    const e = ekskul.data?.find((x) => x.id === ekskulId);
+    const nama = e?.nama ?? "";
+    const ket = `${predikat}, rutin mengikuti kegiatan ${nama}.`;
+    if (e && !e.wajib) {
+      // ekskul pilihan: hanya peserta yang predikatnya masih kosong
+      const kosong = (nilaiEkskul.data ?? []).filter((n) => n.ekskul_id === ekskulId && !n.predikat && isi.murid.some((s) => s.id === n.siswa_id));
+      if (!kosong.length) return kabar("Tidak ada peserta yang predikatnya kosong. Tandai dulu murid yang ikut.", "info");
+      const { error } = await supabase.from("nilai_ekskul").upsert(kosong.map((n) => ({ siswa_id: n.siswa_id, rombel_id: rid, semester_id: semester!.id, ekskul_id: ekskulId, predikat, keterangan: n.keterangan || ket })), { onConflict: "siswa_id,semester_id,ekskul_id" });
+      if (error) return kabar(pesanGalat(error), "salah");
+      qc.invalidateQueries({ queryKey: ["nilai_ekskul", rid, semester?.id] });
+      return kabar(`${kosong.length} peserta diisi "${predikat}"`);
+    }
     const isiBaru = isi.murid
-      .filter((s) => !nilaiEkskul.data?.some((n) => n.siswa_id === s.id && n.ekskul_id === ekskulId))
-      .map((s) => ({ siswa_id: s.id, rombel_id: rid, semester_id: semester!.id, ekskul_id: ekskulId, predikat, keterangan: `${predikat}, rutin mengikuti kegiatan ${nama}.` }));
+      .filter((s) => !nilaiEkskul.data?.some((n) => n.siswa_id === s.id && n.ekskul_id === ekskulId && n.predikat))
+      .map((s) => ({ siswa_id: s.id, rombel_id: rid, semester_id: semester!.id, ekskul_id: ekskulId, predikat, keterangan: ket }));
     if (!isiBaru.length) return kabar("Semua murid sudah terisi", "info");
-    const { error } = await supabase.from("nilai_ekskul").insert(isiBaru);
+    const { error } = await supabase.from("nilai_ekskul").upsert(isiBaru, { onConflict: "siswa_id,semester_id,ekskul_id" });
     if (error) return kabar(pesanGalat(error), "salah");
     qc.invalidateQueries({ queryKey: ["nilai_ekskul", rid, semester?.id] });
     kabar(`${isiBaru.length} murid diisi "${predikat}"`);
@@ -126,11 +159,19 @@ export default function Rapor() {
 
   async function tambahEkskul() {
     if (!ekskulBaru?.trim()) return;
-    const { data, error } = await supabase.from("ekskul").insert({ nama: ekskulBaru.trim() }).select().single();
+    const { data, error } = await supabase.from("ekskul").insert({ nama: ekskulBaru.trim(), wajib: ekskulBaruWajib }).select().single();
     if (error) return kabar(pesanGalat(error), "salah");
     qc.invalidateQueries({ queryKey: ["ekskul"] });
     setEkskulId(data.id);
     setEkskulBaru(null);
+    setEkskulBaruWajib(false);
+  }
+
+  async function ubahJenisEkskul(wajib: boolean) {
+    const { error } = await supabase.from("ekskul").update({ wajib }).eq("id", ekskulId);
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["ekskul"] });
+    kabar(wajib ? "Ekskul ini sekarang wajib untuk semua murid" : "Ekskul ini sekarang pilihan: tandai murid yang ikut", "berhasil");
   }
 
   async function terapkanTemplat() {
@@ -239,7 +280,7 @@ export default function Rapor() {
     for (const k of (bahanLain.data?.kokurikuler ?? []).filter((x) => x.siswa_id === s.id)) dim.set(k.dimensi, (dim.get(k.dimensi) ?? 0) + (skor[k.capaian] ?? 0));
     const rp = petaRapor.get(s.id);
     return susunDrafCatatan({
-      pgl: panggilan(s),
+      pgl: sebutan(panggilan(s), sebutNama), kunci: s.id,
       nilai: nilaiS.map((n) => ({ mapel: namaM(n.mapel_id), nilai: n.nilai as number })),
       tpTercapai: tpDari(true), tpBelum: tpDari(false),
       sikapMenonjol: rk.menonjol.map((x) => x.teks), sikapDibina: rk.dibina.map((x) => x.teks),
@@ -269,7 +310,9 @@ export default function Rapor() {
     const c = petaRapor.get(s.id)?.catatan_wali?.trim();
     if (!c) return null;
     const pgl = panggilan(s);
-    if (!c.toLowerCase().includes(pgl.toLowerCase()) && !c.toLowerCase().includes(s.nama.split(" ")[0].toLowerCase())) return "Catatan belum menyebut nama anak ini. Pastikan isinya khusus tentang dia.";
+    const terlarang = TERLARANG_CATATAN.map((r) => c.match(r)?.[0]).find(Boolean);
+    if (terlarang) return `Catatan wali tidak boleh menyebut nilai/angka, juara lomba, atau penghargaan (ditemukan: "${terlarang}"). Hal itu sudah tercantum di bagian lain rapor.`;
+    if (sebutNama && !c.toLowerCase().includes(pgl.toLowerCase()) && !c.toLowerCase().includes(s.nama.split(" ")[0].toLowerCase())) return "Catatan belum menyebut nama anak ini. Pastikan isinya khusus tentang dia.";
     const namaSemua = isi.murid.flatMap((x) => [x.nama, panggilan(x)]);
     for (const o of isi.murid) {
       if (o.id === s.id) continue;
@@ -329,6 +372,7 @@ export default function Rapor() {
       <KepalaHalaman judul="Rapor" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined}
         aksi={r ? <Link className="tombol-ikon" to={`/cetak?kelas=${r.id}`} aria-label="Cetak rapor" style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}><Printer /></Link> : undefined} />
       <main className="isi">
+        <PilihPeriode />
         {pilihan.length === 0 ? (
           <div className="kartu"><Kosong ikon={FileText} judul="Belum ada kelas" ket="Halaman ini untuk wali kelas." /></div>
         ) : (
@@ -377,28 +421,52 @@ export default function Rapor() {
                       </div>
                       {boleh && <button className="tombol kedua" onClick={() => setEkskulBaru("")}><Plus size={20} /> Ekskul lain</button>}
                     </div>
-                    {boleh && !terkunci && (
-                      <div className="baris-tombol">
-                        <button className="tombol kedua kecil" onClick={() => semuaEkskul("Baik")}><Wand2 size={18} /> Isi "Baik" untuk yang kosong</button>
-                      </div>
-                    )}
-                    <div className="daftar-menu">
-                      {isi.murid.map((s) => {
-                        const n = nilaiEkskul.data?.find((x) => x.siswa_id === s.id && x.ekskul_id === ekskulId);
-                        return (
-                          <div key={s.id} className="kartu" style={{ gap: 8, padding: 12 }}>
-                            <div className="tebal">{s.no_absen ? `${s.no_absen}. ` : ""}{s.nama}</div>
-                            <div className="pilih-chip">
-                              {PREDIKAT.map((p) => (
-                                <button key={p} className={"chip" + (n?.predikat === p ? " terpilih" : "")} disabled={!boleh || terkunci}
-                                  onClick={() => ubahEkskul(s, n?.predikat === p ? null : p)}>{p}</button>
-                              ))}
-                            </div>
-                            {n && <Teks label={`Keterangan ekskul ${s.nama}`} baris={2} awal={n.keterangan ?? ""} mati={!boleh || terkunci} simpan={(v) => ubahEkskul(s, n.predikat, v)} />}
+                    {(() => {
+                      const e = ekskul.data?.find((x) => x.id === ekskulId);
+                      const wajib = e?.wajib ?? false;
+                      const peserta = (s2: MuridKelas) => nilaiEkskul.data?.find((x) => x.siswa_id === s2.id && x.ekskul_id === ekskulId);
+                      const jmlPeserta = isi.murid.filter((s2) => peserta(s2)).length;
+                      const urut = wajib ? isi.murid : [...isi.murid].sort((a2, b2) => Number(Boolean(peserta(b2))) - Number(Boolean(peserta(a2))));
+                      return (<>
+                        <Pesan>
+                          {wajib
+                            ? <><strong>{e?.nama}</strong> adalah ekskul <strong>wajib</strong>: semua murid mengikutinya dan tercantum di rapor.</>
+                            : <><strong>{e?.nama}</strong> adalah ekskul <strong>pilihan</strong>: tandai <strong>Ikut</strong> hanya untuk murid pesertanya ({jmlPeserta} dari {isi.murid.length} murid). Murid yang tidak ikut tidak tercantum di rapor.</>}
+                        </Pesan>
+                        {boleh && !terkunci && (
+                          <div className="baris-tombol">
+                            <button className="tombol kedua kecil" onClick={() => semuaEkskul("Baik")}><Wand2 size={18} /> {wajib ? 'Isi "Baik" untuk yang kosong' : 'Isi "Baik" untuk peserta yang kosong'}</button>
+                            {isAdmin && e && <button className="tombol kedua kecil" onClick={() => ubahJenisEkskul(!wajib)}>Jadikan {wajib ? "pilihan" : "wajib"}</button>}
                           </div>
-                        );
-                      })}
-                    </div>
+                        )}
+                        <div className="daftar-menu">
+                          {urut.map((s2) => {
+                            const n = peserta(s2);
+                            const ikut = wajib || Boolean(n);
+                            return (
+                              <div key={s2.id} className="kartu" style={{ gap: 8, padding: 12, opacity: ikut ? 1 : 0.75 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                  <div className="tebal" style={{ flex: 1 }}>{s2.no_absen ? `${s2.no_absen}. ` : ""}{s2.nama}</div>
+                                  {!wajib && (
+                                    <button className={"chip" + (n ? " terpilih" : "")} disabled={!boleh || terkunci}
+                                      onClick={() => setPeserta(s2, !n)} aria-pressed={Boolean(n)}>{n ? "✓ Ikut" : "Tidak ikut"}</button>
+                                  )}
+                                </div>
+                                {ikut && (
+                                  <div className="pilih-chip">
+                                    {PREDIKAT.map((p) => (
+                                      <button key={p} className={"chip" + (n?.predikat === p ? " terpilih" : "")} disabled={!boleh || terkunci}
+                                        onClick={() => ubahEkskul(s2, n?.predikat === p ? null : p)}>{p}</button>
+                                    ))}
+                                  </div>
+                                )}
+                                {n?.predikat && <Teks label={`Keterangan ekskul ${s2.nama}`} baris={2} awal={n.keterangan ?? ""} mati={!boleh || terkunci} simpan={(v) => ubahEkskul(s2, n.predikat, v)} />}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>);
+                    })()}
                   </>
                 )}
 
@@ -418,7 +486,10 @@ export default function Rapor() {
                     {boleh && !terkunci && tab === "kokurikuler" && (
                       <button className="tombol kedua" onClick={() => setTemplat("kokurikuler")}><Wand2 size={20} /> Isi yang kosong dengan templat</button>
                     )}
-                    {tab === "catatan" && <p className="kecil-teks redup">Draf disusun dari nilai dan TP terkuat, sikap menonjol, kokurikuler, prestasi, ekskul, dan kehadiran tiap anak: kekuatan + bukti + satu harapan. Wajib dibaca dan disunting.</p>}
+                    {tab === "catatan" && <>
+                      <p className="kecil-teks redup">Draf disusun dari TP yang dikuasai, sikap menonjol, kokurikuler, ekskul, dan kehadiran tiap anak: kekuatan + bukti + satu harapan. Draf tidak menyebut angka nilai, juara lomba, atau penghargaan. Wajib dibaca dan disunting.</p>
+                      {boleh && <PilihSebutNama contoh={isi.murid[0] ? panggilan(isi.murid[0]) : "Rafa"} />}
+                    </>}
                     <div className="daftar-menu">
                       {isi.murid.map((s) => {
                         const x = petaRapor.get(s.id);
@@ -572,6 +643,14 @@ export default function Rapor() {
         <Lembar judul="Tambah ekstrakurikuler" tutup={() => setEkskulBaru(null)}
           kaki={<><button className="tombol kedua" onClick={() => setEkskulBaru(null)}>Batal</button><button className="tombol utama" onClick={tambahEkskul}>Tambah</button></>}>
           <Isian label="Nama ekskul" value={ekskulBaru} onChange={(e) => setEkskulBaru(e.target.value)} placeholder="mis. Tari daerah, Tahfiz, Sepak bola" />
+          <div className="isian">
+            <span>Jenis</span>
+            <div className="pilih-chip">
+              <button type="button" className={"chip" + (!ekskulBaruWajib ? " terpilih" : "")} onClick={() => setEkskulBaruWajib(false)}>Pilihan (hanya peserta)</button>
+              <button type="button" className={"chip" + (ekskulBaruWajib ? " terpilih" : "")} onClick={() => setEkskulBaruWajib(true)}>Wajib (semua murid)</button>
+            </div>
+            <small>Ekskul pilihan hanya tercantum di rapor murid yang ditandai Ikut.</small>
+          </div>
         </Lembar>
       )}
     </>

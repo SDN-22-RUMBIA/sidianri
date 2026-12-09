@@ -3,15 +3,22 @@ import { useMemo } from "react";
 import { useAuth } from "./auth";
 import { useAnggota, useMapel, usePengampu, usePengguna, usePeriodeAktif, useRombel, useSiswa } from "./data";
 import { urutNama } from "./format";
+import { usePeriodeLihat } from "./periode";
 import type { Mapel, Pengampu, Rombel, Siswa } from "./types";
 
 export type MuridKelas = Siswa & { no_absen: number | null };
 export type MapelKelas = Mapel & { pengampu?: Pengampu; kktpEfektif: number; guruId: string | null };
 
-/** Rombel yang boleh dilihat pengguna di tahun ajaran aktif, dan hak isinya. */
-export function useKelasSaya() {
+/**
+ * Rombel yang boleh dilihat pengguna dan hak isinya.
+ * Bawaan: tahun ajaran aktif. Dengan `{ arsip: true }` mengikuti periode yang dipilih di PilihPeriode (semester/tahun lama).
+ */
+export function useKelasSaya(opsi?: { arsip?: boolean }) {
   const { akses, isAdmin, isPimpinan, profil } = useAuth();
-  const { tahunAjaran, semester, memuat } = usePeriodeAktif();
+  const aktifKini = usePeriodeAktif();
+  const lihat = usePeriodeLihat();
+  const { tahunAjaran, semester, memuat } = opsi?.arsip ? lihat : aktifKini;
+  const arsip = Boolean(opsi?.arsip && lihat.arsip);
   const rombel = useRombel(tahunAjaran?.id);
   const pengampu = usePengampu(semester?.id);
   const daftar = useMemo(
@@ -22,13 +29,17 @@ export function useKelasSaya() {
   const isPengganti = (r?: Rombel) => Boolean(r && akses?.rombel_pengganti?.includes(r.id) && r.wali_kelas_id !== profil?.id);
   const mapelDiampu = (rombelId: string) =>
     (pengampu.data ?? []).filter((p) => p.rombel_id === rombelId && p.guru_id === profil?.id).map((p) => p.mapel_id);
-  return { daftar, tahunAjaran, semester, memuat: memuat || rombel.isLoading, isWali, isPengganti, mapelDiampu, pengampu: pengampu.data ?? [] };
+  return { daftar, tahunAjaran, semester, arsip, memuat: memuat || rombel.isLoading, isWali, isPengganti, mapelDiampu, pengampu: pengampu.data ?? [] };
 }
 
 /** Murid (urut nomor absen) dan mapel (urut rapor) satu rombel. */
 export function useIsiKelas(r?: Rombel | null, opsi?: { semesterId?: string; semuaStatus?: boolean }) {
-  const { semester: smtAktif } = usePeriodeAktif();
-  const semester = smtAktif;
+  const { semester: smtAktif, tahunAjaran: taAktif } = usePeriodeAktif();
+  const lihat = usePeriodeLihat();
+  // rombel tahun lama: pakai semester arsip yang dipilih (bila tahunnya sama); murid lulus/pindah tetap ditampilkan
+  const rombelLama = Boolean(r && taAktif && r.tahun_ajaran_id !== taAktif.id);
+  const semester = lihat.arsip && r && lihat.semester?.tahun_ajaran_id === r.tahun_ajaran_id ? lihat.semester : smtAktif;
+  const semuaStatus = opsi?.semuaStatus || rombelLama;
   const siswa = useSiswa();
   const anggota = useAnggota(r ? [r.id] : []);
   const mapel = useMapel();
@@ -41,9 +52,9 @@ export function useIsiKelas(r?: Rombel | null, opsi?: { semesterId?: string; sem
     return (anggota.data ?? [])
       .filter((a) => a.rombel_id === r.id)
       .map((a) => ({ ...(peta.get(a.siswa_id) as Siswa), no_absen: a.no_absen }))
-      .filter((s) => s.id && (opsi?.semuaStatus || s.status === "aktif"))
+      .filter((s) => s.id && (semuaStatus || s.status === "aktif"))
       .sort((a, b) => (a.no_absen ?? 999) - (b.no_absen ?? 999) || urutNama(a, b));
-  }, [r, siswa.data, anggota.data, opsi?.semuaStatus]);
+  }, [r, siswa.data, anggota.data, semuaStatus]);
 
   const daftarMapel = useMemo<MapelKelas[]>(() => {
     if (!r) return [];

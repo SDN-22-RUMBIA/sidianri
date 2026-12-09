@@ -143,7 +143,7 @@ export function panggilan(s: { nama: string; nama_panggilan?: string | null }) {
  * - semua TP tercapai: penguasaan + "siap ke tingkat yang lebih menantang";
  * - tidak ada yang tercapai: perlu bimbingan + kalimat penyemangat;
  * - sebagian: TP terkuat yang tercapai + TP terlemah yang belum (perlu peningkatan / bimbingan).
- * Paling banyak `maks` TP disebut per kalimat agar deskripsi tetap ringkas.
+ * Paling banyak `maks` TP disebut per kalimat agar deskripsi tetap ringkas. `pgl` kosong → cukup "Ananda".
  */
 export function deskripsiTP(pgl: string, akhir: number | null, kktp: number, tp: TP[], centang: Map<string, boolean>, perTP: Map<string, number>, maks = 2) {
   const label = (t: TP) => (t.ringkas?.trim() || t.rumusan.trim()).replace(/\.$/, "");
@@ -154,20 +154,21 @@ export function deskripsiTP(pgl: string, akhir: number | null, kktp: number, tp:
   if (!ya.length && !tidak.length) return "";
   const tingkat = akhir === null ? "baik" : akhir >= 90 ? "sangat baik" : akhir >= kktp ? "baik" : "cukup";
   const sebut = (x: TP[]) => gabung(x.slice(0, maks).map(label));
+  const ananda = pgl ? `Ananda ${pgl}` : "Ananda";
 
   // semua TP tercapai
   if (tp.length > 0 && ya.length === tp.length) {
     const inti = tp.length > maks ? `seluruh tujuan pembelajaran, terutama ${sebut(ya)}` : sebut(ya);
-    return `Ananda ${pgl} menunjukkan penguasaan yang ${tingkat} dalam ${inti}. Ananda siap mengembangkan kemampuan ini ke tingkat yang lebih menantang.`;
+    return `${ananda} menunjukkan penguasaan yang ${tingkat} dalam ${inti}. Ananda siap mengembangkan kemampuan ini ke tingkat yang lebih menantang.`;
   }
   // tidak ada TP yang tercapai
   if (!ya.length) {
     const semua = tidak.length === tp.length;
     return semua
-      ? `Ananda ${pgl} belum mencapai tujuan pembelajaran semester ini dan perlu bimbingan, terutama dalam ${sebut(tidak)}. Dengan pendampingan dan latihan yang teratur, Ananda dapat mencapainya.`
-      : `Ananda ${pgl} perlu bimbingan dalam ${sebut(tidak)}. Dengan pendampingan dan latihan yang teratur, Ananda dapat mencapainya.`;
+      ? `${ananda} belum mencapai tujuan pembelajaran semester ini dan perlu bimbingan, terutama dalam ${sebut(tidak)}. Dengan pendampingan dan latihan yang teratur, Ananda dapat mencapainya.`
+      : `${ananda} perlu bimbingan dalam ${sebut(tidak)}. Dengan pendampingan dan latihan yang teratur, Ananda dapat mencapainya.`;
   }
-  const k1 = `Ananda ${pgl} menunjukkan penguasaan yang ${tingkat} dalam ${sebut(ya)}.`;
+  const k1 = `${ananda} menunjukkan penguasaan yang ${tingkat} dalam ${sebut(ya)}.`;
   if (!tidak.length) return k1;
   return `${k1} Perlu ${akhir !== null && akhir < kktp ? "bimbingan" : "peningkatan"} dalam ${sebut(tidak)}.`;
 }

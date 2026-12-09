@@ -172,7 +172,7 @@ function KepalaLaporan({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
 export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const r = k.rapor.find((x) => x.siswa_id === s.id);
   const p = pejabat(k, s);
-  const ek = k.nilaiEkskul.filter((n) => n.siswa_id === s.id);
+  const ek = k.nilaiEkskul.filter((n) => n.siswa_id === s.id && Boolean(n.predikat || n.keterangan));
   return (
     <Halaman>
       <KepalaLaporan k={k} s={s} />

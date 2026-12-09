@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PilihPeriode } from "../components/PilihPeriode";
 import { useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { useAbsensi, useEkskul, useHariLibur, useJurnal, useMapel, useNilai, useNilaiEkskul, usePengguna, useRaporKelas, useSekolah } from "../lib/data";
@@ -23,7 +24,7 @@ const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 export default function Cetak() {
   const [cari] = useSearchParams();
   const sekolah = useSekolah();
-  const { daftar, semester, tahunAjaran, memuat } = useKelasSaya();
+  const { daftar, semester, tahunAjaran, memuat } = useKelasSaya({ arsip: true });
   const [rid, setRid] = useState(cari.get("kelas") ?? "");
   const [jenis, setJenis] = useState<Jenis>((cari.get("jenis") as Jenis) ?? "rapor");
   const [bulan, setBulan] = useState(cari.get("bulan") ?? hariIni().slice(0, 7));
@@ -36,7 +37,7 @@ export default function Cetak() {
   const wadah = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
 
-  useEffect(() => { if (!rid && daftar.length) setRid(daftar[0].id); }, [daftar, rid]);
+  useEffect(() => { if (daftar.length && !daftar.some((x) => x.id === rid)) setRid(daftar[0].id); }, [daftar, rid]);
   useEffect(() => {
     if (sekolah.data) {
       setKertas(sekolah.data.kertas);
@@ -153,6 +154,7 @@ export default function Cetak() {
     <>
       <KepalaHalaman judul={smtLama ? "Cetak ulang rapor" : "Cetak"} sub={semesterPakai ? `Semester ${semesterPakai.nomor} · ${taPakai?.nama ?? ""}` : undefined} kembali={smtLama ? "/" : false} />
       <main className="isi lebar">
+        <PilihPeriode />
         {daftar.length === 0 && !memuat && !smtLama ? (
           <div className="kartu"><Kosong ikon={Printer} judul="Belum ada kelas" /></div>
         ) : (

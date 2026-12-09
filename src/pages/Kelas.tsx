@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { PilihPeriode } from "../components/PilihPeriode";
+import { usePeriodeLihat } from "../lib/periode";
 import { Download, School, UserPlus } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { useAnggota, usePeriodeAktif, useRombel, useSiswa } from "../lib/data";
+import { useAnggota, useRombel, useSiswa } from "../lib/data";
 import { eksporSiswa } from "../lib/eksporSiswa";
 import { DaftarMurid, gabungMurid, type BarisMurid } from "../components/DaftarMurid";
 import { MuridForm } from "../components/MuridForm";
@@ -11,7 +13,7 @@ import { KepalaHalaman, Kosong, Memuat, Pilihan } from "../components/ui";
 /** Daftar murid untuk guru: wali kelas dan guru mapel melihat kelasnya, pimpinan melihat semua kelas. */
 export default function Kelas() {
   const { akses, isAdmin, isPimpinan } = useAuth();
-  const { tahunAjaran, semester } = usePeriodeAktif();
+  const { tahunAjaran, semester } = usePeriodeLihat();
   const rombel = useRombel(tahunAjaran?.id);
   const siswa = useSiswa();
   const terlihat = useMemo(
@@ -23,7 +25,7 @@ export default function Kelas() {
   const [buka, setBuka] = useState<BarisMurid | "baru" | null>(null);
 
   useEffect(() => {
-    if (!pilih && terlihat.length) setPilih(terlihat.find((r) => akses?.rombel_wali.includes(r.id))?.id ?? terlihat[0].id);
+    if (terlihat.length && !terlihat.some((x) => x.id === pilih)) setPilih(terlihat.find((r) => akses?.rombel_wali.includes(r.id))?.id ?? terlihat[0].id);
   }, [terlihat, pilih, akses]);
 
   const r = terlihat.find((x) => x.id === pilih);
@@ -39,6 +41,7 @@ export default function Kelas() {
     <>
       <KepalaHalaman judul={r ? `Kelas ${r.nama}` : "Kelas"} sub={semester ? `${tahunAjaran?.nama} · Semester ${semester.nomor}` : undefined} kembali={false} />
       <main className="isi">
+        <PilihPeriode />
         {terlihat.length === 0 ? (
           <div className="kartu"><Kosong ikon={School} judul="Belum ada kelas" ket="Anda belum ditugaskan sebagai wali kelas atau guru mapel. Hubungi operator sekolah." /></div>
         ) : (

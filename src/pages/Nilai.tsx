@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { sebutan, useSebutNama } from "../lib/sebutNama";
+import { PilihSebutNama } from "../components/PilihSebutNama";
+import { PilihPeriode } from "../components/PilihPeriode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Calculator, Download, FileUp, PencilLine, Sparkles, Table2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -18,10 +21,10 @@ type Tab = "akhir" | "tp" | "input" | "centang" | "remedi";
 export { panggilan };
 
 /** Kalimat capaian sesuai pola blueprint. */
-export function susunCapaian(s: MuridKelas, nilai: number | null, kktp: number, kuat: string, perlu: string) {
+export function susunCapaian(s: MuridKelas, nilai: number | null, kktp: number, kuat: string, perlu: string, sebut = true) {
   const n = nilai ?? 0;
   const tingkat = n >= 90 ? "sangat baik" : n >= kktp ? "baik" : "cukup";
-  const bagian = [`Ananda ${panggilan(s)} menunjukkan penguasaan yang ${tingkat} dalam ${kuat.trim()}.`];
+  const bagian = [`${sebut ? `Ananda ${panggilan(s)}` : "Ananda"} menunjukkan penguasaan yang ${tingkat} dalam ${kuat.trim()}.`];
   if (perlu.trim()) bagian.push(`Perlu ${n < kktp ? "bimbingan" : "peningkatan"} dalam ${perlu.trim()}.`);
   return bagian.join(" ");
 }
@@ -84,7 +87,7 @@ export default function Nilai() {
   const { isAdmin } = useAuth();
   const qc = useQueryClient();
   const { kabar } = useToast();
-  const { daftar, semester, tahunAjaran, memuat, isWali, mapelDiampu } = useKelasSaya();
+  const { daftar, semester, tahunAjaran, memuat, isWali, mapelDiampu } = useKelasSaya({ arsip: true });
   const [rid, setRid] = useState("");
   const [mid, setMid] = useState("");
   const [bantu, setBantu] = useState(false);
@@ -94,11 +97,13 @@ export default function Nilai() {
   const [tab, setTab] = useState<Tab>("akhir");
   const [hitung, setHitung] = useState<{ timpa: boolean } | null>(null);
   const [dariCentang, setDariCentang] = useState<{ timpa: boolean } | null>(null);
+  const [sebutNama] = useSebutNama();
+  const pglDesk = (s: MuridKelas) => sebutan(panggilan(s), sebutNama);
   const fileRef = useRef<HTMLInputElement>(null);
   const legerRef = useRef<HTMLInputElement>(null);
   const [hasilLeger, setHasilLeger] = useState<null | { masuk: number; mapel: number; murid: number; catatan: string[] }>(null);
 
-  useEffect(() => { if (!rid && daftar.length) setRid(daftar[0].id); }, [daftar, rid]);
+  useEffect(() => { if (daftar.length && !daftar.some((x) => x.id === rid)) setRid(daftar[0].id); }, [daftar, rid]);
   const r = daftar.find((x) => x.id === rid);
   const isi = useIsiKelas(r);
   const nilai = useNilai(rid, semester?.id);
@@ -173,7 +178,7 @@ export default function Nilai() {
       .filter(({ n }) => n?.nilai !== null && n?.nilai !== undefined && (timpa || !n.capaian))
       .map(({ s, n }) => ({
         siswa_id: s.id, rombel_id: rid, mapel_id: mid, semester_id: semester!.id, nilai: n!.nilai,
-        capaian: susunCapaian(s, n!.nilai, m.kktpEfektif, kuat, perlu),
+        capaian: susunCapaian(s, n!.nilai, m.kktpEfektif, kuat, perlu, sebutNama),
       }));
     if (!isiBaru.length) return kabar("Tidak ada murid yang perlu diisi. Isi nilai akhir dulu.", "info");
     const { error } = await supabase.from("nilai_akhir").upsert(isiBaru, { onConflict: "siswa_id,mapel_id,semester_id" });
@@ -191,7 +196,7 @@ export default function Nilai() {
       if (h.akhir === null) return null;
       const ada = nilaiMapel.find((x) => x.siswa_id === s.id);
       const centang = new Map(tp.map((tpx) => [tpx.id, d.capaian.data?.find((c) => c.siswa_id === s.id && c.tp_id === tpx.id)?.tercapai ?? usulCentang(h.perTP, tpx.id, m.kktpEfektif) ?? undefined])) as Map<string, boolean>;
-      const desk = tp.length ? deskripsiTP(panggilan(s), h.akhir, m.kktpEfektif, tp, centang, h.perTP) : "";
+      const desk = tp.length ? deskripsiTP(pglDesk(s), h.akhir, m.kktpEfektif, tp, centang, h.perTP) : "";
       return { siswa_id: s.id, rombel_id: rid, mapel_id: mid, semester_id: semester!.id, nilai: h.akhir,
         capaian: (hitung.timpa || !ada?.capaian) && desk ? desk : ada?.capaian ?? null };
     }).filter(Boolean);
@@ -210,7 +215,7 @@ export default function Nilai() {
     const h = rincian.get(s.id);
     const peta = new Map(tp.map((t) => [t.id, d.capaian.data?.find((c) => c.siswa_id === s.id && c.tp_id === t.id)?.tercapai ?? usulCentang(h?.perTP ?? new Map(), t.id, m.kktpEfektif) ?? undefined])) as Map<string, boolean>;
     const na = nilaiMapel.find((x) => x.siswa_id === s.id)?.nilai ?? h?.akhir ?? null;
-    return deskripsiTP(panggilan(s), na, m.kktpEfektif, tp, peta, h?.perTP ?? new Map());
+    return deskripsiTP(pglDesk(s), na, m.kktpEfektif, tp, peta, h?.perTP ?? new Map());
   }
   async function terapkanDariCentang() {
     if (!m || !dariCentang) return;
@@ -371,6 +376,7 @@ export default function Nilai() {
     <>
       <KepalaHalaman judul="Nilai rapor" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} />
       <main className="isi">
+        <PilihPeriode />
         {daftar.length === 0 ? (
           <div className="kartu"><Kosong ikon={PencilLine} judul="Belum ada kelas" ket="Anda belum ditugaskan sebagai wali kelas atau guru mapel." /></div>
         ) : (
@@ -417,6 +423,7 @@ export default function Nilai() {
                   <span className={"lencana " + (terisi === isi.murid.length && terisi ? "hijau" : "oranye")}>{terisi} / {isi.murid.length} terisi</span>
                 </div>
                 <div className="progres"><div style={{ width: `${isi.murid.length ? (terisi / isi.murid.length) * 100 : 0}%` }} /></div>
+                {boleh && <PilihSebutNama contoh={isi.murid[0] ? panggilan(isi.murid[0]) : "Rafa"} />}
                 <p className="kecil-teks redup">KKTP {m.kktpEfektif}. Isi TP dan penilaian di tab lain, lalu tekan Hitung dari penilaian. Nilai dan deskripsi tetap bisa diubah langsung; tersimpan otomatis.</p>
                 {boleh && (
                   <div className="baris-tombol">
@@ -455,7 +462,7 @@ export default function Nilai() {
           </Pesan>
           <label className="saklar"><input type="checkbox" checked={hitung.timpa} onChange={(e) => setHitung({ timpa: e.target.checked })} />Timpa deskripsi yang sudah ada</label>
           {isi.murid[0] && (d.tp.data ?? []).length > 0 && rincian.get(isi.murid[0].id)?.akhir != null && (
-            <Pesan jenis="berhasil">Contoh: {deskripsiTP(panggilan(isi.murid[0]), rincian.get(isi.murid[0].id)!.akhir, m.kktpEfektif, d.tp.data ?? [],
+            <Pesan jenis="berhasil">Contoh: {deskripsiTP(pglDesk(isi.murid[0]), rincian.get(isi.murid[0].id)!.akhir, m.kktpEfektif, d.tp.data ?? [],
               new Map((d.tp.data ?? []).map((tpx) => [tpx.id, d.capaian.data?.find((c) => c.siswa_id === isi.murid[0].id && c.tp_id === tpx.id)?.tercapai ?? usulCentang(rincian.get(isi.murid[0].id)!.perTP, tpx.id, m.kktpEfektif) ?? undefined])) as Map<string, boolean>,
               rincian.get(isi.murid[0].id)!.perTP)}</Pesan>
           )}
@@ -490,7 +497,7 @@ export default function Nilai() {
           <Isian label="Materi/TP yang sudah dikuasai" value={kuat} onChange={(e) => setKuat(e.target.value)} placeholder="mis. operasi hitung pecahan dan membaca diagram" />
           <Isian label="Materi/TP yang perlu ditingkatkan" value={perlu} onChange={(e) => setPerlu(e.target.value)} placeholder="mis. menyelesaikan soal cerita perbandingan" bantuan="Boleh dikosongkan" />
           <label className="saklar"><input type="checkbox" checked={timpa} onChange={(e) => setTimpa(e.target.checked)} />Timpa deskripsi yang sudah ada</label>
-          {isi.murid[0] && <Pesan jenis="berhasil">Contoh: {susunCapaian(isi.murid[0], 85, m.kktpEfektif, kuat || "…", perlu)}</Pesan>}
+          {isi.murid[0] && <Pesan jenis="berhasil">Contoh: {susunCapaian(isi.murid[0], 85, m.kktpEfektif, kuat || "…", perlu, sebutNama)}</Pesan>}
         </Lembar>
       )}
     </>

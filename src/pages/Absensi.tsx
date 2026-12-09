@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PilihPeriode } from "../components/PilihPeriode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
@@ -33,7 +34,7 @@ export default function Absensi() {
   const daring = useDaring();
   const sekolah = useSekolah();
   const libur = useHariLibur();
-  const { daftar, semester, isWali, isPengganti, memuat } = useKelasSaya();
+  const { daftar, semester, isWali, isPengganti, memuat, arsip } = useKelasSaya({ arsip: true });
   const pilihan = daftar.filter((r) => isWali(r) || isPengganti(r));
   const lihatSaja = !pilihan.length;
   const kelas = lihatSaja ? daftar : pilihan;
@@ -45,7 +46,13 @@ export default function Absensi() {
   const [ubah, setUbah] = useState(false);
   const [status, setStatus] = useState<"" | "terkirim" | "antre">("");
 
-  useEffect(() => { if (!rid && kelas.length) setRid(kelas[0].id); }, [kelas, rid]);
+  useEffect(() => { if (kelas.length && !kelas.some((x) => x.id === rid)) setRid(kelas[0].id); }, [kelas, rid]);
+  // arsip: hanya rekap, mulai dari bulan terakhir semester itu
+  useEffect(() => {
+    if (!arsip || !semester) return;
+    setTab("rekap");
+    setBulan((semester.tanggal_selesai ?? semester.tanggal_mulai ?? hariIni()).slice(0, 7));
+  }, [arsip, semester?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const r = daftar.find((x) => x.id === rid);
   const teksTidakHadir = (nama: string, st: StatusHadir) => {
     const ket = st === "S" ? "sakit" : st === "I" ? "izin" : "tidak hadir tanpa keterangan";
@@ -146,15 +153,16 @@ export default function Absensi() {
     <>
       <KepalaHalaman judul={r ? `Absensi Kelas ${r.nama}` : "Absensi"} sub={tab === "harian" ? tanggalPanjang(tanggal, true) : tab === "pengganti" ? "Guru pengganti" : undefined} />
       <main className="isi">
+        <PilihPeriode />
         {kelas.length === 0 ? (
           <div className="kartu"><Kosong ikon={ClipboardCheck} judul="Belum ada kelas" ket="Absensi harian diisi oleh wali kelas." /></div>
         ) : (
           <>
             {kelas.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={kelas.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
             <div className="pilih-chip" role="tablist">
-              <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}>Isi harian</button>
+              {!arsip && <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}>Isi harian</button>}
               <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap bulanan</button>
-              {bolehPengganti && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}>Guru pengganti</button>}
+              {bolehPengganti && !arsip && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}>Guru pengganti</button>}
             </div>
 
             {tab === "pengganti" && r && bolehPengganti && (

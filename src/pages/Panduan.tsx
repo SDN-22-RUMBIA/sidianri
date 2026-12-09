@@ -1,4 +1,4 @@
-import { Compass, Flag, HardDrive, HeartHandshake, MessageCircle, MessageSquareWarning, TrendingUp } from "lucide-react";
+import { Compass, Flag, HardDrive, History, HeartHandshake, MessageCircle, MessageSquareWarning, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -61,7 +61,7 @@ const BAGIAN: Bagian[] = [
     langkah: [
       "Di Beranda tekan Rapor.",
       "Kehadiran: tekan Ambil dari absensi harian, atau ketik jumlah Sakit, Izin, Alpa.",
-      "Ekskul: pilih predikat setiap murid (Pramuka wajib).",
+      "Ekskul: Pramuka wajib untuk semua murid. Ekskul pilihan (mis. tari, tahfiz): tandai Ikut hanya untuk pesertanya, lalu pilih predikat. Murid yang tidak ikut tidak tercantum di rapor.",
       "Kokurikuler dan Catatan wali: tulis untuk setiap murid. Buat catatan yang berbeda untuk setiap anak.",
       "Ajukan & cetak: periksa kelengkapan, lalu kirim ke kepala sekolah atau setujui dengan pakta integritas bila sudah disetujui lisan.",
     ],
@@ -204,6 +204,24 @@ const BAGIAN: Bagian[] = [
     ],
   },
 
+  {
+    ikon: History, warna: "#C2620C", latar: "#FFF1D6", judul: "Melihat semester atau tahun lalu (arsip)", untuk: "Wali kelas, kepala sekolah, operator",
+    langkah: [
+      "Di Nilai, Rapor, Cetak, Absensi, Sikap, Grafik, Murid, atau Pantauan, buka pilihan Periode yang dilihat di bagian atas.",
+      "Pilih tahun ajaran dan semester yang lalu. Kelas lama, muridnya (termasuk yang sudah lulus/pindah), nilai, dan rapor tampil seperti dulu.",
+      "Rapor lama bisa dicetak ulang dari Cetak. Data arsip biasanya sudah terkunci; perubahan hanya oleh admin atau dengan izin buka kunci.",
+      "Tekan Kembali ke semester aktif untuk bekerja seperti biasa. Saat aplikasi dibuka lagi, otomatis kembali ke semester aktif.",
+    ],
+  },
+  {
+    ikon: Wand2, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Sebut nama murid atau tidak", untuk: "Wali kelas dan guru mapel",
+    langkah: [
+      "Di Nilai (tab Nilai akhir dan Centang TP) dan di Rapor (tab Catatan wali) ada pilihan Sebutan murid.",
+      "Pilih Ananda Rafa… agar deskripsi dan draf catatan memakai nama panggilan, atau Ananda… (tanpa nama).",
+      "Pilihan tersimpan di akun Anda, jadi sama di HP dan laptop. Deskripsi yang sudah tersimpan tidak berubah sendiri; susun ulang bila perlu.",
+      "Catatan wali kelas tidak boleh menyebut angka nilai, juara lomba, atau penghargaan. Aplikasi memberi peringatan bila menemukannya.",
+    ],
+  },
 ];
 
 export default function Panduan() {

@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { PilihPeriode } from "../components/PilihPeriode";
+import { usePeriodeLihat } from "../lib/periode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { useAnggota, useMapel, usePengampu, usePengguna, usePeriodeAktif, useRombel } from "../lib/data";
+import { useAnggota, useMapel, usePengampu, usePengguna, useRombel } from "../lib/data";
 import { geser, hariEfektif, hariIni, keDate } from "../lib/tanggal";
 import { useHariLibur, useSekolah } from "../lib/data";
 import { tanggalPanjang } from "../lib/format";
@@ -86,7 +88,7 @@ function PerluPerhatian({ kelas, semesterId }: { kelas: { r: { id: string; nama:
 }
 
 export default function Pantauan() {
-  const { tahunAjaran, semester } = usePeriodeAktif();
+  const { tahunAjaran, semester } = usePeriodeLihat();
   const rombel = useRombel(tahunAjaran?.id);
   const ids = (rombel.data ?? []).map((r) => r.id);
   const anggota = useAnggota(ids);
@@ -183,6 +185,7 @@ export default function Pantauan() {
     <>
       <KepalaHalaman judul="Pantauan sekolah" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} />
       <main className="isi lebar">
+        <PilihPeriode />
         {sisaHari !== null && (
           <Pesan jenis={sisaHari <= 3 ? "salah" : "peringatan"}>
             <Lock size={16} style={{ display: "none" }} />

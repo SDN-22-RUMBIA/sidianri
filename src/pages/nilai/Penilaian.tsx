@@ -1,4 +1,6 @@
 // Layar penilaian lengkap di menu Nilai: Daftar TP, Input nilai per penilaian, Centang TP, Remedi.
+import { sebutan, useSebutNama } from "../../lib/sebutNama";
+import { PilihSebutNama } from "../../components/PilihSebutNama";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -349,13 +351,14 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir, nilaiA
   const na = (s: MuridKelas) => nilaiAkhir.find((n) => n.siswa_id === s.id && n.mapel_id === m.id);
   /** nilai yang dipakai untuk kata "sangat baik/baik/cukup": nilai akhir tersimpan, kalau belum ada hasil hitungan */
   const nilaiPakai = (s: MuridKelas) => na(s)?.nilai ?? hitungan.get(s.id)?.akhir ?? null;
-  const desk = (s: MuridKelas, peta: Map<string, boolean>) => deskripsiTP(panggilan(s), nilaiPakai(s), m.kktpEfektif, tp, peta, perTP.get(s.id) ?? new Map());
+  const [sebutNama] = useSebutNama();
+  const desk = (s: MuridKelas, peta: Map<string, boolean>, sebut = sebutNama) => deskripsiTP(sebutan(panggilan(s), sebut), nilaiPakai(s), m.kktpEfektif, tp, peta, perTP.get(s.id) ?? new Map());
 
   /** Simpan deskripsi ke Nilai akhir bila deskripsi di sana kosong atau masih buatan otomatis sebelumnya (belum disunting guru). */
-  async function perbaruiDeskripsi(daftar: { s: MuridKelas; lama: string; baru: string }[]) {
-    const isi = daftar.filter(({ s, lama, baru }) => {
+  async function perbaruiDeskripsi(daftar: { s: MuridKelas; lama: string; baru: string; lamaLain?: string }[]) {
+    const isi = daftar.filter(({ s, lama, baru, lamaLain }) => {
       const kini = na(s)?.capaian?.trim() ?? "";
-      return baru && baru !== kini && (!kini || kini === lama);
+      return baru && baru !== kini && (!kini || kini === lama || kini === lamaLain);
     }).map(({ s, baru }) => ({ siswa_id: s.id, rombel_id: r.id, mapel_id: m.id, semester_id: sid, nilai: na(s)?.nilai ?? null, capaian: baru }));
     if (!isi.length) return;
     const { error } = await supabase.from("nilai_akhir").upsert(isi, { onConflict: "siswa_id,mapel_id,semester_id" });
@@ -363,7 +366,9 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir, nilaiA
   }
 
   async function setel(s: MuridKelas, t: TP, v: boolean) {
-    const lama = desk(s, petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif));
+    const petaLama = petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif);
+    const lama = desk(s, petaLama);
+    const lamaLain = desk(s, petaLama, !sebutNama); // deskripsi otomatis lama dengan pilihan sebutan sebelumnya
     const petaBaru = petaCentang(s.id, tp, tersimpan, perTP.get(s.id), m.kktpEfektif);
     petaBaru.set(t.id, v);
     setLokal((x) => new Map(x).set(s.id + "|" + t.id, v));
@@ -372,7 +377,7 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir, nilaiA
       if (h === "antre") kabar("Tanpa sinyal: disimpan di HP dan dikirim nanti", "info");
       else {
         segarkan();
-        await perbaruiDeskripsi([{ s, lama, baru: desk(s, petaBaru) }]);
+        await perbaruiDeskripsi([{ s, lama, lamaLain, baru: desk(s, petaBaru) }]);
       }
     } catch (e) {
       setLokal((x) => { const y = new Map(x); y.delete(s.id + "|" + t.id); return y; });
@@ -401,6 +406,7 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir, nilaiA
   return (
     <>
       <Pesan>Centang TP yang sudah tercapai. Usulan otomatis: TP tercapai bila rata-rata nilai penilaian yang dikaitkan ke TP itu mencapai KKTP {m.kktpEfektif}. Deskripsi rapor di bawah nama murid ikut berubah setiap kali TP dicentang.</Pesan>
+      {boleh && <PilihSebutNama contoh={murid[0] ? panggilan(murid[0]) : "Rafa"} />}
       {boleh && <button className="tombol kedua" onClick={terapkanUsulan}><Sparkles size={20} /> Isi centang dari nilai (yang masih kosong)</button>}
       <div className="kecil-teks redup" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {tp.map((t) => <span key={t.id}><strong>{t.kode}</strong> {t.ringkas || t.rumusan};</span>)}

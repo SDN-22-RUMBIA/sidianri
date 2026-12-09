@@ -72,7 +72,7 @@ export function useBukuInduk(id?: string) {
           wali: guru.data?.find((g) => g.id === r.wali_kelas_id) ?? null,
           nilai: new Map(d.nilai.filter((n) => n.semester_id === s.id).map((n) => [n.mapel_id, n])),
           rapor: rp,
-          ekskul: d.nilaiEkskul.filter((n) => n.semester_id === s.id).map((n) => ({ ...n, nama: (ekskul.data as Ekskul[] | undefined)?.find((e) => e.id === n.ekskul_id)?.nama ?? "-" })),
+          ekskul: d.nilaiEkskul.filter((n) => n.semester_id === s.id && Boolean(n.predikat || n.keterangan)).map((n) => ({ ...n, nama: (ekskul.data as Ekskul[] | undefined)?.find((e) => e.id === n.ekskul_id)?.nama ?? "-" })),
           hadir: rp && (rp.sakit || rp.izin || rp.alpa || rp.status !== "draf")
             ? { sakit: rp.sakit, izin: rp.izin, alpa: rp.alpa, dariRapor: true }
             : adaTanggal
