@@ -256,7 +256,8 @@ export default function Beranda() {
   const peranUtama = profil?.peran?.[0];
   const wali = (akses?.rombel_wali?.length ?? 0) > 0;
   const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
-  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina });
+  const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
+  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat });
   const tampil = semua ? menu : menu.slice(0, 8);
 
   return (

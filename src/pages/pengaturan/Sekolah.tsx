@@ -172,6 +172,16 @@ export default function SekolahHal() {
         </div>
 
         <div className="kartu">
+          <h2>Modul</h2>
+          <p className="kecil-teks redup">Modul yang dimatikan tidak tampil di menu. Datanya tetap tersimpan.</p>
+          {([["p5", "Rapor P5 (projek profil pelajar Pancasila)"], ["sertifikat", "Prestasi dan sertifikat"], ["rapor_pendidikan", "Rapor Pendidikan sekolah"], ["surat", "Persuratan"]] as const).map(([k, l]) => (
+            <label key={k} className="saklar">
+              <input type="checkbox" checked={d.modul?.[k] !== false} onChange={(e) => set("modul", { ...(d.modul ?? {}), [k]: e.target.checked })} />{l}
+            </label>
+          ))}
+        </div>
+
+        <div className="kartu">
           <h2>Nomor sertifikat / piagam</h2>
           <Isian label="Format nomor" {...teks("format_nomor_sertifikat")}
             bantuan="{no} = nomor urut per tahun (001, 002, …), {bln} = bulan romawi, {thn} = tahun. Contoh: {no}/421.2/SDN.22/{bln}/{thn}" />

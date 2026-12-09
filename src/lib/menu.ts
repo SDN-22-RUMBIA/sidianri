@@ -3,7 +3,7 @@ import type { NamaIkon } from "../components/IkonWarna";
 
 export type ItemMenu = { ke: string; label: string; ikon: NamaIkon; kata?: string };
 
-export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean }): ItemMenu[] {
+export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean; p5?: boolean; sertifikat?: boolean }): ItemMenu[] {
   const m: ItemMenu[] = [
     ...(o.isPimpinan ? [{ ke: "/pantauan", label: "Pantauan", ikon: "pantauan" as const, kata: "dasbor kepala sekolah rekap" }] : []),
     ...(o.isAdmin ? [{ ke: "/pengaturan", label: "Pengaturan", ikon: "pengaturan" as const, kata: "sekolah rombel akun guru mapel dapodik drive" }] : []),
@@ -13,8 +13,9 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
     { ke: "/rapor", label: "Rapor", ikon: "rapor", kata: "rapor catatan wali ekskul ajukan" },
     { ke: "/kelas", label: "Murid", ikon: "murid", kata: "murid siswa kelas data" },
     ...(o.wali || o.isAdmin ? [{ ke: "/kokurikuler", label: "Kokurikuler", ikon: "kokurikuler" as const, kata: "profil lulusan dimensi" }] : []),
+    ...(o.p5 ? [{ ke: "/p5", label: "Rapor P5", ikon: "projek" as const, kata: "projek profil pelajar pancasila p5" }] : []),
     { ke: "/catatan", label: "Catatan murid", ikon: "catatan", kata: "anekdot laporan guru" },
-    { ke: "/prestasi", label: "Prestasi", ikon: "prestasi", kata: "lomba juara sertifikat piagam" },
+    ...(o.sertifikat === false ? [] : [{ ke: "/prestasi", label: "Prestasi", ikon: "prestasi", kata: "lomba juara sertifikat piagam" } as ItemMenu]),
     ...(o.bina ? [{ ke: "/pembinaan", label: "Pembinaan", ikon: "pembinaan" as const, kata: "guru asuh kunjungan rumah" }] : []),
     { ke: "/cetak", label: "Cetak", ikon: "cetak", kata: "cetak rapor leger daftar hadir mutasi pdf" },
     ...(o.isPimpinan ? [{ ke: "/pengumuman", label: "Pengumuman", ikon: "pengumuman" as const, kata: "info guru" }] : []),
