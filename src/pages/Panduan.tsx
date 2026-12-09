@@ -62,7 +62,7 @@ const BAGIAN: Bagian[] = [
   {
     ikon: Printer, warna: "#0E2A57", latar: "#E4EDFA", judul: "Mencetak rapor", untuk: "Wali kelas",
     langkah: [
-      "Tekan Cetak di menu bawah, pilih kelas dan murid (atau semua murid).",
+      "Di Beranda, tekan menu Cetak, lalu pilih kelas dan murid (atau semua murid).",
       "Pilih kertas F4 atau A4 dan bagian yang dicetak: sampul, identitas, laporan hasil belajar, grafik.",
       "Tekan Cetak / simpan PDF. Pilih printer, atau Simpan sebagai PDF untuk dicetak di tempat lain.",
       "Cetak satu murid dulu sebagai contoh sebelum mencetak satu kelas.",
@@ -89,7 +89,7 @@ export default function Panduan() {
           "Buka Pantauan di Beranda untuk melihat progres nilai, absensi, jurnal, dan rapor setiap kelas.",
           "Di bagian Perlu perhatian: Setujui atau Kembalikan rapor yang diajukan; Tandai sudah tahu atau Batalkan persetujuan lisan.",
           "Di Jurnal → Semua guru, baca jurnal sepekan dan beri catatan untuk guru.",
-          "Buat pengumuman untuk guru lewat ubin Pengumuman; lihat siapa yang sudah membaca.",
+          "Buat pengumuman untuk guru lewat menu Pengumuman di Beranda; lihat siapa yang sudah membaca.",
         ],
       } as Bagian]
     : BAGIAN;

@@ -1,29 +1,17 @@
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Award, BarChart3, Sparkles, BookOpen, HeartHandshake, HelpCircle, Megaphone, NotebookPen, Check, ClipboardCheck, FileText, PencilLine, Users, ChevronRight } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
-import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah } from "../lib/data";
+import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
 import { hariIni } from "../lib/tanggal";
+import { daftarMenu, type ItemMenu } from "../lib/menu";
 import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
-import { StatusSinkron } from "../components/ui";
-
-type Ubin = { ke: string; label: string; ikon: LucideIcon; warna: string; latar: string; segera?: boolean };
-
-const UBIN: Ubin[] = [
-  { ke: "/absensi", label: "Absensi", ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA" },
-  { ke: "/jurnal", label: "Jurnal", ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE" },
-  { ke: "/nilai", label: "Nilai", ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA" },
-  { ke: "/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6" },
-  { ke: "/kelas", label: "Murid", ikon: Users, warna: "#B3265E", latar: "#FCE7EF" },
-  { ke: "/catatan", label: "Catatan murid", ikon: NotebookPen, warna: "#0E7484", latar: "#DDF3F6" },
-  { ke: "/prestasi", label: "Prestasi", ikon: Award, warna: "#A8701A", latar: "#FFF4DC" },
-];
-const UBIN_KOKU: Ubin = { ke: "/kokurikuler", label: "Kokurikuler", ikon: Sparkles, warna: "#14804A", latar: "#E3F4EA" };
-const UBIN_BINA: Ubin = { ke: "/pembinaan", label: "Pembinaan", ikon: HeartHandshake, warna: "#C0392B", latar: "#FDE8E6" };
+import { IkonWarna, type NamaIkon } from "../components/IkonWarna";
+import { Lembar, StatusSinkron } from "../components/ui";
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
   let q = supabase.from(tabel).select("*", { count: "exact", head: true });
@@ -142,19 +130,120 @@ function KelasSaya() {
   );
 }
 
-function DaftarPengumuman() {
-  const q = usePengumumanAktif();
-  const daftar = (q.data ?? []).slice(0, 3);
-  if (!daftar.length) return null;
+type Slide = { id: string; tanggal: string; judul: string; isi: string; ikon: NamaIkon; ke?: string; detail?: string };
+
+/** Spanduk geser: pengumuman aktif dan pengingat jadwal rapor. */
+function Spanduk() {
+  const pengumuman = usePengumumanAktif();
+  const { semester } = usePeriodeAktif();
+  const nav = useNavigate();
+  const wadah = useRef<HTMLDivElement>(null);
+  const [ke, setKe] = useState(0);
+  const [buka, setBuka] = useState<Slide | null>(null);
+
+  const slide = useMemo<Slide[]>(() => {
+    const d: Slide[] = (pengumuman.data ?? []).slice(0, 4).map((p) => ({
+      id: p.id, tanggal: tanggalPanjang(p.mulai, true), judul: p.judul, isi: p.isi, ikon: "pengumuman" as const, detail: p.isi,
+    }));
+    const tr = semester?.tanggal_rapor;
+    if (tr && tr >= hariIni()) {
+      const sisa = Math.round((new Date(tr).getTime() - new Date(hariIni()).getTime()) / 86400000);
+      d.push({
+        id: "rapor", tanggal: tanggalPanjang(tr, true), judul: `Pembagian rapor semester ${semester!.nomor}`, ikon: "rapor", ke: "/rapor",
+        isi: sisa === 0 ? "Hari ini. Pastikan semua rapor sudah final." : `${sisa} hari lagi. Lengkapi nilai, kokurikuler, dan catatan wali kelas.`,
+      });
+    }
+    if (!d.length) d.push({ id: "sapa", tanggal: tanggalPanjang(new Date(), true), judul: "Selamat datang di SIDIANRI", ikon: "kalender", ke: "/panduan",
+      isi: "Absensi, jurnal, nilai, dan rapor dalam satu aplikasi. Buka panduan bila baru pertama kali." });
+    return d;
+  }, [pengumuman.data, semester]);
+
+  useEffect(() => {
+    if (slide.length < 2) return;
+    const t = setInterval(() => {
+      const el = wadah.current;
+      if (!el) return;
+      const i = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slide.length;
+      el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    }, 6000);
+    return () => clearInterval(t);
+  }, [slide.length]);
+
   return (
-    <div className="kartu" style={{ gap: 8 }}>
-      <h2 style={{ display: "flex", gap: 8, alignItems: "center" }}><Megaphone size={20} color="#A85F00" /> Pengumuman</h2>
-      {daftar.map((p) => (
-        <details key={p.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 8 }}>
-          <summary style={{ cursor: "pointer", fontWeight: 700, minHeight: 32 }}>{p.judul} <span className="redup kecil-teks">· {tanggalPanjang(p.mulai)}</span></summary>
-          <p style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{p.isi}</p>
-        </details>
+    <div className="spanduk-wadah">
+      <div className="spanduk" ref={wadah} onScroll={(e) => setKe(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+        {slide.map((s) => (
+          <div key={s.id} className="slide">
+            <div className="slide-teks">
+              <div className="slide-tanggal"><IkonWarna nama="kalender" ukuran={22} bayangan={false} /> {s.tanggal}</div>
+              <h2>{s.judul}</h2>
+              <p>{s.isi}</p>
+            </div>
+            <div className="slide-gambar"><IkonWarna nama={s.ikon} ukuran={66} /></div>
+          </div>
+        ))}
+      </div>
+      <svg className="spanduk-gelombang" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 18 C120 54 240 0 400 26 V60 H0Z" fill="#FFB52E" opacity=".22" />
+        <path d="M0 36 C130 60 260 20 400 42 V60 H0Z" fill="#1E5AA8" opacity=".14" />
+      </svg>
+      <div className="spanduk-kaki">
+        <div className="titik-titik">
+          {slide.map((s, i) => (
+            <button key={s.id} aria-label={`Spanduk ${i + 1}`} className={i === ke ? "aktif" : ""}
+              onClick={() => wadah.current?.scrollTo({ left: i * wadah.current.clientWidth, behavior: "smooth" })} />
+          ))}
+        </div>
+        <button className="tombol-spanduk" onClick={() => { const s = slide[ke] ?? slide[0]; if (s.detail) setBuka(s); else if (s.ke) nav(s.ke); }}>
+          Lihat detail <ArrowRight size={18} />
+        </button>
+      </div>
+      {buka && (
+        <Lembar judul={buka.judul} tutup={() => setBuka(null)} kaki={<button className="tombol utama" onClick={() => setBuka(null)}>Tutup</button>}>
+          <div className="kecil-teks redup">{buka.tanggal}</div>
+          <p style={{ whiteSpace: "pre-wrap" }}>{buka.detail}</p>
+        </Lembar>
+      )}
+    </div>
+  );
+}
+
+function KisiMenu({ menu }: { menu: ItemMenu[] }) {
+  return (
+    <div className="menu-grid">
+      {menu.map((m) => (
+        <Link key={m.ke} to={m.ke} className="menu-item">
+          <IkonWarna nama={m.ikon} ukuran={54} />
+          <span>{m.label}</span>
+        </Link>
       ))}
+    </div>
+  );
+}
+
+function HasilCari({ q, menu }: { q: string; menu: ItemMenu[] }) {
+  const siswa = useSiswa();
+  const k = q.trim().toLowerCase();
+  const cocokMenu = menu.filter((m) => `${m.label} ${m.kata ?? ""}`.toLowerCase().includes(k));
+  const cocokMurid = k.length < 2 ? [] : (siswa.data ?? []).filter((s) => s.nama.toLowerCase().includes(k) || s.nisn?.includes(k)).slice(0, 8);
+  return (
+    <div className="kartu menonjol">
+      <h2>Hasil pencarian</h2>
+      {cocokMenu.length > 0 && <KisiMenu menu={cocokMenu} />}
+      {cocokMurid.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div className="kecil-teks redup tebal" style={{ marginBottom: 4 }}>Murid</div>
+          {cocokMurid.map((s) => (
+            <Link key={s.id} to={`/buku-induk/${s.id}`} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, textDecoration: "none", color: "var(--teks)", borderTop: "1px solid var(--garis)" }}>
+              <IkonWarna nama="bukuInduk" ukuran={32} bayangan={false} />
+              <span style={{ flex: 1, fontWeight: 600 }}>{s.nama}</span>
+              <span className="kecil-teks redup">{s.nisn ?? ""}</span>
+              <ChevronRight size={18} color="var(--teks-2)" />
+            </Link>
+          ))}
+        </div>
+      )}
+      {!cocokMenu.length && !cocokMurid.length && <p className="redup">Tidak ada menu atau murid yang cocok dengan "{q}".</p>}
     </div>
   );
 }
@@ -162,14 +251,13 @@ function DaftarPengumuman() {
 export default function Beranda() {
   const { profil, isAdmin, isPimpinan, akses } = useAuth();
   const sekolah = useSekolah();
+  const [q, setQ] = useState("");
+  const [semua, setSemua] = useState(false);
   const peranUtama = profil?.peran?.[0];
-  const bina = isPimpinan || (akses?.rombel_wali?.length ?? 0) > 0 || (akses?.jumlah_asuh ?? 0) > 0;
-  const wali = isAdmin || (akses?.rombel_wali?.length ?? 0) > 0;
-  const dasar = [...UBIN.slice(0, 4), ...(wali ? [UBIN_KOKU] : []), ...UBIN.slice(4), ...(bina ? [UBIN_BINA] : [])];
-  const ubin: Ubin[] = isPimpinan
-    ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...dasar,
-       { ke: "/pengumuman", label: "Pengumuman", ikon: Megaphone, warna: "#A85F00", latar: "#FFF1D6" }]
-    : dasar;
+  const wali = (akses?.rombel_wali?.length ?? 0) > 0;
+  const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
+  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina });
+  const tampil = semua ? menu : menu.slice(0, 8);
 
   return (
     <>
@@ -184,25 +272,33 @@ export default function Beranda() {
           </div>
           <div>
             <h1>{sapaan()}, {(profil?.nama ?? "").split(",")[0].trim().split(/\s+/).slice(0, 2).join(" ")}</h1>
-            <p className="sub">
-              {peranUtama ? LABEL_PERAN[peranUtama] : "Pengguna"} · {tanggalPanjang(new Date(), true)}
-            </p>
-            {sekolah.data && <p className="sub">{sekolah.data.nama}</p>}
+            <p className="sub">{peranUtama ? LABEL_PERAN[peranUtama] : "Pengguna"}{sekolah.data ? ` · ${sekolah.data.nama}` : ""}</p>
           </div>
+          <label className="cari-pahlawan">
+            <Search size={22} color="#4A5D80" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu atau nama murid…" aria-label="Cari menu atau nama murid" />
+            {q && <button className="tombol-ikon" style={{ width: 36, height: 36, minHeight: 36 }} onClick={() => setQ("")} aria-label="Hapus pencarian"><X size={18} /></button>}
+          </label>
         </div>
       </header>
       <main className="isi angkat">
-        {isAdmin ? <ChecklistAdmin /> : <KelasSaya />}
-        <DaftarPengumuman />
-        <div className="ubin-grid">
-          {ubin.map((u) => (
-            <Link key={u.label} to={u.ke} className="ubin">
-              <span className="ikon" style={{ background: u.latar }}><u.ikon size={28} color={u.warna} /></span>
-              {u.label}
-              {u.segera && <span className="lencana abu" style={{ fontSize: 11, padding: "1px 7px" }}>Segera</span>}
-            </Link>
-          ))}
-        </div>
+        {q.trim() ? <HasilCari q={q} menu={menu} /> : (
+          <>
+            <Spanduk />
+            <div className="kartu menonjol">
+              <div className="kartu-judul">
+                <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span className="lencana-bintang"><Star size={18} fill="#fff" color="#fff" /></span> Menu utama
+                </h2>
+                {menu.length > 8 && (
+                  <button className="tombol tipis" onClick={() => setSemua(!semua)}>{semua ? "Lebih sedikit" : "Lihat semua"} <ChevronRight size={18} style={{ transform: semua ? "rotate(-90deg)" : undefined }} /></button>
+                )}
+              </div>
+              <KisiMenu menu={tampil} />
+            </div>
+            {isAdmin ? <ChecklistAdmin /> : <KelasSaya />}
+          </>
+        )}
       </main>
     </>
   );
