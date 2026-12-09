@@ -129,3 +129,24 @@ export const useAbsensi = (rombelId?: string | null, dari?: string, sampai?: str
       return semua;
     },
   });
+
+import type { Jurnal } from "./types";
+
+/** Jurnal dalam rentang tanggal; saring per rombel dan/atau per guru (RLS tetap berlaku). */
+export const useJurnal = (o: { rombelId?: string | null; guruId?: string | null; dari?: string; sampai?: string; aktif?: boolean }) =>
+  useQuery({
+    enabled: (o.aktif ?? true) && Boolean(o.dari && o.sampai && (o.rombelId || o.guruId || o.rombelId === null)),
+    queryKey: ["jurnal", o.rombelId ?? "semua", o.guruId ?? "semua", o.dari, o.sampai],
+    queryFn: async () => {
+      const semua: Jurnal[] = [];
+      for (let i = 0; ; i += 1000) {
+        let q = supabase.from("jurnal_mengajar").select("*").gte("tanggal", o.dari!).lte("tanggal", o.sampai!);
+        if (o.rombelId) q = q.eq("rombel_id", o.rombelId);
+        if (o.guruId) q = q.eq("guru_id", o.guruId);
+        const bagian = await ambil<Jurnal[]>(q.order("tanggal", { ascending: false }).order("jam_ke").range(i, i + 999));
+        semua.push(...bagian);
+        if (bagian.length < 1000) break;
+      }
+      return semua;
+    },
+  });

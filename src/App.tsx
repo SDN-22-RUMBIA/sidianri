@@ -15,6 +15,7 @@ const Nilai = lazy(() => import("./pages/Nilai"));
 const Rapor = lazy(() => import("./pages/Rapor"));
 const Cetak = lazy(() => import("./pages/Cetak"));
 const Absensi = lazy(() => import("./pages/Absensi"));
+const Jurnal = lazy(() => import("./pages/Jurnal"));
 const Pantauan = lazy(() => import("./pages/Pantauan"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="segera/:fitur" element={<Segera />} />
           <Route path="nilai" element={<Nilai />} />
           <Route path="absensi" element={<Absensi />} />
+          <Route path="jurnal" element={<Jurnal />} />
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
           <Route path="cetak" element={<Cetak />} />

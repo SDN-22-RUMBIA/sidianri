@@ -1,0 +1,321 @@
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { BookOpen, ChevronLeft, ChevronRight, Download, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { useAbsensi, useJurnal, useMapel, usePengguna } from "../lib/data";
+import { useIsiKelas, useKelasSaya } from "../lib/kelas";
+import { simpanAtauAntre } from "../lib/antrean";
+import { akhirBulan, awalBulan, geser, hariIni } from "../lib/tanggal";
+import { tanggalPanjang } from "../lib/format";
+import { supabase, pesanGalat } from "../lib/supabase";
+import { unduhExcel } from "../lib/excel";
+import type { Jurnal as DataJurnal } from "../lib/types";
+import { KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
+
+const JAM = ["1–2", "3–4", "5–6", "7–8"];
+const UNGU = "#6D3FD6";
+
+function Area({ label, nilai, ubah, baris = 3, placeholder }: { label: string; nilai: string; ubah: (v: string) => void; baris?: number; placeholder?: string }) {
+  return (
+    <label className="isian">
+      <span>{label}</span>
+      <textarea rows={baris} value={nilai} placeholder={placeholder} onChange={(e) => ubah(e.target.value)} />
+    </label>
+  );
+}
+
+type Isian = { id?: string; jam_ke: string; mapel_id: string; tp: string; kegiatan: string; refleksi: string; kendala: string; tindak_lanjut: string };
+const KOSONG: Isian = { jam_ke: "1–2", mapel_id: "", tp: "", kegiatan: "", refleksi: "", kendala: "", tindak_lanjut: "" };
+
+/** Layar kepala sekolah: semua jurnal per tanggal, beri catatan. */
+function SemuaJurnal() {
+  const qc = useQueryClient();
+  const { kabar } = useToast();
+  const { daftar } = useKelasSaya();
+  const guru = usePengguna();
+  const [tanggal, setTanggal] = useState(hariIni());
+  const j = useJurnal({ rombelId: null, dari: geser(tanggal, -6), sampai: tanggal });
+  const [catat, setCatat] = useState<DataJurnal | null>(null);
+  const [teks, setTeks] = useState("");
+  const nama = (id: string) => guru.data?.find((g) => g.id === id)?.nama ?? "–";
+  const kelas = (id: string) => daftar.find((r) => r.id === id)?.nama ?? "";
+
+  async function simpan() {
+    if (!catat) return;
+    const { error } = await supabase.rpc("catatan_jurnal", { jurnal: catat.id, catatan: teks });
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["jurnal"] });
+    setCatat(null);
+    kabar("Catatan tersimpan");
+  }
+
+  const perHari = useMemo(() => {
+    const m = new Map<string, DataJurnal[]>();
+    (j.data ?? []).forEach((x) => m.set(x.tanggal, [...(m.get(x.tanggal) ?? []), x]));
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [j.data]);
+
+  return (
+    <>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <button className="tombol-ikon" aria-label="Pekan sebelumnya" onClick={() => setTanggal(geser(tanggal, -7))}><ChevronLeft /></button>
+        <div style={{ flex: 1, textAlign: "center", fontWeight: 700 }}>{tanggalPanjang(geser(tanggal, -6))} – {tanggalPanjang(tanggal)}</div>
+        <button className="tombol-ikon" aria-label="Pekan berikutnya" disabled={tanggal >= hariIni()} onClick={() => setTanggal(geser(tanggal, 7) > hariIni() ? hariIni() : geser(tanggal, 7))}><ChevronRight /></button>
+      </div>
+      {j.isLoading ? <Memuat /> : perHari.length === 0 ? <Kosong ikon={BookOpen} judul="Belum ada jurnal di pekan ini" /> : perHari.map(([t, isi]) => (
+        <div key={t} className="kartu" style={{ gap: 10 }}>
+          <h2>{tanggalPanjang(t, true)}</h2>
+          {isi.sort((a, b) => kelas(a.rombel_id).localeCompare(kelas(b.rombel_id)) || a.jam_ke.localeCompare(b.jam_ke)).map((x) => (
+            <div key={x.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+              <div className="tebal">Kelas {kelas(x.rombel_id)} · jam {x.jam_ke} · {nama(x.guru_id)}</div>
+              {x.tp && <div><span className="redup">TP/materi:</span> {x.tp}</div>}
+              {x.kegiatan && <div className="kecil-teks">{x.kegiatan}</div>}
+              {x.kendala && <div className="kecil-teks"><span className="redup">Kendala:</span> {x.kendala}</div>}
+              {x.catatan_kepsek && <Pesan>Catatan: {x.catatan_kepsek}</Pesan>}
+              <button className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => { setCatat(x); setTeks(x.catatan_kepsek ?? ""); }}>
+                <MessageSquare size={18} /> {x.catatan_kepsek ? "Ubah catatan" : "Beri catatan"}
+              </button>
+            </div>
+          ))}
+        </div>
+      ))}
+      {catat && (
+        <Lembar judul="Catatan kepala sekolah" tutup={() => setCatat(null)}
+          kaki={<><button className="tombol kedua" onClick={() => setCatat(null)}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
+          <p className="redup">Kelas {kelas(catat.rombel_id)} · {tanggalPanjang(catat.tanggal, true)} · jam {catat.jam_ke}</p>
+          <Area label="Catatan untuk guru" nilai={teks} ubah={setTeks} baris={4} />
+        </Lembar>
+      )}
+    </>
+  );
+}
+
+export default function Jurnal() {
+  const { profil, isAdmin, isPimpinan } = useAuth();
+  const qc = useQueryClient();
+  const { kabar, tanya } = useToast();
+  const { daftar, semester, isWali, mapelDiampu, memuat } = useKelasSaya();
+  const bolehIsi = daftar.filter((r) => isAdmin || isWali(r) || mapelDiampu(r.id).length > 0);
+  const [tab, setTab] = useState<"isi" | "rekap" | "semua">("isi");
+  useEffect(() => { if (!memuat && !bolehIsi.length && isPimpinan) setTab("semua"); }, [memuat, bolehIsi.length, isPimpinan]);
+  const [rid, setRid] = useState("");
+  const [tanggal, setTanggal] = useState(hariIni());
+  const [d, setD] = useState<Isian>(KOSONG);
+  const [lebih, setLebih] = useState(false);
+  const [proses, setProses] = useState(false);
+
+  useEffect(() => { if (!rid && bolehIsi.length) setRid(bolehIsi[0].id); }, [bolehIsi, rid]);
+  const r = daftar.find((x) => x.id === rid);
+  const isi = useIsiKelas(r);
+  const mapelBoleh = useMemo(() => {
+    if (!r) return [];
+    if (isAdmin || isWali(r)) return isi.mapel;
+    const milik = mapelDiampu(r.id);
+    return isi.mapel.filter((m) => milik.includes(m.id));
+  }, [r, isi.mapel, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (mapelBoleh.length && !mapelBoleh.some((m) => m.id === d.mapel_id)) setD((x) => ({ ...x, mapel_id: mapelBoleh[0].id })); }, [mapelBoleh, d.mapel_id]);
+
+  const jurnalKelas = useJurnal({ rombelId: rid, dari: awalBulan(tanggal), sampai: akhirBulan(tanggal), aktif: tab === "isi" });
+  const hariItu = (jurnalKelas.data ?? []).filter((x) => x.tanggal === tanggal);
+  const absen = useAbsensi(rid, tanggal, tanggal);
+  const tidakHadir = (absen.data ?? []).filter((a) => a.status !== "H").map((a) => {
+    const s = isi.murid.find((m) => m.id === a.siswa_id);
+    return `${s?.nama ?? "?"} (${{ S: "sakit", I: "izin", A: "alpa" }[a.status as "S" | "I" | "A"]})`;
+  });
+  const saranTp = useMemo(
+    () => [...new Set((jurnalKelas.data ?? []).filter((x) => x.mapel_id === d.mapel_id && x.tp).map((x) => x.tp as string))],
+    [jurnalKelas.data, d.mapel_id],
+  );
+
+  // rekap bulanan milik guru ini
+  const [bulan, setBulan] = useState(hariIni().slice(0, 7));
+  const milikku = useJurnal({ guruId: profil?.id, dari: `${bulan}-01`, sampai: akhirBulan(`${bulan}-01`), aktif: tab === "rekap" });
+
+  function ubahIsian(x: DataJurnal) {
+    setD({
+      id: x.id, jam_ke: x.jam_ke, mapel_id: x.mapel_id ?? "", tp: x.tp ?? "", kegiatan: x.kegiatan ?? "",
+      refleksi: x.refleksi ?? "", kendala: x.kendala ?? "", tindak_lanjut: x.tindak_lanjut ?? "",
+    });
+    setLebih(Boolean(x.refleksi || x.kendala || x.tindak_lanjut));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function simpan() {
+    if (!r || !semester) return;
+    if (!d.mapel_id) return kabar("Pilih mata pelajaran", "salah");
+    if (!d.tp.trim() && !d.kegiatan.trim()) return kabar("Isi TP/materi atau kegiatan pembelajaran", "salah");
+    const lain = hariItu.find((x) => x.jam_ke === d.jam_ke && x.id !== d.id);
+    if (lain && lain.guru_id !== profil?.id && !isAdmin) return kabar(`Jam ${d.jam_ke} sudah diisi guru lain`, "salah");
+    setProses(true);
+    try {
+      const baris = {
+        id: d.id ?? lain?.id ?? crypto.randomUUID(), rombel_id: r.id, semester_id: semester.id, mapel_id: d.mapel_id,
+        guru_id: (lain ?? hariItu.find((x) => x.id === d.id))?.guru_id ?? profil!.id,
+        tanggal, jam_ke: d.jam_ke, tp: d.tp.trim() || null, kegiatan: d.kegiatan.trim() || null,
+        refleksi: d.refleksi.trim() || null, kendala: d.kendala.trim() || null, tindak_lanjut: d.tindak_lanjut.trim() || null,
+      };
+      const hasil = await simpanAtauAntre("jurnal_mengajar", [baris], "rombel_id,tanggal,jam_ke", `Jurnal ${r.nama} ${tanggal}`);
+      if (hasil === "antre") kabar("Tersimpan di HP, terkirim otomatis saat ada sinyal", "info");
+      else {
+        qc.invalidateQueries({ queryKey: ["jurnal"] });
+        kabar("Jurnal tersimpan");
+      }
+      const berikut = JAM[JAM.indexOf(d.jam_ke) + 1] ?? d.jam_ke;
+      setD({ ...KOSONG, jam_ke: berikut, mapel_id: d.mapel_id });
+      setLebih(false);
+    } catch (e) {
+      kabar(pesanGalat(e), "salah");
+    } finally {
+      setProses(false);
+    }
+  }
+
+  async function hapus(x: DataJurnal) {
+    if (!(await tanya({ judul: "Hapus jurnal ini?", isi: `Jurnal jam ${x.jam_ke} tanggal ${tanggalPanjang(x.tanggal)} dihapus.`, ya: "Hapus", bahaya: true }))) return;
+    const { error } = await supabase.from("jurnal_mengajar").delete().eq("id", x.id);
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["jurnal"] });
+  }
+
+  const semuaMapel = useMapel();
+  const nama = (id: string | null) => semuaMapel.data?.find((m) => m.id === id)?.nama ?? "–";
+  const kelasNama = (id: string) => daftar.find((x) => x.id === id)?.nama ?? "";
+  const rekap = milikku.data ?? [];
+  const tpUnik = new Set(rekap.filter((x) => x.tp).map((x) => `${x.mapel_id}|${x.tp}`)).size;
+
+  async function unduhRekap() {
+    await unduhExcel(`Jurnal mengajar ${profil?.nama ?? ""} ${bulan}`, [{
+      nama: "Jurnal",
+      kolom: [
+        { judul: "Tanggal", kunci: "tanggal", lebar: 12 }, { judul: "Kelas", kunci: "kelas", lebar: 8 }, { judul: "Jam ke", kunci: "jam_ke", lebar: 8 },
+        { judul: "Mapel", kunci: "mapel", lebar: 24 }, { judul: "TP/materi", kunci: "tp", lebar: 40 }, { judul: "Kegiatan", kunci: "kegiatan", lebar: 50 },
+        { judul: "Refleksi", kunci: "refleksi", lebar: 40 }, { judul: "Kendala", kunci: "kendala", lebar: 30 }, { judul: "Tindak lanjut", kunci: "tindak_lanjut", lebar: 30 },
+        { judul: "Catatan kepala sekolah", kunci: "catatan_kepsek", lebar: 30 },
+      ],
+      data: [...rekap].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.jam_ke.localeCompare(b.jam_ke))
+        .map((x) => ({ ...x, kelas: kelasNama(x.rombel_id), mapel: nama(x.mapel_id) })),
+    }]);
+  }
+
+  if (memuat) return <><KepalaHalaman judul="Jurnal mengajar" /><Memuat /></>;
+
+  return (
+    <>
+      <KepalaHalaman judul="Jurnal mengajar" sub={tab === "isi" ? `${tanggalPanjang(tanggal, true)}${r ? ` · Kelas ${r.nama}` : ""}` : undefined} />
+      <main className="isi">
+        <div className="pilih-chip" role="tablist">
+          {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "isi"} className={"chip" + (tab === "isi" ? " terpilih" : "")} onClick={() => setTab("isi")}>Isi jurnal</button>}
+          {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap saya</button>}
+          {isPimpinan && <button role="tab" aria-selected={tab === "semua"} className={"chip" + (tab === "semua" ? " terpilih" : "")} onClick={() => setTab("semua")}>Semua guru</button>}
+        </div>
+
+        {tab === "semua" && <SemuaJurnal />}
+
+        {tab === "isi" && (bolehIsi.length === 0 ? (
+          <div className="kartu"><Kosong ikon={BookOpen} judul="Belum ada kelas" ket="Jurnal diisi wali kelas dan guru mapel di kelas yang diajarnya." /></div>
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button className="tombol-ikon" aria-label="Hari sebelumnya" onClick={() => setTanggal(geser(tanggal, -1))}><ChevronLeft /></button>
+              <label className="isian" style={{ flex: 1 }}><input type="date" value={tanggal} max={hariIni()} aria-label="Tanggal" onChange={(e) => e.target.value && setTanggal(e.target.value)} /></label>
+              <button className="tombol-ikon" aria-label="Hari berikutnya" disabled={tanggal >= hariIni()} onClick={() => setTanggal(geser(tanggal, 1))}><ChevronRight /></button>
+            </div>
+            {bolehIsi.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={(v) => { setRid(v); setD(KOSONG); }} pilihan={bolehIsi.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
+
+            <div className="kartu" style={{ gap: 14 }}>
+              <div className="isian">
+                <span>Jam ke</span>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${JAM.length}, minmax(0,1fr))`, gap: 6, background: "var(--latar)", borderRadius: 12, padding: 4 }}>
+                  {JAM.map((j) => {
+                    const ada = hariItu.some((x) => x.jam_ke === j);
+                    return (
+                      <button key={j} type="button" aria-pressed={d.jam_ke === j} onClick={() => setD({ ...d, jam_ke: j })}
+                        style={{ minHeight: 46, borderRadius: 10, border: 0, fontWeight: 700, fontSize: 16, cursor: "pointer",
+                          background: d.jam_ke === j ? UNGU : "transparent", color: d.jam_ke === j ? "#fff" : "#4A5D80" }}>
+                        {j}{ada ? " ✓" : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <Pilihan label="Mata pelajaran" nilai={d.mapel_id} ubah={(v) => setD({ ...d, mapel_id: v })} pilihan={mapelBoleh.map((m) => ({ nilai: m.id, label: m.nama }))} />
+              <label className="isian">
+                <span>Tujuan pembelajaran / materi</span>
+                <input list="saran-tp" value={d.tp} onChange={(e) => setD({ ...d, tp: e.target.value })} placeholder="mis. Menentukan pecahan senilai dengan gambar" />
+                <datalist id="saran-tp">{saranTp.map((t) => <option key={t} value={t} />)}</datalist>
+              </label>
+              <Area label="Kegiatan pembelajaran" nilai={d.kegiatan} ubah={(v) => setD({ ...d, kegiatan: v })} />
+              {lebih ? (
+                <>
+                  <Area label="Refleksi (yang sudah dan belum dipahami murid)" nilai={d.refleksi} ubah={(v) => setD({ ...d, refleksi: v })} baris={2} />
+                  <Area label="Kendala" nilai={d.kendala} ubah={(v) => setD({ ...d, kendala: v })} baris={2} />
+                  <Area label="Tindak lanjut" nilai={d.tindak_lanjut} ubah={(v) => setD({ ...d, tindak_lanjut: v })} baris={2} />
+                </>
+              ) : (
+                <button type="button" className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => setLebih(true)}>+ Refleksi, kendala, tindak lanjut</button>
+              )}
+            </div>
+
+            <div className="kartu" style={{ background: "#FFF6D6", gap: 2 }}>
+              <span className="tebal" style={{ color: "#5C4300", fontSize: 14 }}>Tidak hadir (otomatis dari absensi)</span>
+              <span>{absen.isLoading ? "…" : (absen.data ?? []).length === 0 ? "Absensi hari ini belum diisi wali kelas" : tidakHadir.length ? tidakHadir.join(", ") : "Semua hadir"}</span>
+            </div>
+
+            <button className="tombol penuh" onClick={simpan} disabled={proses} style={{ minHeight: 56, fontSize: 18, background: UNGU, color: "#fff" }}>
+              {d.id ? "Simpan perubahan jurnal" : "Simpan jurnal"}
+            </button>
+            {d.id && <button className="tombol tipis" onClick={() => { setD({ ...KOSONG, mapel_id: d.mapel_id }); setLebih(false); }}>Batal ubah</button>}
+
+            {hariItu.length > 0 && (
+              <div className="kartu" style={{ gap: 10 }}>
+                <h2>Jurnal tanggal ini</h2>
+                {hariItu.sort((a, b) => a.jam_ke.localeCompare(b.jam_ke)).map((x) => (
+                  <div key={x.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 8, display: "flex", gap: 8, alignItems: "flex-start" }}>
+                    <div style={{ flex: 1 }}>
+                      <div className="tebal">Jam {x.jam_ke} · {nama(x.mapel_id)}</div>
+                      <div className="kecil-teks">{x.tp ?? x.kegiatan}</div>
+                      {x.catatan_kepsek && <div className="kecil-teks" style={{ color: "var(--biru)" }}>Catatan kepala sekolah: {x.catatan_kepsek}</div>}
+                    </div>
+                    {(x.guru_id === profil?.id || isAdmin) && (
+                      <>
+                        <button className="tombol-ikon" style={{ width: 44, height: 44 }} aria-label="Ubah jurnal" onClick={() => ubahIsian(x)}><Pencil size={18} /></button>
+                        <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Hapus jurnal" onClick={() => hapus(x)}><Trash2 size={18} /></button>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        ))}
+
+        {tab === "rekap" && (
+          <>
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+              <label className="isian" style={{ flex: 1 }}><span>Bulan</span><input type="month" value={bulan} max={hariIni().slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} /></label>
+              <button className="tombol kedua" onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
+            </div>
+            <div className="kartu" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
+              {[[rekap.length * 2, "jam pelajaran"], [rekap.length, "pertemuan"], [tpUnik, "TP diajarkan"]].map(([n, l]) => (
+                <div key={l as string} style={{ display: "flex", flexDirection: "column" }}>
+                  <span style={{ fontSize: 26, fontWeight: 800, color: UNGU }}>{n}</span><span className="kecil-teks redup">{l}</span>
+                </div>
+              ))}
+            </div>
+            {milikku.isLoading ? <Memuat /> : rekap.length === 0 ? <Kosong ikon={BookOpen} judul="Belum ada jurnal bulan ini" /> : (
+              <div className="daftar-menu">
+                {rekap.map((x) => (
+                  <div key={x.id} className="kartu" style={{ gap: 4, padding: 12 }}>
+                    <div className="tebal">{tanggalPanjang(x.tanggal, true)} · Kelas {kelasNama(x.rombel_id)} · jam {x.jam_ke}</div>
+                    <div className="kecil-teks">{x.tp ?? x.kegiatan}</div>
+                    {x.catatan_kepsek && <div className="kecil-teks" style={{ color: "var(--biru)" }}>Catatan kepala sekolah: {x.catatan_kepsek}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}

@@ -185,7 +185,13 @@ export interface Rapor {
   alpa: number;
   kokurikuler: string | null;
   catatan_wali: string | null;
-  status: "draf" | "final";
+  status: "draf" | "diajukan" | "final";
+  cara_setuju: "akun" | "lisan" | null;
+  pakta: string | null;
+  tanggal_lisan: string | null;
+  disetujui_oleh: string | null;
+  diketahui_pada: string | null;
+  catatan_kembali: string | null;
   wali_nama: string | null;
   wali_nip: string | null;
   kepsek_nama: string | null;
@@ -227,4 +233,20 @@ export interface HariLibur {
   id: string;
   tanggal: string;
   keterangan: string;
+}
+
+export interface Jurnal {
+  id: string;
+  rombel_id: string;
+  semester_id: string;
+  mapel_id: string | null;
+  guru_id: string;
+  tanggal: string;
+  jam_ke: string;
+  tp: string | null;
+  kegiatan: string | null;
+  refleksi: string | null;
+  kendala: string | null;
+  tindak_lanjut: string | null;
+  catatan_kepsek: string | null;
 }

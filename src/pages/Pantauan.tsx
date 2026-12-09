@@ -1,13 +1,16 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAnggota, useMapel, usePengampu, usePengguna, usePeriodeAktif, useRombel } from "../lib/data";
-import { hariIni, keDate } from "../lib/tanggal";
+import { geser, hariEfektif, hariIni, keDate } from "../lib/tanggal";
+import { useHariLibur, useSekolah } from "../lib/data";
 import { tanggalPanjang } from "../lib/format";
 import type { NilaiAkhir, Rapor } from "../lib/types";
-import { KepalaHalaman, Memuat, Pesan } from "../components/ui";
+import { Isian, KepalaHalaman, Lembar, Memuat, Pesan, useToast } from "../components/ui";
+import { pesanGalat } from "../lib/supabase";
 
 async function semua<T>(buat: (dari: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const hasil: T[] = [];
@@ -22,6 +25,63 @@ async function semua<T>(buat: (dari: number) => PromiseLike<{ data: T[] | null; 
 
 const persen = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
+function PerluPerhatian({ kelas, semesterId }: { kelas: { r: { id: string; nama: string }; status: string; cara: string | null; diketahui: boolean; tglLisan: string | null; wali: string }[]; semesterId: string }) {
+  const qc = useQueryClient();
+  const { kabar, tanya } = useToast();
+  const [kembali, setKembali] = useState<null | { id: string; nama: string; aksi: "kembalikan" | "batalkan" }>(null);
+  const [catatan, setCatatan] = useState("");
+  const diajukan = kelas.filter((k) => k.status === "diajukan");
+  const lisan = kelas.filter((k) => k.status === "final" && k.cara === "lisan" && !k.diketahui);
+
+  async function putuskan(id: string, aksi: string, cat?: string) {
+    const { error } = await supabase.rpc("putuskan_rapor", { r: id, s: semesterId, aksi, catatan: cat ?? null });
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["pantauan"] });
+    qc.invalidateQueries({ queryKey: ["rapor"] });
+    kabar({ setujui: "Rapor disetujui", tahu: "Ditandai sudah tahu", kembalikan: "Rapor dikembalikan ke wali kelas", batalkan: "Persetujuan dibatalkan" }[aksi] ?? "Tersimpan");
+  }
+
+  if (!diajukan.length && !lisan.length) return null;
+  return (
+    <div className="kartu">
+      <h2>Perlu perhatian Bapak/Ibu</h2>
+      {lisan.map((k) => (
+        <div key={k.r.id} style={{ border: "1.5px solid #FFD27A", background: "#FFFBF0", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 800, color: "var(--oranye-teks)" }}>PERSETUJUAN LISAN</span>
+          <span><b>Kelas {k.r.nama}</b> ({k.wali}) menyetujui rapor lewat pakta integritas{k.tglLisan ? `, persetujuan lisan ${tanggalPanjang(k.tglLisan)}` : ""}.</span>
+          <div className="baris-tombol">
+            <button className="tombol utama kecil" onClick={() => putuskan(k.r.id, "tahu")}>Tandai sudah tahu</button>
+            <Link className="tombol kedua kecil" to={`/cetak?kelas=${k.r.id}`}>Lihat rapor</Link>
+            <button className="tombol bahaya kecil" onClick={() => setKembali({ id: k.r.id, nama: k.r.nama, aksi: "batalkan" })}>Batalkan</button>
+          </div>
+        </div>
+      ))}
+      {diajukan.map((k) => (
+        <div key={k.r.id} style={{ border: "1.5px solid var(--garis)", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 800, color: "var(--biru)" }}>MENUNGGU PERSETUJUAN</span>
+          <span><b>Kelas {k.r.nama}</b> ({k.wali}) mengajukan rapor.</span>
+          <div className="baris-tombol">
+            <button className="tombol kecil" style={{ background: "var(--hijau)", color: "#fff" }}
+              onClick={async () => { if (await tanya({ judul: `Setujui rapor kelas ${k.r.nama}?`, isi: "Rapor terkunci dan siap dicetak dengan nama dan NIP Bapak/Ibu.", ya: "Setujui" })) putuskan(k.r.id, "setujui"); }}>
+              Setujui
+            </button>
+            <Link className="tombol kedua kecil" to={`/cetak?kelas=${k.r.id}`}>Lihat rapor</Link>
+            <button className="tombol bahaya kecil" onClick={() => setKembali({ id: k.r.id, nama: k.r.nama, aksi: "kembalikan" })}>Kembalikan</button>
+          </div>
+        </div>
+      ))}
+      {kembali && (
+        <Lembar judul={`${kembali.aksi === "kembalikan" ? "Kembalikan" : "Batalkan persetujuan"} rapor kelas ${kembali.nama}`} tutup={() => setKembali(null)}
+          kaki={<><button className="tombol kedua" onClick={() => setKembali(null)}>Batal</button>
+            <button className="tombol hapus" onClick={() => { putuskan(kembali.id, kembali.aksi, catatan); setKembali(null); setCatatan(""); }}>Kirim ke wali kelas</button></>}>
+          <Pesan>Rapor kembali menjadi draf supaya wali kelas bisa memperbaiki, lalu mengajukan lagi.</Pesan>
+          <Isian label="Apa yang perlu diperbaiki?" value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="mis. catatan wali kelas nomor 5 dan 12 masih sama" />
+        </Lembar>
+      )}
+    </div>
+  );
+}
+
 export default function Pantauan() {
   const { tahunAjaran, semester } = usePeriodeAktif();
   const rombel = useRombel(tahunAjaran?.id);
@@ -31,6 +91,8 @@ export default function Pantauan() {
   const pengampu = usePengampu(semester?.id);
   const guru = usePengguna();
   const hari = hariIni();
+  const sekolah = useSekolah();
+  const libur = useHariLibur();
 
   const data = useQuery({
     enabled: Boolean(semester),
@@ -47,7 +109,11 @@ export default function Pantauan() {
         total = t.count ?? 0;
         hadir = h.count ?? 0;
       }
-      return { nilai, rapor, absenHariIni: new Set(absenHariIni.map((a) => a.rombel_id)), hadir, total };
+      const senin = geser(hari, -((keDate(hari).getDay() + 6) % 7));
+      const jurnalPekan = await semua<{ rombel_id: string; tanggal: string }>((i) =>
+        supabase.from("jurnal_mengajar").select("rombel_id, tanggal").gte("tanggal", senin).lte("tanggal", hari).range(i, i + 999));
+      return { nilai, rapor, absenHariIni: new Set(absenHariIni.map((a) => a.rombel_id)), hadir, total, senin,
+        jurnalPekan: new Set(jurnalPekan.map((j) => `${j.rombel_id}|${j.tanggal}`)) };
     },
   });
 
@@ -65,6 +131,10 @@ export default function Pantauan() {
         nilaiPersen: persen(nilai.length, murid.length * mp.length),
         catatanPersen: persen(rapor.filter((x) => x.catatan_wali).length, murid.length),
         final: murid.length > 0 && rapor.filter((x) => x.status === "final").length === murid.length,
+        status: murid.length > 0 && rapor.length === murid.length && rapor.every((x) => x.status === rapor[0].status) ? rapor[0].status : "draf",
+        cara: rapor[0]?.cara_setuju ?? null,
+        diketahui: Boolean(rapor[0]?.diketahui_pada),
+        tglLisan: rapor[0]?.tanggal_lisan ?? null,
         absenHariIni: data.data.absenHariIni.has(r.id),
         rata,
         wali: guru.data?.find((g) => g.id === r.wali_kelas_id)?.nama ?? "–",
@@ -96,6 +166,9 @@ export default function Pantauan() {
   const sisaHari = semester?.kunci_otomatis ? Math.ceil((keDate(semester.kunci_otomatis).getTime() - keDate(hari).getTime()) / 86400000) : null;
   const semuaNilai = (data.data?.nilai ?? []).filter((n) => n.nilai !== null);
   const rataSekolah = semuaNilai.length ? semuaNilai.reduce((a, b) => a + (b.nilai as number), 0) / semuaNilai.length : null;
+  const hariPekan = data.data ? hariEfektif(data.data.senin, hari, sekolah.data?.hari_sekolah ?? 6, new Set((libur.data ?? []).map((l) => l.tanggal))) : [];
+  const slotJurnal = hariPekan.length * kelas.length;
+  const terisiJurnal = data.data ? kelas.reduce((n, k) => n + hariPekan.filter((t) => data.data!.jurnalPekan.has(`${k.r.id}|${t}`)).length, 0) : 0;
   const maks = Math.max(...kelas.map((k) => k.rata), 1);
   const terendah = kelas.filter((k) => k.rata).sort((a, b) => a.rata - b.rata)[0];
 
@@ -117,6 +190,7 @@ export default function Pantauan() {
                 ["Kehadiran murid", data.data?.total ? `${(data.data.hadir / data.data.total * 100).toFixed(1).replace(".", ",")}%` : "–"],
                 ["Rapor selesai", `${kelas.filter((k) => k.final).length} dari ${kelas.length} kelas`],
                 ["Absensi hari ini", `${kelas.filter((k) => k.absenHariIni).length} dari ${kelas.length} kelas`],
+                ["Jurnal terisi pekan ini", slotJurnal ? `${persen(terisiJurnal, slotJurnal)}%` : "–"],
               ].map(([a, b]) => (
                 <div key={a} className="kartu" style={{ gap: 2 }}>
                   <span className="redup kecil-teks">{a}</span>
@@ -124,6 +198,8 @@ export default function Pantauan() {
                 </div>
               ))}
             </div>
+
+            {semester && <PerluPerhatian kelas={kelas} semesterId={semester.id} />}
 
             <div className="kartu">
               <h2>Progres rapor per kelas</h2>
@@ -144,7 +220,8 @@ export default function Pantauan() {
                         </td>
                         <td className="angka">{k.catatanPersen}%</td>
                         <td>{k.absenHariIni ? <span className="lencana hijau">Sudah</span> : <span className="lencana oranye">Belum</span>}</td>
-                        <td>{k.final ? <span className="lencana hijau">Selesai</span> : <span className="lencana abu">Draf</span>}</td>
+                        <td>{k.status === "final" ? <span className="lencana hijau">Disetujui{k.cara === "lisan" ? " (lisan)" : ""}</span>
+                          : k.status === "diajukan" ? <span className="lencana biru">Diajukan</span> : <span className="lencana abu">Draf</span>}</td>
                       </tr>
                     ))}
                   </tbody>

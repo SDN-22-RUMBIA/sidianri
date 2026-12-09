@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
+import { ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useEkskul, useNilai, useNilaiEkskul, useRaporKelas, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MuridKelas } from "../lib/kelas";
@@ -66,7 +66,11 @@ export default function Rapor() {
 
   const petaRapor = useMemo(() => new Map((rapor.data ?? []).map((x) => [x.siswa_id, x])), [rapor.data]);
   const final = (rapor.data ?? []).length > 0 && isi.murid.every((s) => petaRapor.get(s.id)?.status === "final");
-  const terkunci = final && !isAdmin;
+  const diajukan = (rapor.data ?? []).length > 0 && isi.murid.every((s) => petaRapor.get(s.id)?.status === "diajukan");
+  const terkunci = (final || diajukan) && !isAdmin;
+  const contoh = rapor.data?.find((x) => x.status !== "draf") ?? rapor.data?.find((x) => x.catatan_kembali);
+  const [cara, setCara] = useState<"akun" | "lisan">("lisan");
+  const [tglLisan, setTglLisan] = useState(new Date().toISOString().slice(0, 10));
   const segarkan = () => qc.invalidateQueries({ queryKey: ["rapor", rid, semester?.id] });
 
   async function ubahRapor(siswaId: string, ubah: Partial<DataRapor>) {
@@ -179,8 +183,10 @@ export default function Rapor() {
   const nilaiLengkap = (s: MuridKelas) => isi.mapel.filter((m) => nilai.data?.some((n) => n.siswa_id === s.id && n.mapel_id === m.id && n.nilai !== null)).length;
   const kurang = isi.murid.filter((s) => nilaiLengkap(s) < jmlMapel || !petaRapor.get(s.id)?.catatan_wali);
 
-  async function selesaikan() {
-    if (!pakta) return kabar("Centang pernyataan terlebih dahulu", "salah");
+  const teksPakta = `Saya, ${profil?.nama ?? ""}, wali kelas ${r?.nama ?? ""}, menyatakan bahwa nilai dan rapor semester ini telah saya laporkan dan disetujui secara lisan oleh Kepala Sekolah pada ${tanggalPanjang(tglLisan, true)}. Saya bertanggung jawab penuh atas kebenaran pernyataan ini.`;
+
+  async function ajukan() {
+    if (cara === "lisan" && !pakta) return kabar("Centang pernyataan terlebih dahulu", "salah");
     const s = sekolah.data;
     const tgl = semester?.tanggal_rapor ?? new Date().toISOString().slice(0, 10);
     const isiBaru = isi.murid.map((m) => {
@@ -188,19 +194,23 @@ export default function Rapor() {
       return {
         siswa_id: m.id, rombel_id: rid, semester_id: semester!.id, sakit: lama?.sakit ?? 0, izin: lama?.izin ?? 0, alpa: lama?.alpa ?? 0,
         kokurikuler: lama?.kokurikuler ?? null, catatan_wali: lama?.catatan_wali ?? null,
-        status: "final", wali_nama: isi.wali?.nama ?? null, wali_nip: isi.wali?.nip ?? null,
-        kepsek_nama: s?.kepala_nama ?? null, kepsek_nip: s?.kepala_nip ?? null, tanggal_rapor: tgl, difinalkan_pada: new Date().toISOString(),
+        status: cara === "lisan" ? "final" : "diajukan", cara_setuju: cara === "lisan" ? "lisan" : null,
+        pakta: cara === "lisan" ? teksPakta : null, tanggal_lisan: cara === "lisan" ? tglLisan : null, catatan_kembali: null,
+        wali_nama: isi.wali?.nama ?? null, wali_nip: isi.wali?.nip ?? null,
+        kepsek_nama: s?.kepala_nama ?? null, kepsek_nip: s?.kepala_nip ?? null, tanggal_rapor: tgl,
+        difinalkan_pada: cara === "lisan" ? new Date().toISOString() : null,
       };
     });
     const { error } = await supabase.from("rapor").upsert(isiBaru, { onConflict: "siswa_id,semester_id" });
     if (error) return kabar(pesanGalat(error), "salah");
     segarkan();
-    kabar("Rapor kelas selesai dan terkunci. Silakan cetak.");
+    setPakta(false);
+    kabar(cara === "lisan" ? "Rapor disetujui. Kepala sekolah menerima pemberitahuan." : "Terkirim ke kepala sekolah");
   }
 
   async function bukaKembali() {
     if (!(await tanya({ judul: "Buka kembali rapor kelas ini?", isi: "Wali kelas bisa mengubah data rapor lagi. Perubahan tercatat di log.", ya: "Buka kembali" }))) return;
-    const { error } = await supabase.from("rapor").update({ status: "draf" }).eq("rombel_id", rid).eq("semester_id", semester!.id);
+    const { error } = await supabase.rpc("putuskan_rapor", { r: rid, s: semester!.id, aksi: "batalkan", catatan: "Dibuka kembali oleh operator" });
     if (error) return kabar(pesanGalat(error), "salah");
     segarkan();
     kabar("Rapor dibuka kembali");
@@ -210,7 +220,7 @@ export default function Rapor() {
 
   const TAB: { k: Tab; l: string }[] = [
     { k: "kehadiran", l: "Kehadiran" }, { k: "ekskul", l: "Ekskul" }, { k: "kokurikuler", l: "Kokurikuler" },
-    { k: "catatan", l: "Catatan wali" }, { k: "selesai", l: "Selesai & cetak" },
+    { k: "catatan", l: "Catatan wali" }, { k: "selesai", l: "Ajukan & cetak" },
   ];
 
   return (
@@ -223,7 +233,7 @@ export default function Rapor() {
         ) : (
           <>
             {pilihan.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={pilihan.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
-            {final && <Pesan jenis="berhasil">Rapor kelas {r?.nama} sudah selesai dan terkunci{isAdmin ? " (operator tetap bisa mengubah)" : ""}.</Pesan>}
+            {(final || diajukan) && tab !== "selesai" && <Pesan jenis={final ? "berhasil" : "info"}>Rapor kelas {r?.nama} {final ? "sudah disetujui" : "menunggu persetujuan kepala sekolah"} dan terkunci{isAdmin ? " (operator tetap bisa mengubah)" : ""}.</Pesan>}
             {!boleh && <Pesan>Anda bukan wali kelas ini; data hanya bisa dilihat.</Pesan>}
             <div className="pilih-chip" role="tablist" style={{ overflowX: "auto", flexWrap: "nowrap", paddingBottom: 4 }}>
               {TAB.map((t) => (
@@ -340,19 +350,43 @@ export default function Rapor() {
                       )}
                     </div>
                     <Link className="tombol pelita" to={`/cetak?kelas=${rid}`}><Printer size={20} /> Pratinjau dan cetak rapor</Link>
-                    {boleh && !final && (
+                    {contoh?.catatan_kembali && contoh.status === "draf" && (
+                      <Pesan jenis="peringatan">Dikembalikan kepala sekolah: {contoh.catatan_kembali}</Pesan>
+                    )}
+                    {diajukan && <Pesan>Rapor sudah diajukan dan menunggu persetujuan kepala sekolah. Data rapor dan nilai terkunci sementara.</Pesan>}
+                    {final && contoh && (
+                      <Pesan jenis="berhasil">
+                        {contoh.cara_setuju === "lisan"
+                          ? `Disetujui lewat pakta integritas (persetujuan lisan ${tanggalPanjang(contoh.tanggal_lisan)}). ${contoh.diketahui_pada ? "Kepala sekolah sudah menandai tahu." : "Menunggu kepala sekolah menandai tahu."}`
+                          : `Disetujui kepala sekolah ${tanggalPanjang(contoh.difinalkan_pada?.slice(0, 10))}.`}
+                      </Pesan>
+                    )}
+                    {boleh && !final && !diajukan && (
                       <div className="kartu">
-                        <h2>Selesaikan rapor</h2>
-                        <p>Setelah diselesaikan, data rapor terkunci dan nama serta NIP wali kelas dan kepala sekolah disimpan pada rapor semester ini.</p>
-                        <label className="saklar" style={{ alignItems: "flex-start" }}>
-                          <input type="checkbox" checked={pakta} onChange={(e) => setPakta(e.target.checked)} style={{ marginTop: 3 }} />
-                          <span>Saya, {profil?.nama}, wali kelas {r?.nama}, menyatakan bahwa nilai dan rapor semester ini telah saya laporkan dan disetujui oleh Kepala Sekolah. Saya bertanggung jawab penuh atas kebenaran pernyataan ini.</span>
-                        </label>
-                        <button className="tombol utama" onClick={selesaikan} disabled={!pakta}><Lock size={20} /> Selesaikan dan kunci rapor</button>
+                        <h2>Ajukan rapor</h2>
+                        <p>Pilih cara persetujuan. Setelah disetujui, data rapor terkunci dan nama serta NIP wali kelas dan kepala sekolah disimpan pada rapor semester ini.</p>
+                        {([["akun", "Kirim ke akun kepala sekolah", "Kepala sekolah menyetujui lewat aplikasi"], ["lisan", "Sudah disetujui secara lisan", "Saya isi pakta integritas, rapor langsung disetujui"]] as const).map(([k, judul, ket]) => (
+                          <button key={k} onClick={() => setCara(k)} aria-pressed={cara === k}
+                            style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, textAlign: "left", minHeight: 72, padding: "12px 14px", borderRadius: 18, cursor: "pointer",
+                              border: `2px solid ${cara === k ? "var(--biru)" : "var(--garis)"}`, background: cara === k ? "var(--biru-muda)" : "#fff", color: "var(--teks)" }}>
+                            <span style={{ fontSize: 16, fontWeight: 700 }}>{judul}</span>
+                            <span className="kecil-teks redup">{ket}</span>
+                          </button>
+                        ))}
+                        {cara === "lisan" && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 10, background: "var(--latar)", borderRadius: 16, padding: 14 }}>
+                            <Isian label="Tanggal persetujuan lisan" type="date" value={tglLisan} onChange={(e) => setTglLisan(e.target.value)} />
+                            <p style={{ fontSize: 15, lineHeight: 1.55 }}>{teksPakta}</p>
+                            <label className="saklar"><input type="checkbox" checked={pakta} onChange={(e) => setPakta(e.target.checked)} />Saya menyatakan pernyataan di atas benar</label>
+                            <span className="kecil-teks redup">Pemberitahuan otomatis masuk ke akun kepala sekolah, dan tercatat di log.</span>
+                          </div>
+                        )}
+                        <button className="tombol utama" onClick={ajukan} disabled={cara === "lisan" && !pakta}>
+                          <Lock size={20} /> {cara === "akun" ? "Kirim ke Kepala Sekolah" : "Setujui dengan Pakta Integritas"}
+                        </button>
                       </div>
                     )}
-                    {final && isAdmin && <button className="tombol kedua" onClick={bukaKembali}><Unlock size={20} /> Buka kembali (operator)</button>}
-                    {final && <Pesan jenis="berhasil"><CheckCircle2 size={16} style={{ display: "none" }} />Diselesaikan {tanggalPanjang(rapor.data?.[0]?.difinalkan_pada?.slice(0, 10))}.</Pesan>}
+                    {(final || diajukan) && isAdmin && <button className="tombol kedua" onClick={bukaKembali}><Unlock size={20} /> Buka kembali (operator)</button>}
                   </>
                 )}
               </>
