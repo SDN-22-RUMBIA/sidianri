@@ -3,7 +3,7 @@ import type { NamaIkon } from "../components/IkonWarna";
 
 export type ItemMenu = { ke: string; label: string; ikon: NamaIkon; kata?: string };
 
-export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean; p5?: boolean; sertifikat?: boolean }): ItemMenu[] {
+export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean; p5?: boolean; sertifikat?: boolean; raporPendidikan?: boolean }): ItemMenu[] {
   const m: ItemMenu[] = [
     ...(o.isPimpinan ? [{ ke: "/pantauan", label: "Pantauan", ikon: "pantauan" as const, kata: "dasbor kepala sekolah rekap" }] : []),
     ...(o.isAdmin ? [{ ke: "/pengaturan", label: "Pengaturan", ikon: "pengaturan" as const, kata: "sekolah rombel akun guru mapel dapodik drive" }] : []),
@@ -22,6 +22,7 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
     ...(o.isAdmin ? [
       { ke: "/pengaturan/kenaikan", label: "Kenaikan kelas", ikon: "kenaikan" as const, kata: "naik kelas lulus tahun baru" },
     ] : []),
+    ...(o.raporPendidikan === false ? [] : [{ ke: "/rapor-pendidikan", label: "Rapor Pendidikan", ikon: "mutu" as const, kata: "mutu sekolah pbd asesmen nasional fokus" }]),
     { ke: "/panduan", label: "Panduan", ikon: "panduan", kata: "bantuan cara" },
   ];
   return m;

@@ -8,6 +8,7 @@ import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } 
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
 import { hariIni } from "../lib/tanggal";
 import { daftarMenu, type ItemMenu } from "../lib/menu";
+import { useFokusSekolah } from "../lib/raporPendidikan";
 import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
 import { IkonWarna, type NamaIkon } from "../components/IkonWarna";
@@ -136,6 +137,8 @@ type Slide = { id: string; tanggal: string; judul: string; isi: string; ikon: Na
 function Spanduk() {
   const pengumuman = usePengumumanAktif();
   const { semester } = usePeriodeAktif();
+  const sekolah = useSekolah();
+  const fokus = useFokusSekolah(sekolah.data?.modul?.rapor_pendidikan !== false);
   const nav = useNavigate();
   const wadah = useRef<HTMLDivElement>(null);
   const [ke, setKe] = useState(0);
@@ -145,6 +148,10 @@ function Spanduk() {
     const d: Slide[] = (pengumuman.data ?? []).slice(0, 4).map((p) => ({
       id: p.id, tanggal: tanggalPanjang(p.mulai, true), judul: p.judul, isi: p.isi, ikon: "pengumuman" as const, detail: p.isi,
     }));
+    for (const f of (fokus.data ?? []).slice(0, 2)) d.push({
+      id: "fokus-" + f.id, tanggal: "Fokus penguatan sekolah", judul: f.indikator, ikon: "mutu", ke: "/rapor-pendidikan",
+      isi: (f.langkah_guru || f.kegiatan || "Lihat langkah yang bisa dilakukan di kelas.").replace(/\s+/g, " ").slice(0, 160),
+    });
     const tr = semester?.tanggal_rapor;
     if (tr && tr >= hariIni()) {
       const sisa = Math.round((new Date(tr).getTime() - new Date(hariIni()).getTime()) / 86400000);
@@ -156,7 +163,7 @@ function Spanduk() {
     if (!d.length) d.push({ id: "sapa", tanggal: tanggalPanjang(new Date(), true), judul: "Selamat datang di SIDIANRI", ikon: "kalender", ke: "/panduan",
       isi: "Absensi, jurnal, nilai, dan rapor dalam satu aplikasi. Buka panduan bila baru pertama kali." });
     return d;
-  }, [pengumuman.data, semester]);
+  }, [pengumuman.data, semester, fokus.data]);
 
   useEffect(() => {
     if (slide.length < 2) return;
@@ -257,7 +264,7 @@ export default function Beranda() {
   const wali = (akses?.rombel_wali?.length ?? 0) > 0;
   const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
   const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
-  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat });
+  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan });
   const tampil = semua ? menu : menu.slice(0, 8);
 
   return (

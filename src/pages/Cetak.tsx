@@ -11,10 +11,12 @@ import { akhirBulan, hariIni } from "../lib/tanggal";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { Grafik, HasilBelajar, Identitas, Leger, Sampul, type KonteksRapor } from "../cetak/DokumenRapor";
 import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan } from "../components/ui";
+import { FormatRemedi } from "../cetak/DokumenRemedi";
+import { useRemediKelas } from "../lib/penilaian";
 import "../cetak/cetak.css";
 
 type Bagian = "sampul" | "identitas" | "hasil" | "grafik";
-type Jenis = "rapor" | "leger" | "hadir" | "blangko" | "jurnal" | "mutasi";
+type Jenis = "rapor" | "remedi" | "leger" | "hadir" | "blangko" | "jurnal" | "mutasi";
 const LANSKAP: Jenis[] = ["leger", "hadir", "blangko", "mutasi"];
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 
@@ -49,6 +51,8 @@ export default function Cetak() {
   const rapor = useRaporKelas(rid, semester?.id);
   const ekskul = useEkskul();
   const nilaiEkskul = useNilaiEkskul(rid, semester?.id);
+  const remedi = useRemediKelas(jenis === "remedi" ? rid : undefined, semester?.id);
+  const [hanyaBawah, setHanyaBawah] = useState(false);
 
   const harian = ["hadir", "blangko", "jurnal"].includes(jenis);
   const absensi = useAbsensi(jenis === "hadir" ? rid : null, `${bulan}-01`, akhirBulan(`${bulan}-01`));
@@ -123,7 +127,7 @@ export default function Cetak() {
   };
   const ubahBagian = (b: Bagian) => setBagian((x) => (x.includes(b) ? x.filter((y) => y !== b) : [...x, b]));
   const memuatData = memuat || isi.memuat || nilai.isLoading || rapor.isLoading || !k
-    || (jenis === "hadir" && absensi.isLoading) || (jenis === "jurnal" && jurnal.isLoading) || (jenis === "mutasi" && mutasi.isLoading);
+    || (jenis === "hadir" && absensi.isLoading) || (jenis === "jurnal" && jurnal.isLoading) || (jenis === "mutasi" && mutasi.isLoading) || (jenis === "remedi" && remedi.isLoading);
 
   return (
     <>
@@ -139,7 +143,7 @@ export default function Cetak() {
                   pilihan={daftar.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />
                 <Pilihan label="Dokumen" nilai={jenis} ubah={(v) => setJenis(v as Jenis)}
                   pilihan={[
-                    { nilai: "rapor", label: "Rapor murid" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" },
+                    { nilai: "rapor", label: "Rapor murid" }, { nilai: "remedi", label: "Format remedi / perbaikan nilai" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" },
                     { nilai: "hadir", label: "Daftar hadir bulanan (lanskap)" }, { nilai: "blangko", label: "Blangko daftar hadir kosong (lanskap)" },
                     { nilai: "jurnal", label: "Rekap jurnal mengajar" },
                     { nilai: "mutasi", label: "Buku mutasi murid (lanskap)" },
@@ -149,7 +153,7 @@ export default function Cetak() {
                 {harian && (
                   <label className="isian"><span>Bulan</span><input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} /></label>
                 )}
-                {jenis === "rapor" && (
+                {(jenis === "rapor" || jenis === "remedi") && (
                   <Pilihan label="Murid" nilai={muridId} ubah={setMuridId}
                     pilihan={[{ nilai: "semua", label: `Semua murid (${isi.murid.length})` }, ...isi.murid.map((s) => ({ nilai: s.id, label: `${s.no_absen ?? ""} ${s.nama}`.trim() }))]} />
                 )}
@@ -166,6 +170,9 @@ export default function Cetak() {
                   </div>
                 </div>
               )}
+              {jenis === "remedi" && (
+                <label className="saklar"><input type="checkbox" checked={hanyaBawah} onChange={(e) => setHanyaBawah(e.target.checked)} />Hanya mapel di bawah KKTP (atau yang sudah ada nilai perbaikan)</label>
+              )}
               <label className="saklar"><input type="checkbox" checked={kop} onChange={(e) => setKop(e.target.checked)} />Tampilkan kop sekolah</label>
               <button className="tombol utama" onClick={() => window.print()} disabled={memuatData}><Printer size={20} /> Cetak / simpan PDF</button>
               <p className="kecil-teks redup">
@@ -181,7 +188,9 @@ export default function Cetak() {
                     : jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
                     : jenis === "jurnal" ? <RekapJurnal k={kh!} jurnal={jurnal.data ?? []}
                         namaMapel={(id) => semuaMapel.data?.find((m) => m.id === id)?.nama ?? "-"} namaGuru={(id) => guru.data?.find((g) => g.id === id)?.nama ?? "-"} />
-                    : jenis === "leger" ? <Leger k={k!} /> : murid.map((s) => (
+                    : jenis === "leger" ? <Leger k={k!} />
+                    : jenis === "remedi" ? murid.map((s) => <FormatRemedi key={s.id} k={k!} s={s} remedi={remedi.data ?? []} hanyaBawah={hanyaBawah} />)
+                    : murid.map((s) => (
                       <div key={s.id}>
                         {bagian.includes("sampul") && <Sampul k={k!} s={s} />}
                         {bagian.includes("identitas") && <Identitas k={k!} s={s} />}

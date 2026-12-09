@@ -22,6 +22,7 @@ const TABEL_CADANGAN = [
   "sekolah", "profil", "tahun_ajaran", "semester", "rombel", "siswa", "anggota_rombel",
   "mapel", "pengampu", "nilai_akhir", "rapor", "ekskul", "nilai_ekskul", "berkas", "absensi_harian", "hari_libur", "jurnal_mengajar", "pengumuman", "pengumuman_dibaca", "akses_pengganti", "absensi_mapel", "catatan_murid", "mutasi",
   "siswa_asuh", "pembinaan", "prestasi", "sertifikat", "kokurikuler", "nilai_kokurikuler", "projek_p5", "nilai_p5", "catatan_p5",
+  "tujuan_pembelajaran", "komponen_nilai", "nilai_komponen", "bobot_nilai", "capaian_tp", "nilai_remedi", "rapor_pendidikan", "rp_indikator", "rp_rekomendasi",
 ];
 const BATAS_BYTE = 6 * 1024 * 1024;
 

@@ -31,7 +31,7 @@ export function alamatMurid(s: MuridKelas) {
   return [s.alamat, rtrw, s.dusun && `Dsn. ${s.dusun}`, s.desa && `Desa/Kel. ${s.desa}`, s.kecamatan && `Kec. ${s.kecamatan}`].filter(Boolean).join(", ") || "-";
 }
 
-function pejabat(k: KonteksRapor, s: MuridKelas) {
+export function pejabat(k: KonteksRapor, s: MuridKelas) {
   const r = k.rapor.find((x) => x.siswa_id === s.id);
   const final = r?.status === "final";
   return {
@@ -43,7 +43,7 @@ function pejabat(k: KonteksRapor, s: MuridKelas) {
   };
 }
 
-function TandaTangan({ atas, jabatan, nama, nip }: { atas?: string; jabatan: string; nama: string; nip?: string | null }) {
+export function TandaTangan({ atas, jabatan, nama, nip }: { atas?: string; jabatan: string; nama: string; nip?: string | null }) {
   return (
     <div style={{ textAlign: "left", display: "inline-block", minWidth: "62mm" }}>
       {atas && <div>{atas}</div>}
@@ -55,7 +55,7 @@ function TandaTangan({ atas, jabatan, nama, nip }: { atas?: string; jabatan: str
   );
 }
 
-function Halaman({ children, kelas = "" }: { children: ReactNode; kelas?: string }) {
+export function Halaman({ children, kelas = "" }: { children: ReactNode; kelas?: string }) {
   return <section className={"halaman-cetak " + kelas}>{children}</section>;
 }
 

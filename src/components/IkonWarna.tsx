@@ -17,7 +17,7 @@ type Warna = keyof typeof W;
 
 export type NamaIkon =
   | "absensi" | "jurnal" | "nilai" | "rapor" | "murid" | "catatan" | "kokurikuler" | "prestasi" | "pembinaan"
-  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek";
+  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu";
 
 function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w: Warna) => string }): ReactNode {
   switch (nama) {
@@ -205,6 +205,18 @@ function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w
         <rect x="23" y="46" width="18" height="6" rx="3" fill={g("malam")} />
         <rect x="25" y="51" width="14" height="6" rx="3" fill={g("biru")} />
         <path d="M6 22h4M54 22h4M11 8l3 3M53 8l-3 3" stroke={g("oranye")} strokeWidth="3" strokeLinecap="round" />
+      </>;
+    case "mutu":
+      return <>
+        <path d="M12 9h30l10 10v35a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V15a6 6 0 0 1 6-6z" fill={d("teal")} transform="translate(0 -1)" />
+        <path d="M12 6h30l10 10v35a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill={g("teal")} />
+        <path d="M42 6v7a3 3 0 0 0 3 3h7z" fill="#9FEDE7" />
+        <rect x="12" y="20" width="30" height="29" rx="4" fill="#fff" />
+        <rect x="16" y="35" width="5" height="10" rx="1.6" fill={g("merah")} />
+        <rect x="24" y="30" width="5" height="15" rx="1.6" fill={g("emas")} />
+        <rect x="32" y="24" width="5" height="21" rx="1.6" fill={g("hijau")} />
+        <circle cx="49" cy="48" r="9" fill={g("emas")} stroke="#fff" strokeWidth="2.4" />
+        <path d="M45 48.5l3 3 5-6" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </>;
     case "kalender":
       return <>
