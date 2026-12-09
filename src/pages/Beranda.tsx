@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Award, BarChart3, BookOpen, HeartHandshake, HelpCircle, Megaphone, NotebookPen, Check, ClipboardCheck, FileText, PencilLine, Users, ChevronRight } from "lucide-react";
+import { Award, BarChart3, Sparkles, BookOpen, HeartHandshake, HelpCircle, Megaphone, NotebookPen, Check, ClipboardCheck, FileText, PencilLine, Users, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
@@ -22,6 +22,7 @@ const UBIN: Ubin[] = [
   { ke: "/catatan", label: "Catatan murid", ikon: NotebookPen, warna: "#0E7484", latar: "#DDF3F6" },
   { ke: "/prestasi", label: "Prestasi", ikon: Award, warna: "#A8701A", latar: "#FFF4DC" },
 ];
+const UBIN_KOKU: Ubin = { ke: "/kokurikuler", label: "Kokurikuler", ikon: Sparkles, warna: "#14804A", latar: "#E3F4EA" };
 const UBIN_BINA: Ubin = { ke: "/pembinaan", label: "Pembinaan", ikon: HeartHandshake, warna: "#C0392B", latar: "#FDE8E6" };
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
@@ -163,7 +164,8 @@ export default function Beranda() {
   const sekolah = useSekolah();
   const peranUtama = profil?.peran?.[0];
   const bina = isPimpinan || (akses?.rombel_wali?.length ?? 0) > 0 || (akses?.jumlah_asuh ?? 0) > 0;
-  const dasar = bina ? [...UBIN, UBIN_BINA] : UBIN;
+  const wali = isAdmin || (akses?.rombel_wali?.length ?? 0) > 0;
+  const dasar = [...UBIN.slice(0, 4), ...(wali ? [UBIN_KOKU] : []), ...UBIN.slice(4), ...(bina ? [UBIN_BINA] : [])];
   const ubin: Ubin[] = isPimpinan
     ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...dasar,
        { ke: "/pengumuman", label: "Pengumuman", ikon: Megaphone, warna: "#A85F00", latar: "#FFF1D6" }]

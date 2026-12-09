@@ -411,3 +411,38 @@ export interface Sertifikat {
   dibuat_oleh: string | null;
   dibuat_pada: string;
 }
+
+export type Dimensi = "keimanan" | "kewargaan" | "penalaran_kritis" | "kreativitas" | "kolaborasi" | "kemandirian" | "kesehatan" | "komunikasi";
+/** 8 dimensi profil lulusan: label pendek dan frasa untuk kalimat rapor. */
+export const DIMENSI: { kode: Dimensi; label: string; frasa: string }[] = [
+  { kode: "keimanan", label: "Keimanan dan ketakwaan", frasa: "keimanan dan ketakwaan kepada Tuhan Yang Maha Esa" },
+  { kode: "kewargaan", label: "Kewargaan", frasa: "kewargaan" },
+  { kode: "penalaran_kritis", label: "Penalaran kritis", frasa: "penalaran kritis" },
+  { kode: "kreativitas", label: "Kreativitas", frasa: "kreativitas" },
+  { kode: "kolaborasi", label: "Kolaborasi", frasa: "kolaborasi" },
+  { kode: "kemandirian", label: "Kemandirian", frasa: "kemandirian" },
+  { kode: "kesehatan", label: "Kesehatan", frasa: "kesehatan" },
+  { kode: "komunikasi", label: "Komunikasi", frasa: "komunikasi" },
+];
+export type Capaian = "sangat_baik" | "baik" | "perlu_penguatan";
+export const LABEL_CAPAIAN: Record<Capaian, string> = { sangat_baik: "Sangat baik", baik: "Baik", perlu_penguatan: "Perlu penguatan" };
+
+export interface Kokurikuler {
+  id: string;
+  rombel_id: string;
+  semester_id: string;
+  nama: string;
+  deskripsi: string | null;
+  dimensi: Dimensi[];
+  urutan: number;
+}
+
+export interface NilaiKokurikuler {
+  id: string;
+  kokurikuler_id: string;
+  siswa_id: string;
+  rombel_id: string;
+  semester_id: string;
+  dimensi: Dimensi;
+  capaian: Capaian;
+}

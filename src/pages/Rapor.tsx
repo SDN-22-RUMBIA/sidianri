@@ -307,6 +307,9 @@ export default function Rapor() {
                         ? "Satu paragraf tentang capaian murid pada kegiatan kokurikuler semester ini (dimensi profil lulusan)."
                         : "Catatan menyebut kekuatan nyata anak, bukti capaiannya, lalu satu harapan yang membangun. Hindari kalimat yang sama untuk semua murid."}
                     </Pesan>
+                    {boleh && !terkunci && tab === "kokurikuler" && (
+                      <Link className="tombol utama" to="/kokurikuler"><Wand2 size={20} /> Nilai kegiatan kokurikuler dan susun otomatis</Link>
+                    )}
                     {boleh && !terkunci && (
                       <button className="tombol kedua" onClick={() => setTemplat(tab === "kokurikuler" ? "kokurikuler" : "catatan")}><Wand2 size={20} /> Isi yang kosong dengan templat</button>
                     )}
