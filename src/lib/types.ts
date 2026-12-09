@@ -46,6 +46,7 @@ export interface Sekolah {
   hari_sekolah: 5 | 6;
   margin_mm: number;
   modul: Record<string, boolean>;
+  format_nomor_sertifikat: string;
 }
 
 export interface Profil {
@@ -164,6 +165,7 @@ export interface Akses {
   rombel_wali: string[];
   rombel_terkait: string[];
   rombel_pengganti?: string[];
+  jumlah_asuh?: number;
 }
 
 export interface NilaiAkhir {
@@ -322,4 +324,90 @@ export interface Mutasi {
   alasan: string | null;
   nomor_surat: string | null;
   dicatat_oleh: string | null;
+}
+
+export interface SiswaAsuh {
+  id: string;
+  siswa_id: string;
+  guru_id: string;
+  tahun_ajaran_id: string;
+}
+
+export type JenisPembinaan = "pertemuan" | "kunjungan_rumah" | "komunikasi_ortu" | "lainnya";
+export const LABEL_PEMBINAAN: Record<JenisPembinaan, string> = {
+  pertemuan: "Pertemuan / bimbingan",
+  kunjungan_rumah: "Kunjungan rumah",
+  komunikasi_ortu: "Komunikasi orang tua",
+  lainnya: "Lainnya",
+};
+
+export interface Pembinaan {
+  id: string;
+  siswa_id: string;
+  guru_id: string;
+  tanggal: string;
+  jenis: JenisPembinaan;
+  topik: string;
+  uraian: string | null;
+  tindak_lanjut: string | null;
+  bertemu_dengan: string | null;
+  foto_path: string | null;
+}
+
+export type TingkatPrestasi = "sekolah" | "gugus" | "kecamatan" | "kabupaten" | "provinsi" | "nasional" | "internasional";
+export const LABEL_TINGKAT: Record<TingkatPrestasi, string> = {
+  sekolah: "Sekolah",
+  gugus: "Gugus",
+  kecamatan: "Kecamatan",
+  kabupaten: "Kabupaten",
+  provinsi: "Provinsi",
+  nasional: "Nasional",
+  internasional: "Internasional",
+};
+
+export interface Prestasi {
+  id: string;
+  siswa_id: string;
+  nama_kegiatan: string;
+  bidang: "akademik" | "non_akademik";
+  cabang: string | null;
+  tingkat: TingkatPrestasi;
+  peringkat: string;
+  penyelenggara: string | null;
+  tanggal: string;
+  bukti_path: string | null;
+  keterangan: string | null;
+  dicatat_oleh: string;
+}
+
+export type JenisSertifikat = "prestasi" | "teladan" | "peringkat" | "partisipasi" | "lainnya";
+export const LABEL_SERTIFIKAT: Record<JenisSertifikat, string> = {
+  prestasi: "Prestasi lomba",
+  teladan: "Murid teladan",
+  peringkat: "Peringkat kelas",
+  partisipasi: "Partisipasi",
+  lainnya: "Lainnya",
+};
+
+export interface Sertifikat {
+  id: string;
+  kode: string;
+  tahun: number;
+  urut: number;
+  nomor: string;
+  jenis: JenisSertifikat;
+  siswa_id: string;
+  prestasi_id: string | null;
+  judul: string;
+  predikat: string;
+  keterangan: string | null;
+  kelas: string | null;
+  tanggal: string;
+  tempat: string | null;
+  kepala_nama: string | null;
+  kepala_nip: string | null;
+  dibatalkan: boolean;
+  alasan_batal: string | null;
+  dibuat_oleh: string | null;
+  dibuat_pada: string;
 }

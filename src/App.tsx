@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import { konfigurasiAda } from "./lib/supabase";
 import { Kerangka } from "./components/Kerangka";
@@ -20,6 +20,10 @@ const PengumumanHal = lazy(() => import("./pages/Pengumuman"));
 const Panduan = lazy(() => import("./pages/Panduan"));
 const Catatan = lazy(() => import("./pages/Catatan"));
 const Pantauan = lazy(() => import("./pages/Pantauan"));
+const Prestasi = lazy(() => import("./pages/Prestasi"));
+const CetakSertifikat = lazy(() => import("./pages/CetakSertifikat"));
+const Pembinaan = lazy(() => import("./pages/Pembinaan"));
+const Verifikasi = lazy(() => import("./pages/Verifikasi"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -43,6 +47,7 @@ function KhususPimpinan({ children }: { children: ReactNode }) {
 
 export default function App() {
   const { memuat, sesi, profil } = useAuth();
+  const lokasi = useLocation();
 
   if (!konfigurasiAda) {
     return (
@@ -51,6 +56,14 @@ export default function App() {
           Alamat database belum diatur. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY di pengaturan hosting.
         </Pesan>
       </div>
+    );
+  }
+  // halaman publik: cek keaslian sertifikat dari QR (tanpa login)
+  if (lokasi.pathname.startsWith("/v/")) {
+    return (
+      <Suspense fallback={<Memuat />}>
+        <Routes><Route path="/v/:kode" element={<Verifikasi />} /></Routes>
+      </Suspense>
     );
   }
   if (memuat) return <Memuat teks="Membuka SIDIANRI…" />;
@@ -74,6 +87,9 @@ export default function App() {
           <Route path="catatan" element={<Catatan />} />
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
+          <Route path="prestasi" element={<Prestasi />} />
+          <Route path="sertifikat/cetak" element={<CetakSertifikat />} />
+          <Route path="pembinaan" element={<Pembinaan />} />
           <Route path="cetak" element={<Cetak />} />
           <Route path="pengaturan/drive" element={<KhususAdmin><DriveHal /></KhususAdmin>} />
           <Route path="pengaturan" element={<KhususAdmin><Pengaturan /></KhususAdmin>} />

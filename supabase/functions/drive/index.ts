@@ -21,6 +21,7 @@ const GAS_KUNCI = Deno.env.get("GAS_KUNCI");
 const TABEL_CADANGAN = [
   "sekolah", "profil", "tahun_ajaran", "semester", "rombel", "siswa", "anggota_rombel",
   "mapel", "pengampu", "nilai_akhir", "rapor", "ekskul", "nilai_ekskul", "berkas", "absensi_harian", "hari_libur", "jurnal_mengajar", "pengumuman", "pengumuman_dibaca", "akses_pengganti", "absensi_mapel", "catatan_murid", "mutasi",
+  "siswa_asuh", "pembinaan", "prestasi", "sertifikat",
 ];
 const BATAS_BYTE = 6 * 1024 * 1024;
 
@@ -134,10 +135,20 @@ Deno.serve(async (req) => {
         }
       }
 
-      const f = await gas({ aksi: "unggah", jenis, nama: isi.nama, mime: isi.mime, data: isi.data, keterangan: isi.terkait_id ? `siswa ${isi.terkait_id}` : undefined });
+      // dokumen bukti prestasi / foto pembinaan: dikaitkan ke murid, pengunggah harus boleh melihat murid itu
+      let tabelTerkait: string | null = jenis === "foto_murid" ? "siswa" : null;
+      if (jenis === "dokumen" && isi.terkait_tabel) {
+        if (!["prestasi", "pembinaan"].includes(isi.terkait_tabel) || !isi.terkait_id) return balas({ error: "Kaitan berkas tidak dikenal" }, 400);
+        const klien = createClient(URL_SB, KUNCI_ANON, { global: { headers: { Authorization: `Bearer ${u.token}` } }, auth: { persistSession: false } });
+        const { data: sw } = await klien.from("siswa").select("id").eq("id", isi.terkait_id).maybeSingle();
+        if (!sw) return balas({ error: "Anda tidak terkait dengan murid ini" }, 403);
+        tabelTerkait = isi.terkait_tabel;
+      }
+
+      const f = await gas({ aksi: "unggah", jenis, nama: isi.nama, mime: isi.mime, data: isi.data, keterangan: isi.terkait_id ? `${tabelTerkait ?? "siswa"} ${isi.terkait_id}` : undefined });
       const { error } = await admin.from("berkas").insert({
         drive_id: f.id, nama: f.nama ?? isi.nama, mime: f.mime ?? isi.mime, ukuran: f.ukuran ?? null, jenis,
-        terkait_tabel: jenis === "foto_murid" ? "siswa" : null, terkait_id: isi.terkait_id ?? null, diunggah_oleh: u.id,
+        terkait_tabel: tabelTerkait, terkait_id: tabelTerkait ? isi.terkait_id : null, diunggah_oleh: u.id,
       });
       if (error) throw error;
       if (jenis === "foto_murid") {

@@ -65,3 +65,26 @@ export function useIsiKelas(r?: Rombel | null) {
     memuat: siswa.isLoading || anggota.isLoading || mapel.isLoading || pengampu.isLoading,
   };
 }
+
+export type MuridTerlihat = Siswa & { rombel: Rombel | null; no_absen: number | null };
+
+/** Semua murid aktif yang boleh dilihat pengguna (kelas sendiri, murid asuhan, atau semua bagi pimpinan), dengan kelasnya. */
+export function useMuridTerlihat() {
+  const { tahunAjaran } = usePeriodeAktif();
+  const rombel = useRombel(tahunAjaran?.id);
+  const siswa = useSiswa();
+  const ids = (rombel.data ?? []).map((r) => r.id);
+  const anggota = useAnggota(ids);
+  const murid = useMemo<MuridTerlihat[]>(() => {
+    const petaR = new Map((rombel.data ?? []).map((r) => [r.id, r]));
+    const petaA = new Map((anggota.data ?? []).map((a) => [a.siswa_id, a]));
+    return (siswa.data ?? [])
+      .filter((s) => s.status === "aktif")
+      .map((s) => {
+        const a = petaA.get(s.id);
+        return { ...s, rombel: a ? petaR.get(a.rombel_id) ?? null : null, no_absen: a?.no_absen ?? null };
+      })
+      .sort((a, b) => (a.rombel?.tingkat ?? 9) - (b.rombel?.tingkat ?? 9) || (a.rombel?.nama ?? "").localeCompare(b.rombel?.nama ?? "") || urutNama(a, b));
+  }, [rombel.data, siswa.data, anggota.data]);
+  return { murid, rombel: rombel.data ?? [], memuat: siswa.isLoading || rombel.isLoading || (ids.length > 0 && anggota.isLoading) };
+}

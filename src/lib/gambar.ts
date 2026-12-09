@@ -44,7 +44,7 @@ export function useGambar(sumber?: string | null): string | null {
 }
 
 /** Unggah berkas ke Google Drive sekolah lewat fungsi server. Hasil: "drive:<id>". */
-export async function unggahDrive(file: File, jenis: "logo" | "foto_murid" | "dokumen", terkaitId?: string): Promise<string> {
+export async function unggahDrive(file: File, jenis: "logo" | "foto_murid" | "dokumen", terkaitId?: string, terkaitTabel?: "prestasi" | "pembinaan"): Promise<string> {
   const data = await new Promise<string>((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result).split(",")[1] ?? "");
@@ -52,7 +52,7 @@ export async function unggahDrive(file: File, jenis: "logo" | "foto_murid" | "do
     r.readAsDataURL(file);
   });
   const { data: hasil, error } = await supabase.functions.invoke("drive", {
-    body: { aksi: "unggah", jenis, nama: file.name, mime: file.type || "application/octet-stream", data, terkait_id: terkaitId },
+    body: { aksi: "unggah", jenis, nama: file.name, mime: file.type || "application/octet-stream", data, terkait_id: terkaitId, terkait_tabel: terkaitTabel },
   });
   if (error) {
     let pesan = error.message;

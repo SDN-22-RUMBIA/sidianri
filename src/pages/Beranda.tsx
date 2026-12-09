@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, BookOpen, HelpCircle, Megaphone, NotebookPen, Check, ClipboardCheck, FileText, PencilLine, Users, ChevronRight } from "lucide-react";
+import { Award, BarChart3, BookOpen, HeartHandshake, HelpCircle, Megaphone, NotebookPen, Check, ClipboardCheck, FileText, PencilLine, Users, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
@@ -20,7 +20,9 @@ const UBIN: Ubin[] = [
   { ke: "/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6" },
   { ke: "/kelas", label: "Murid", ikon: Users, warna: "#B3265E", latar: "#FCE7EF" },
   { ke: "/catatan", label: "Catatan murid", ikon: NotebookPen, warna: "#0E7484", latar: "#DDF3F6" },
+  { ke: "/prestasi", label: "Prestasi", ikon: Award, warna: "#A8701A", latar: "#FFF4DC" },
 ];
+const UBIN_BINA: Ubin = { ke: "/pembinaan", label: "Pembinaan", ikon: HeartHandshake, warna: "#C0392B", latar: "#FDE8E6" };
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
   let q = supabase.from(tabel).select("*", { count: "exact", head: true });
@@ -157,13 +159,15 @@ function DaftarPengumuman() {
 }
 
 export default function Beranda() {
-  const { profil, isAdmin, isPimpinan } = useAuth();
+  const { profil, isAdmin, isPimpinan, akses } = useAuth();
   const sekolah = useSekolah();
   const peranUtama = profil?.peran?.[0];
+  const bina = isPimpinan || (akses?.rombel_wali?.length ?? 0) > 0 || (akses?.jumlah_asuh ?? 0) > 0;
+  const dasar = bina ? [...UBIN, UBIN_BINA] : UBIN;
   const ubin: Ubin[] = isPimpinan
-    ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...UBIN,
+    ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...dasar,
        { ke: "/pengumuman", label: "Pengumuman", ikon: Megaphone, warna: "#A85F00", latar: "#FFF1D6" }]
-    : UBIN;
+    : dasar;
 
   return (
     <>

@@ -171,6 +171,16 @@ export default function SekolahHal() {
           </div>
         </div>
 
+        <div className="kartu">
+          <h2>Nomor sertifikat / piagam</h2>
+          <Isian label="Format nomor" {...teks("format_nomor_sertifikat")}
+            bantuan="{no} = nomor urut per tahun (001, 002, …), {bln} = bulan romawi, {thn} = tahun. Contoh: {no}/421.2/SDN.22/{bln}/{thn}" />
+          <p className="kecil-teks redup">
+            Contoh hasil: <strong>{(d.format_nomor_sertifikat || "{no}").replace("{no}", "001").replace("{bln}", "XII").replace("{thn}", "2026")}</strong>.
+            Sertifikat yang sudah terbit tidak ikut berubah.
+          </p>
+        </div>
+
         <button className="tombol utama penuh" onClick={simpan} disabled={proses}><Save size={20} /> {proses ? "Menyimpan…" : "Simpan data sekolah"}</button>
       </main>
     </>

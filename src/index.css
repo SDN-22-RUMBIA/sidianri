@@ -162,6 +162,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cari { position: relative; flex: 1; min-width: 200px; }
 .cari input { padding-left: 46px; }
 .cari svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--teks-2); }
+.isi > .cari { flex: none; }
 
 .pilih-chip { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
