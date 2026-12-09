@@ -4,11 +4,11 @@ import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { KepalaHalaman } from "../components/ui";
 
-type Bagian = { ikon: LucideIcon; warna: string; latar: string; judul: string; untuk: string; langkah: string[]; tips?: string };
+type Bagian = { ikon: LucideIcon; warna: string; latar: string; judul: string; untuk: string; langkah: string[]; tips?: string; gambar?: string };
 
 const BAGIAN: Bagian[] = [
   {
-    ikon: Smartphone, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Masuk dan pasang di HP", untuk: "Semua guru",
+    ikon: Smartphone, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Masuk dan pasang di HP", gambar: "beranda", untuk: "Semua guru",
     langkah: [
       "Buka alamat sidianri.vercel.app di Chrome.",
       "Ketik username atau email, lalu kata sandi dari operator. Tekan Masuk.",
@@ -22,7 +22,7 @@ const BAGIAN: Bagian[] = [
     tips: "Lupa sandi? Hubungi operator sekolah untuk dibuatkan sandi baru.",
   },
   {
-    ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Absensi harian", untuk: "Wali kelas",
+    ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Absensi harian", gambar: "absensi", untuk: "Wali kelas",
     langkah: [
       "Di Beranda tekan Absensi.",
       "Semua murid otomatis Hadir. Ketuk Sakit, Izin, atau Alpa hanya untuk murid yang tidak masuk.",
@@ -32,7 +32,7 @@ const BAGIAN: Bagian[] = [
     tips: "Tidak ada sinyal? Tetap tekan Simpan. Data tersimpan di HP dan terkirim sendiri saat ada sinyal.",
   },
   {
-    ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Jurnal mengajar", untuk: "Wali kelas dan guru mapel",
+    ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Jurnal mengajar", gambar: "jurnal", untuk: "Wali kelas dan guru mapel",
     langkah: [
       "Di Beranda tekan Jurnal.",
       "Pilih jam ke dan mata pelajaran, lalu ketuk TP yang diajarkan dari Daftar TP (atau tulis materi sendiri) dan isi kegiatan pembelajaran.",
@@ -42,7 +42,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Mengisi nilai rapor", untuk: "Wali kelas dan guru mapel",
+    ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Mengisi nilai rapor", gambar: "nilai-input", untuk: "Wali kelas dan guru mapel",
     langkah: [
       "Di Beranda tekan Nilai, pilih kelas dan mata pelajaran.",
       "Tab Daftar TP: tambahkan tujuan pembelajaran semester ini (bisa ditempel sekaligus), lengkap dengan rumusan singkat untuk rapor.",
@@ -54,7 +54,7 @@ const BAGIAN: Bagian[] = [
     tips: "Kotak nilai berwarna oranye berarti di bawah KKTP.",
   },
   {
-    ikon: FileText, warna: "#A85F00", latar: "#FFF1D6", judul: "Data rapor dan pengajuan", untuk: "Wali kelas",
+    ikon: FileText, warna: "#A85F00", latar: "#FFF1D6", judul: "Data rapor dan pengajuan", gambar: "rapor-ajukan", untuk: "Wali kelas",
     langkah: [
       "Di Beranda tekan Rapor.",
       "Kehadiran: tekan Ambil dari absensi harian, atau ketik jumlah Sakit, Izin, Alpa.",
@@ -64,7 +64,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: Printer, warna: "#0E2A57", latar: "#E4EDFA", judul: "Mencetak rapor", untuk: "Wali kelas",
+    ikon: Printer, warna: "#0E2A57", latar: "#E4EDFA", judul: "Mencetak rapor", gambar: "cetak", untuk: "Wali kelas",
     langkah: [
       "Di Beranda, tekan menu Cetak, lalu pilih kelas dan murid (atau semua murid).",
       "Pilih kertas F4 atau A4 dan bagian yang dicetak: sampul, identitas, laporan hasil belajar, grafik.",
@@ -83,7 +83,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: Heart, warna: "#E0488C", latar: "#FCE7F1", judul: "Sikap dan perilaku", untuk: "Wali kelas",
+    ikon: Heart, warna: "#E0488C", latar: "#FCE7F1", judul: "Sikap dan perilaku", gambar: "sikap", untuk: "Wali kelas",
     langkah: [
       "Di Beranda tekan Sikap.",
       "Pilih sikap, misalnya Peduli dan suka menolong.",
@@ -93,7 +93,7 @@ const BAGIAN: Bagian[] = [
     tips: "Dua sikap menonjol teratas dipakai saat menyusun draf catatan wali kelas.",
   },
   {
-    ikon: AlertCircle, warna: "#C62828", latar: "#FDE3E3", judul: "Tanda merah dan syarat mengajukan rapor", untuk: "Wali kelas dan guru mapel",
+    ikon: AlertCircle, warna: "#C62828", latar: "#FDE3E3", judul: "Tanda merah dan syarat mengajukan rapor", gambar: "nilai-centang", untuk: "Wali kelas dan guru mapel",
     langkah: [
       "Di menu Nilai, angka merah pada tab menunjukkan isian yang masih kosong; kotak nilai merah berarti belum diisi.",
       "TP bergaris merah putus-putus berarti belum dicentang. Tekan Isi centang dari nilai, lalu periksa.",
@@ -102,7 +102,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: Wand2, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Catatan wali kelas", untuk: "Wali kelas",
+    ikon: Wand2, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Catatan wali kelas", gambar: "rapor-catatan", untuk: "Wali kelas",
     langkah: [
       "Di Rapor buka tab Catatan wali.",
       "Tekan Susun draf dari data anak. Draf berisi kekuatan anak, buktinya, dan satu harapan.",
@@ -111,7 +111,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: Unlock, warna: "#E08A00", latar: "#FFF3E0", judul: "Semester terkunci", untuk: "Semua guru dan kepala sekolah",
+    ikon: Unlock, warna: "#E08A00", latar: "#FFF3E0", judul: "Semester terkunci", gambar: "kunci", untuk: "Semua guru dan kepala sekolah",
     langkah: [
       "Setelah tanggal kunci otomatis, nilai dan rapor hanya bisa dilihat dan dicetak.",
       "Perlu mengubah? Tekan Minta buka kunci di menu Nilai atau Rapor, tulis alasan, pilih lama izin.",
@@ -120,7 +120,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: BarChart3, warna: "#0E8FA0", latar: "#E0F6F7", judul: "Grafik capaian", untuk: "Semua guru",
+    ikon: BarChart3, warna: "#0E8FA0", latar: "#E0F6F7", judul: "Grafik capaian", gambar: "grafik", untuk: "Semua guru",
     langkah: [
       "Di Beranda tekan Grafik capaian.",
       "Lihat rata-rata nilai per mapel dibanding KKTP, sebaran nilai, dan persentase murid yang mencapai tiap TP.",
@@ -128,7 +128,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: KeyRound, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Guru pengganti dengan kode", untuk: "Wali kelas dan semua guru",
+    ikon: KeyRound, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Guru pengganti dengan kode", gambar: "pengganti", untuk: "Wali kelas dan semua guru",
     langkah: [
       "Wali kelas yang berhalangan: buka Absensi → tab Guru pengganti (atau menu Guru pengganti di Beranda), tekan Kode, pilih tanggal, lalu Buat kode.",
       "Kirim kode 6 angka lewat tombol WhatsApp atau bacakan langsung. Kode berlaku 24 jam dan hanya untuk satu guru.",
@@ -137,7 +137,7 @@ const BAGIAN: Bagian[] = [
     tips: "Salah memasukkan kode 5 kali dalam satu jam akan dikunci sementara.",
   },
   {
-    ikon: MessageCircle, warna: "#127341", latar: "#E3F4EA", judul: "Bagikan ke WhatsApp", untuk: "Semua guru",
+    ikon: MessageCircle, warna: "#127341", latar: "#E3F4EA", judul: "Bagikan ke WhatsApp", gambar: "kabar", untuk: "Semua guru",
     langkah: [
       "Absensi: setelah disimpan, ketuk ikon hijau di samping murid yang sakit, izin, atau alpa untuk mengabari orang tuanya.",
       "Jurnal: tekan Bagikan ke WA untuk mengirim laporan harian (pembelajaran dan kehadiran) ke grup guru.",
@@ -146,7 +146,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: FileText, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Persuratan", untuk: "Kepala sekolah, operator, wali kelas",
+    ikon: FileText, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Persuratan", gambar: "surat", untuk: "Kepala sekolah, operator, wali kelas",
     langkah: [
       "Di Beranda tekan Persuratan, pilih jenis surat: aktif belajar, daftar nilai rapor, SKL, rekomendasi, pindah, atau keluar.",
       "Cari murid, isi keperluan atau data tambahan, lalu tekan Buat surat dan beri nomor.",
@@ -157,7 +157,7 @@ const BAGIAN: Bagian[] = [
     tips: "Format nomor dan kode klasifikasi diatur operator di Pengaturan → Profil sekolah.",
   },
   {
-    ikon: HeartHandshake, warna: "#E0488C", latar: "#FCE7F1", judul: "Pembinaan murid", untuk: "Wali kelas dan guru asuh",
+    ikon: HeartHandshake, warna: "#E0488C", latar: "#FCE7F1", judul: "Pembinaan murid", gambar: "pembinaan", untuk: "Wali kelas dan guru asuh",
     langkah: [
       "Di Pembinaan buka nama murid, lalu isi Rencana pembinaan: jenis masalah, tujuan, rencana tindakan, status.",
       "Tambah catatan kegiatan: pertemuan, kunjungan rumah, komunikasi orang tua, atau rujukan (isi Dirujuk ke).",
@@ -166,7 +166,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: TrendingUp, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Analisis perkembangan murid", untuk: "Wali kelas dan kepala sekolah",
+    ikon: TrendingUp, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Analisis perkembangan murid", gambar: "analisis", untuk: "Wali kelas dan kepala sekolah",
     langkah: [
       "Buka Buku induk murid, lalu tekan Analisis perkembangan.",
       "Grafik menunjukkan rata-rata nilai dan kehadiran murid tiap semester sejak kelas 1, dibanding rata-rata kelasnya.",
@@ -175,7 +175,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Pantauan kepala sekolah", untuk: "Kepala sekolah",
+    ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Pantauan kepala sekolah", gambar: "pantauan", untuk: "Kepala sekolah",
     langkah: [
       "Pantauan menampilkan progres rapor tiap kelas, murid dengan kehadiran di bawah 90%, dan murid dengan nilai di bawah KKTP.",
       "Tabel perbandingan antarkelas memperlihatkan rata-rata tiap mapel per kelas; ketuk nama kelas untuk rincian nilai per murid.",
@@ -205,7 +205,7 @@ export default function Panduan() {
   const { isPimpinan } = useAuth();
   const daftar = isPimpinan
     ? [...BAGIAN, {
-        ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Untuk kepala sekolah", untuk: "Kepala sekolah dan operator",
+        ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Untuk kepala sekolah", gambar: "pantauan", untuk: "Kepala sekolah dan operator",
         langkah: [
           "Buka Pantauan di Beranda untuk melihat progres nilai, absensi, jurnal, dan rapor setiap kelas.",
           "Di bagian Perlu perhatian: Setujui atau Kembalikan rapor yang diajukan; Tandai sudah tahu atau Batalkan persetujuan lisan.",
@@ -233,6 +233,13 @@ export default function Panduan() {
               {b.langkah.map((l) => <li key={l}>{l}</li>)}
             </ol>
             {b.tips && <div className="pesan info" style={{ marginTop: 4 }}>{b.tips}</div>}
+            {b.gambar && (
+              <figure style={{ margin: "6px 0 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                <img src={`/panduan/${b.gambar}.webp`} alt={`Contoh layar: ${b.judul}`} loading="lazy" width={420} height={900}
+                  style={{ width: "100%", maxWidth: 300, height: "auto", borderRadius: 18, border: "1px solid var(--garis)", boxShadow: "0 6px 18px rgba(14,42,87,.12)" }} />
+                <figcaption className="kecil-teks redup">Contoh layar (nama murid hanya contoh)</figcaption>
+              </figure>
+            )}
           </details>
         ))}
       </main>
