@@ -28,6 +28,7 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
       { ke: "/pengaturan/kenaikan", label: "Kenaikan kelas", ikon: "kenaikan" as const, kata: "naik kelas lulus tahun baru" },
     ] : []),
     ...(o.raporPendidikan === false ? [] : [{ ke: "/rapor-pendidikan", label: "Rapor Pendidikan", ikon: "mutu" as const, kata: "mutu sekolah pbd asesmen nasional fokus" }]),
+    { ke: "/saran", label: "Saran & masalah", ikon: "pengumuman", kata: "lapor masalah error saran usul pertanyaan bantuan uji coba" },
     { ke: "/panduan", label: "Panduan", ikon: "panduan", kata: "bantuan cara" },
   ];
   return m;

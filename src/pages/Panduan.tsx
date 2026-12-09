@@ -1,4 +1,5 @@
-import { Flag, HardDrive, HeartHandshake, MessageCircle, TrendingUp } from "lucide-react";
+import { Flag, HardDrive, HeartHandshake, MessageCircle, MessageSquareWarning, TrendingUp } from "lucide-react";
+import { Link } from "react-router-dom";
 import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -218,6 +219,10 @@ export default function Panduan() {
     <>
       <KepalaHalaman judul="Panduan" sub="Cara memakai SIDIANRI" />
       <main className="isi">
+        <Link to="/saran?dari=/panduan" className="kartu" style={{ flexDirection: "row", gap: 12, alignItems: "center", textDecoration: "none", color: "var(--teks)", padding: 14 }}>
+          <MessageSquareWarning size={28} color="var(--biru)" style={{ flex: "none" }} />
+          <span style={{ flex: 1 }}><strong>Menemukan masalah atau punya saran?</strong><br /><span className="kecil-teks redup">Kirim langsung ke operator dari sini. Selama uji coba, setiap laporan sangat membantu.</span></span>
+        </Link>
         {daftar.map((b, i) => (
           <details key={b.judul} className="kartu" open={i === 0} style={{ gap: 10 }}>
             <summary style={{ display: "flex", gap: 12, alignItems: "center", cursor: "pointer", listStyle: "none" }}>

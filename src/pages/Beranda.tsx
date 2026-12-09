@@ -202,6 +202,26 @@ function PermintaanMenunggu() {
   );
 }
 
+/** Operator: laporan guru (saran/masalah) yang belum ditanggapi. */
+function LaporanBaru() {
+  const { isAdmin } = useAuth();
+  const n = useQuery({
+    enabled: isAdmin,
+    queryKey: ["umpan_balik", "baru"],
+    queryFn: async () => {
+      const { count } = await supabase.from("umpan_balik").select("*", { count: "exact", head: true }).eq("status", "baru");
+      return count ?? 0;
+    },
+  });
+  if (!n.data) return null;
+  return (
+    <Link to="/saran" className="pesan peringatan" style={{ textDecoration: "none", alignItems: "center" }}>
+      <span style={{ flex: 1 }}><strong>{n.data} laporan guru</strong> (saran atau masalah) belum ditanggapi.</span>
+      <ChevronRight size={20} />
+    </Link>
+  );
+}
+
 /** true di tablet/desktop (lebar ≥ 768 px): menu utama ditampilkan semua. */
 function useLayarLebar() {
   const kueri = "(min-width: 768px)";
@@ -378,6 +398,7 @@ export default function Beranda() {
         {q.trim() ? <HasilCari q={q} menu={menu} /> : (
           <>
             <PermintaanMenunggu />
+            <LaporanBaru />
             <PengingatKunci />
             <Spanduk />
             <div className="kartu menonjol">
