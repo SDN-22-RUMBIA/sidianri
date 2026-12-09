@@ -7,7 +7,8 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
   const m: ItemMenu[] = [
     ...(o.isPimpinan ? [{ ke: "/pantauan", label: "Pantauan", ikon: "pantauan" as const, kata: "dasbor kepala sekolah rekap" }] : []),
     ...(o.isAdmin ? [{ ke: "/pengaturan", label: "Pengaturan", ikon: "pengaturan" as const, kata: "sekolah rombel akun guru mapel dapodik drive" }] : []),
-    { ke: "/absensi", label: "Absensi", ikon: "absensi", kata: "kehadiran hadir sakit izin alpa" },
+    { ke: "/absensi", label: "Absensi", ikon: "absensi", kata: "kehadiran hadir sakit izin alpa rekap bulanan" },
+    ...(o.wali || o.isPimpinan ? [{ ke: "/absensi?tab=pengganti", label: "Guru pengganti", ikon: "kalender" as const, kata: "guru pengganti kode berhalangan izin sakit diklat tunjuk" }] : []),
     { ke: "/jurnal", label: "Jurnal", ikon: "jurnal", kata: "jurnal mengajar materi tp" },
     { ke: "/nilai", label: "Nilai", ikon: "nilai", kata: "nilai akhir deskripsi capaian" },
     { ke: "/rapor", label: "Rapor", ikon: "rapor", kata: "rapor catatan wali ekskul ajukan" },

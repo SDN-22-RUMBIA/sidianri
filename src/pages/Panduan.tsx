@@ -130,7 +130,7 @@ const BAGIAN: Bagian[] = [
   {
     ikon: KeyRound, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Guru pengganti dengan kode", untuk: "Wali kelas dan semua guru",
     langkah: [
-      "Wali kelas yang berhalangan: buka Murid (Kelas), pada kartu Guru pengganti tekan Kode, pilih tanggal, lalu Buat kode.",
+      "Wali kelas yang berhalangan: buka Absensi → tab Guru pengganti (atau menu Guru pengganti di Beranda), tekan Kode, pilih tanggal, lalu Buat kode.",
       "Kirim kode 6 angka lewat tombol WhatsApp atau bacakan langsung. Kode berlaku 24 jam dan hanya untuk satu guru.",
       "Guru pengganti: di Beranda tekan Punya kode guru pengganti?, ketik kodenya. Absensi dan jurnal kelas itu langsung terbuka.",
     ],

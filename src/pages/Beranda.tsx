@@ -202,6 +202,19 @@ function PermintaanMenunggu() {
   );
 }
 
+/** true di tablet/desktop (lebar ≥ 768 px): menu utama ditampilkan semua. */
+function useLayarLebar() {
+  const kueri = "(min-width: 768px)";
+  const [lebar, setLebar] = useState(() => typeof window !== "undefined" && window.matchMedia(kueri).matches);
+  useEffect(() => {
+    const m = window.matchMedia(kueri);
+    const ubah = () => setLebar(m.matches);
+    m.addEventListener("change", ubah);
+    return () => m.removeEventListener("change", ubah);
+  }, []);
+  return lebar;
+}
+
 type Slide = { id: string; tanggal: string; judul: string; isi: string; ikon: NamaIkon; ke?: string; detail?: string };
 
 /** Spanduk geser: pengumuman aktif dan pengingat jadwal rapor. */
@@ -336,7 +349,8 @@ export default function Beranda() {
   const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
   const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
   const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan, surat: sekolah.data?.modul?.surat });
-  const tampil = semua ? menu : menu.slice(0, 8);
+  const layarLebar = useLayarLebar();
+  const tampil = semua || layarLebar ? menu : menu.slice(0, 8);
 
   return (
     <>
@@ -371,7 +385,7 @@ export default function Beranda() {
                 <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="lencana-bintang"><Star size={18} fill="#fff" color="#fff" /></span> Menu utama
                 </h2>
-                {menu.length > 8 && (
+                {menu.length > 8 && !layarLebar && (
                   <button className="tombol tipis" onClick={() => setSemua(!semua)}>{semua ? "Lebih sedikit" : "Lihat semua"} <ChevronRight size={18} style={{ transform: semua ? "rotate(-90deg)" : undefined }} /></button>
                 )}
               </div>

@@ -72,6 +72,8 @@ function FotoMurid({ siswa, boleh }: { siswa: Siswa; boleh: boolean }) {
   );
 }
 
+const BUKAN_KOLOM = new Set(["no_absen", "rombel", "rombel_id", "dibuat_pada", "diubah_pada", "kelas", "anggota"]);
+
 /**
  * Formulir data induk murid. Bila `rombelId` diberi, murid baru langsung masuk rombel itu.
  * `bolehUbah` false = hanya lihat.
@@ -112,7 +114,9 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
     if (!d.nama?.trim()) return kabar("Nama murid wajib diisi", "salah");
     if (d.nisn && !/^\d{10}$/.test(d.nisn.trim())) return kabar("NISN harus 10 angka", "salah");
     setProses(true);
-    const { id, data_dapodik: _dd, ...isi } = rapikan(d as Record<string, unknown>) as Partial<Siswa>;
+    // buang kolom yang bukan milik tabel siswa (mis. no_absen/rombel dari daftar kelas, kolom waktu otomatis)
+    const { id, data_dapodik: _dd, ...semua } = rapikan(d as Record<string, unknown>) as Partial<Siswa> & Record<string, unknown>;
+    const isi = Object.fromEntries(Object.entries(semua).filter(([k]) => !BUKAN_KOLOM.has(k))) as Partial<Siswa>;
     try {
       if (id) {
         const { error } = await supabase.from("siswa").update(isi).eq("id", id);

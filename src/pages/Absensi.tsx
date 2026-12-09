@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { GuruPengganti } from "../components/GuruPengganti";
 import { bukaWa, nomorOrtu, salamPembuka } from "../lib/wa";
 import { CalendarDays, Printer, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, WifiOff } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -24,7 +26,8 @@ const OPSI: { k: StatusHadir; label: string; warna: string; teks: string }[] = [
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 export default function Absensi() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isPimpinan } = useAuth();
+  const [cariParam] = useSearchParams();
   const qc = useQueryClient();
   const { kabar } = useToast();
   const daring = useDaring();
@@ -35,7 +38,7 @@ export default function Absensi() {
   const lihatSaja = !pilihan.length;
   const kelas = lihatSaja ? daftar : pilihan;
   const [rid, setRid] = useState("");
-  const [tab, setTab] = useState<"harian" | "rekap">("harian");
+  const [tab, setTab] = useState<"harian" | "rekap" | "pengganti">(cariParam.get("tab") === "pengganti" ? "pengganti" : cariParam.get("tab") === "rekap" ? "rekap" : "harian");
   const [tanggal, setTanggal] = useState(hariIni());
   const [bulan, setBulan] = useState(hariIni().slice(0, 7));
   const [isian, setIsian] = useState<Record<string, StatusHadir>>({});
@@ -52,8 +55,9 @@ export default function Absensi() {
   const boleh = Boolean(r && (isAdmin || isWali(r) || isPengganti(r)));
   const isi = useIsiKelas(r);
 
-  const awal = tab === "harian" ? awalBulan(tanggal) : `${bulan}-01`;
-  const akhir = tab === "harian" ? akhirBulan(tanggal) : akhirBulan(`${bulan}-01`);
+  const awal = tab !== "rekap" ? awalBulan(tanggal) : `${bulan}-01`;
+  const akhir = tab !== "rekap" ? akhirBulan(tanggal) : akhirBulan(`${bulan}-01`);
+  const bolehPengganti = Boolean(r && (isPimpinan || r && isWali(r)));
   const absen = useAbsensi(rid, awal, akhir);
   const setLibur = useMemo(() => new Set((libur.data ?? []).map((l) => l.tanggal)), [libur.data]);
   const hariSekolah = sekolah.data?.hari_sekolah ?? 6;
@@ -140,7 +144,7 @@ export default function Absensi() {
 
   return (
     <>
-      <KepalaHalaman judul={r ? `Absensi Kelas ${r.nama}` : "Absensi"} sub={tab === "harian" ? tanggalPanjang(tanggal, true) : undefined} />
+      <KepalaHalaman judul={r ? `Absensi Kelas ${r.nama}` : "Absensi"} sub={tab === "harian" ? tanggalPanjang(tanggal, true) : tab === "pengganti" ? "Guru pengganti" : undefined} />
       <main className="isi">
         {kelas.length === 0 ? (
           <div className="kartu"><Kosong ikon={ClipboardCheck} judul="Belum ada kelas" ket="Absensi harian diisi oleh wali kelas." /></div>
@@ -150,7 +154,15 @@ export default function Absensi() {
             <div className="pilih-chip" role="tablist">
               <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}>Isi harian</button>
               <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap bulanan</button>
+              {bolehPengganti && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}>Guru pengganti</button>}
             </div>
+
+            {tab === "pengganti" && r && bolehPengganti && (
+              <>
+                <Pesan>Berhalangan hadir? Buat <strong>kode 6 angka</strong> lalu kirim ke guru pengganti lewat WhatsApp, atau <strong>tunjuk</strong> langsung guru dari daftar. Guru pengganti bisa mengisi absensi dan jurnal kelas ini sementara; nilai dan rapor tetap hanya oleh wali kelas.</Pesan>
+                <GuruPengganti r={r} />
+              </>
+            )}
 
             {tab === "harian" && (
               <>
@@ -238,13 +250,15 @@ export default function Absensi() {
 
             {tab === "rekap" && (
               <>
-                <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-                  <label className="isian" style={{ flex: 1 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+                  <label className="isian" style={{ flex: "1 1 200px", minWidth: 0 }}>
                     <span>Bulan</span>
                     <input type="month" value={bulan} max={hariIniIso.slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} />
                   </label>
-                  <button className="tombol kedua" onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
-                  <Link className="tombol kedua" to={`/cetak?kelas=${rid}&jenis=hadir&bulan=${bulan}`}><Printer size={20} /> Cetak</Link>
+                  <div style={{ display: "flex", gap: 8, flex: "1 1 220px" }}>
+                    <button className="tombol kedua" style={{ flex: 1 }} onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
+                    <Link className="tombol kedua" style={{ flex: 1 }} to={`/cetak?kelas=${rid}&jenis=hadir&bulan=${bulan}`}><Printer size={20} /> Cetak</Link>
+                  </div>
                 </div>
                 <Pesan>Hari efektif sampai hari ini: <strong>{efektifBulan.length}</strong>. Hari yang sudah diabsen: <strong>{hariTerisi}</strong>.</Pesan>
                 {absen.isLoading ? <Memuat /> : (
