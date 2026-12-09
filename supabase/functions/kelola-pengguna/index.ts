@@ -1,5 +1,5 @@
 // SIDIANRI · kelola-pengguna
-// Membuat akun guru dan mengganti kata sandi. Hanya bisa dipakai superadmin aktif.
+// Membuat akun guru, menyetujui pendaftaran, dan mengganti kata sandi. Hanya bisa dipakai admin aktif.
 // Kunci service role hanya ada di server Supabase, tidak pernah di aplikasi.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     .eq("id", pemanggil.user.id)
     .single();
   if (!profil?.aktif || !(profil.peran as string[]).includes("superadmin")) {
-    return balas({ error: "Hanya superadmin yang dapat mengelola akun" }, 403);
+    return balas({ error: "Hanya admin yang dapat mengelola akun" }, 403);
   }
 
   let isi: { aksi: string; [k: string]: unknown };
@@ -90,6 +90,8 @@ Deno.serve(async (req) => {
         : error.message;
       return { email: g.email, ok: false, pesan };
     }
+    // sandi dari admin = sandi sementara; guru diminta menggantinya setelah masuk
+    if (data.user?.id) await admin.from("profil").update({ sandi_sementara: true }).eq("id", data.user.id);
     return { email: g.email, ok: true, id: data.user?.id };
   };
 
@@ -111,6 +113,7 @@ Deno.serve(async (req) => {
       if (!id || !sandi || sandi.length < 8) return balas({ error: "Kata sandi minimal 8 karakter" }, 400);
       const { error } = await admin.auth.admin.updateUserById(id, { password: sandi });
       if (error) return balas({ error: error.message }, 400);
+      await admin.from("profil").update({ sandi_sementara: true }).eq("id", id);
       return balas({ ok: true });
     }
     case "ganti_email": {
@@ -121,6 +124,22 @@ Deno.serve(async (req) => {
       if (error) return balas({ error: error.message }, 400);
       await admin.from("profil").update({ email }).eq("id", id);
       return balas({ ok: true });
+    }
+    case "setujui_daftar": {
+      const { data: d } = await admin.from("pendaftaran_akun").select("*").eq("id", isi.id as string).maybeSingle();
+      if (!d) return balas({ error: "Pendaftaran tidak ditemukan" }, 404);
+      if (d.status !== "menunggu") return balas({ error: "Pendaftaran ini sudah diputuskan" }, 400);
+      const hasil = await buatSatu({
+        email: d.email, nama: d.nama, nip: d.nip ?? undefined, no_wa: d.no_wa ?? undefined,
+        username: (isi.username as string | null) || d.username || undefined,
+        sandi: isi.sandi as string, peran: (isi.peran as string[]) ?? [],
+      });
+      if (!hasil.ok) return balas({ error: hasil.pesan }, 400);
+      await admin.from("pendaftaran_akun").update({
+        status: "disetujui", profil_id: hasil.id, diputuskan_oleh: pemanggil.user.id, diputuskan_pada: new Date().toISOString(),
+      }).eq("id", d.id);
+      const { data: p } = await admin.from("profil").select("username").eq("id", hasil.id!).single();
+      return balas({ ok: true, id: hasil.id, username: p?.username ?? "" });
     }
     default:
       return balas({ error: "Aksi tidak dikenal" }, 400);

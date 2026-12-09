@@ -152,7 +152,7 @@ export default function CetakBukuInduk() {
                 )}
 
                 <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "flex-end", marginTop: "8mm" }}>
-                  <div style={{ minWidth: "62mm" }}>
+                  <div style={{ minWidth: "62mm", paddingLeft: "20mm" }}>
                     <div>{sk.kabupaten ?? ""}, {tanggalPanjang(new Date())}</div>
                     <div>Kepala Sekolah,</div>
                     <div style={{ height: "18mm" }} />

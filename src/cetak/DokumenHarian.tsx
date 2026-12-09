@@ -10,7 +10,7 @@ const HARI1 = ["M", "S", "S", "R", "K", "J", "S"];
 
 function Ttd({ kiri, kanan }: { kiri: { jabatan: string; nama: string; nip?: string | null }; kanan: { atas: string; jabatan: string; nama: string; nip?: string | null } }) {
   const blok = (atas: string | null, j: string, n: string, nip?: string | null) => (
-    <div style={{ minWidth: "62mm" }}>
+    <div style={{ minWidth: "62mm", paddingLeft: /kepala sekolah/i.test(j) ? "20mm" : undefined }}>
       {atas && <div>{atas}</div>}
       <div>{j}</div>
       <div style={{ height: "18mm" }} />
@@ -163,7 +163,7 @@ export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tan
         </tbody>
       </table>
       <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "flex-end", marginTop: "6mm" }}>
-        <div style={{ minWidth: "62mm" }}>
+        <div style={{ minWidth: "62mm", paddingLeft: "20mm" }}>
           <div>{tempat}, {tanggal ? tanggalPanjang(tanggal) : "...................."}</div>
           <div>Kepala Sekolah,</div>
           <div style={{ height: "18mm" }} />

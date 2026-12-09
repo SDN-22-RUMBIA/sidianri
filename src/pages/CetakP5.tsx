@@ -142,12 +142,12 @@ export default function CetakP5() {
                         <div style={{ fontWeight: 700, textDecoration: "underline" }}>{wali?.nama ?? "......................................"}</div>
                         <div>NIP. {wali?.nip || "-"}</div>
                       </div>
-                      <div style={{ gridColumn: "1 / -1", textAlign: "center" }}>
+                      <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "center" }}><div style={{ textAlign: "left", paddingLeft: "20mm" }}>
                         <div>Mengetahui,</div><div>Kepala Sekolah</div>
                         <div style={{ height: "18mm" }} />
                         <div style={{ fontWeight: 700, textDecoration: "underline" }}>{sk.kepala_nama || "......................................"}</div>
                         <div>NIP. {sk.kepala_nip || "-"}</div>
-                      </div>
+                      </div></div>
                     </div>
                   </section>
                 ))}

@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { Download, School, UserPlus } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -52,9 +51,6 @@ export default function Kelas() {
               <button className="tombol kedua" disabled={!data.length} onClick={() => eksporSiswa(`Data murid kelas ${r?.nama ?? ""}`, data)}><Download size={20} /> Unduh Excel</button>
               {wali && data.length > 0 && <KabarOrtu murid={data} kelas={r?.nama} />}
             </div>
-            {r && (wali || isPimpinan) && (
-              <Link to="/absensi?tab=pengganti" className="kecil-teks" style={{ alignSelf: "flex-start" }}>Guru pengganti sekarang ada di menu Absensi → Guru pengganti</Link>
-            )}
             <p className="redup">{data.length} murid · {data.filter((s) => s.jk === "L").length} laki-laki, {data.filter((s) => s.jk === "P").length} perempuan</p>
             {siswa.isLoading || anggota.isLoading ? <Memuat /> : <DaftarMurid data={data} pilih={setBuka} tampilRombel={false} />}
           </>

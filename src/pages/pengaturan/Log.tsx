@@ -70,7 +70,7 @@ export default function LogAktivitas() {
   if (!isPimpinan) return <><KepalaHalaman judul="Log aktivitas" /><main className="isi"><Pesan>Log aktivitas untuk kepala sekolah dan operator.</Pesan></main></>;
   return (
     <>
-      <KepalaHalaman judul="Log aktivitas" sub="Siapa mengubah apa dan kapan" />
+      <KepalaHalaman judul="Log aktivitas" sub="Siapa mengubah apa dan kapan · disimpan 3 bulan" />
       <main className="isi lebar">
         <div className="kartu" style={{ gap: 8 }}>
           <div className="kisi-isian dua">

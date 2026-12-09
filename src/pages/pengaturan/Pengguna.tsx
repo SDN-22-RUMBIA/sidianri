@@ -9,6 +9,7 @@ import { inisial } from "../../lib/format";
 import { useAuth } from "../../lib/auth";
 import { IZIN_TAMBAHAN, LABEL_PERAN, SEMUA_PERAN, type Peran, type Profil } from "../../lib/types";
 import { Cari, Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, useToast } from "../../components/ui";
+import { KartuDataMasuk, PendaftaranMenunggu } from "../../components/PendaftaranAkun";
 
 function PilihPeran({ nilai, ubah }: { nilai: Peran[]; ubah: (v: Peran[]) => void }) {
   return (
@@ -51,15 +52,8 @@ function FormBaru({ tutup }: { tutup: () => void }) {
   if (jadi) {
     return (
       <Lembar judul="Akun dibuat" tutup={tutup} kaki={<button className="tombol utama" onClick={tutup}>Selesai</button>}>
-        <Pesan jenis="berhasil">Akun untuk {d.nama} siap dipakai. Sampaikan data masuk ini kepada guru yang bersangkutan.</Pesan>
-        <div className="kartu" style={{ fontSize: 18 }}>
-          <div>Username: <strong>{jadi.username}</strong></div>
-          <div>Email: <strong>{jadi.email}</strong></div>
-          <div>Kata sandi: <strong style={{ letterSpacing: 1 }}>{jadi.sandi}</strong></div>
-        </div>
-        <button className="tombol kedua" onClick={() => { navigator.clipboard?.writeText(`SIDIANRI\nAlamat: ${location.origin}\nUsername: ${jadi.username}\nEmail: ${jadi.email}\nKata sandi: ${jadi.sandi}\nSilakan ganti kata sandi di menu Akun setelah masuk.`); kabar("Tersalin, tempel di WhatsApp"); }}>
-          Salin untuk WhatsApp
-        </button>
+        <Pesan jenis="berhasil">Akun untuk {d.nama} siap dipakai. Kirim data masuk ini kepada guru yang bersangkutan.</Pesan>
+        <KartuDataMasuk nama={d.nama} email={jadi.email} username={jadi.username} sandi={jadi.sandi} noWa={d.no_wa} />
       </Lembar>
     );
   }
@@ -118,7 +112,10 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
     <Lembar judul={p.nama || p.email || "Akun"} tutup={tutup}
       kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}>Simpan</button></>}>
       <p className="redup">{p.email}</p>
-      {sandiBaru && <Pesan jenis="berhasil">Kata sandi baru: <strong style={{ fontSize: 18 }}>{sandiBaru}</strong>. Sampaikan kepada guru ini.</Pesan>}
+      {sandiBaru && <>
+        <Pesan jenis="berhasil">Kata sandi baru sudah dibuat. Kirim kepada guru ini lewat WhatsApp.</Pesan>
+        <KartuDataMasuk nama={p.nama} email={p.email ?? ""} username={p.username ?? ""} sandi={sandiBaru} noWa={p.no_wa} ulang />
+      </>}
       <div className="kisi-isian dua">
         <Isian label="Nama lengkap dan gelar" value={d.nama} onChange={(e) => setD({ ...d, nama: e.target.value })} />
         <Isian label="NIP" value={d.nip ?? ""} onChange={(e) => setD({ ...d, nip: e.target.value })} />
@@ -177,7 +174,7 @@ function ImporGuru({ tutup }: { tutup: () => void }) {
       data: [{ nama: "Contoh: Hasnah, S.Pd.", nip: "198001012005012001", email: "hasnah@guru.sd.belajar.id", username: "hasnah", wa: "08123456789", peran: "Wali kelas", sandi: "" }],
     }], [
       "Satu baris untuk satu guru. Hapus baris contoh sebelum mengimpor.",
-      "Kolom Peran boleh berisi lebih dari satu, dipisah koma: Superadmin, Kepala sekolah, Wali kelas, Guru mapel.",
+      "Kolom Peran boleh berisi lebih dari satu, dipisah koma: Admin, Kepala sekolah, Wali kelas, Guru mapel.",
       "Username boleh dikosongkan; aplikasi membuatnya dari bagian depan email. Huruf kecil, angka, titik, atau garis bawah.",
       "Sandi awal boleh dikosongkan; aplikasi akan membuatkannya dan menampilkannya setelah impor.",
       "Email harus berbeda untuk setiap guru.",
@@ -291,6 +288,7 @@ export default function Pengguna() {
     <>
       <KepalaHalaman judul="Akun guru" sub={`${q.data?.filter((p) => p.aktif).length ?? 0} akun aktif`} />
       <main className="isi">
+        <PendaftaranMenunggu />
         <div className="baris-tombol">
           <button className="tombol utama" onClick={() => setDialog("baru")}><UserPlus size={20} /> Tambah guru</button>
           <button className="tombol kedua" onClick={() => setDialog("impor")}><FileUp size={20} /> Impor dari Excel</button>

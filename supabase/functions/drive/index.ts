@@ -25,7 +25,7 @@ const TABEL_CADANGAN = [
   "mapel", "pengampu", "nilai_akhir", "rapor", "ekskul", "nilai_ekskul", "berkas", "absensi_harian", "hari_libur", "jurnal_mengajar", "pengumuman", "pengumuman_dibaca", "akses_pengganti", "absensi_mapel", "catatan_murid", "mutasi",
   "siswa_asuh", "pembinaan", "prestasi", "sertifikat", "kokurikuler", "nilai_kokurikuler", "projek_p5", "nilai_p5", "catatan_p5",
   "tujuan_pembelajaran", "komponen_nilai", "nilai_komponen", "bobot_nilai", "capaian_tp", "nilai_remedi", "rapor_pendidikan", "rp_indikator", "rp_rekomendasi",
-  "templat_sikap", "catatan_sikap", "permintaan_buka_kunci", "kode_pengganti", "surat", "rencana_pembinaan", "umpan_balik",
+  "templat_sikap", "catatan_sikap", "permintaan_buka_kunci", "kode_pengganti", "surat", "rencana_pembinaan", "umpan_balik", "pendaftaran_akun",
 ];
 const BATAS_BYTE = 6 * 1024 * 1024;
 // urutan pemulihan: induk dulu, lalu anak (rapor pendidikan sebelum TP karena TP bisa menunjuk fokusnya)
@@ -145,22 +145,22 @@ Deno.serve(async (req) => {
     const isi = await req.json();
 
     if (isi.aksi === "status") {
-      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      if (!isAdmin) return balas({ error: "Khusus admin" }, 403);
       return balas(await gas({ aksi: "info" }));
     }
 
     if (isi.aksi === "cadangan") {
-      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      if (!isAdmin) return balas({ error: "Khusus admin" }, 403);
       return balas(await cadangan(admin));
     }
 
     if (isi.aksi === "ekspor") {
-      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      if (!isAdmin) return balas({ error: "Khusus admin" }, 403);
       return balas({ aplikasi: "SIDIANRI", versi: 1, waktu: new Date().toISOString(), tabel: await semuaTabel(admin) });
     }
 
     if (isi.aksi === "pulihkan") {
-      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      if (!isAdmin) return balas({ error: "Khusus admin" }, 403);
       if (!isi.tabel || typeof isi.tabel !== "object") return balas({ error: "Berkas cadangan tidak berisi tabel" }, 400);
       return balas({ ok: true, hasil: await pulihkan(admin, isi.tabel, Array.isArray(isi.pilih) ? isi.pilih : undefined) });
     }
@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
       if (!["logo", "foto_murid", "dokumen"].includes(jenis)) return balas({ error: "Jenis berkas tidak dikenal" }, 400);
       if (!isi.data || (isi.data as string).length * 0.75 > BATAS_BYTE) return balas({ error: "Berkas kosong atau lebih dari 6 MB" }, 400);
 
-      if (jenis === "logo" && !isAdmin) return balas({ error: "Logo hanya bisa diganti superadmin" }, 403);
+      if (jenis === "logo" && !isAdmin) return balas({ error: "Logo hanya bisa diganti admin" }, 403);
       if (jenis === "foto_murid") {
         if (!isi.terkait_id) return balas({ error: "Murid belum dipilih" }, 400);
         if (!isAdmin) {

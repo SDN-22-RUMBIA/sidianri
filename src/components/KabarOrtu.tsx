@@ -31,11 +31,11 @@ export function KabarOrtu({ murid, kelas }: { murid: Pick<Siswa, "id" | "nama" |
 
   return (
     <>
-      <button className="tombol kedua" onClick={() => setBuka(true)}><MessageCircle size={20} /> Kabari orang tua</button>
+      <button className="tombol wa" onClick={() => setBuka(true)}><MessageCircle size={20} /> Kabari orang tua</button>
       {buka && (
         <Lembar judul="Kabari orang tua lewat WhatsApp" tutup={() => setBuka(false)}
           kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}>Tutup</button>
-            <button className="tombol utama" disabled={!s} onClick={() => bukaWa(teks, s ? nomorOrtu(s) : null)}><MessageCircle size={20} /> Buka WhatsApp</button></>}>
+            <button className="tombol wa" disabled={!s} onClick={() => bukaWa(teks, s ? nomorOrtu(s) : null)}><MessageCircle size={20} /> Buka WhatsApp</button></>}>
           <Pilihan label="Murid" nilai={d.sid} ubah={(v) => setD({ ...d, sid: v })} kosong="— Pilih murid —"
             pilihan={murid.map((m) => ({ nilai: m.id, label: m.nama + (nomorOrtu(m) ? "" : " (nomor ortu belum ada)") }))} />
           <div className="pilih-chip">

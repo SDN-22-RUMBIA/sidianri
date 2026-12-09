@@ -32,7 +32,7 @@ export function pesanGalat(e: unknown): string {
   return m;
 }
 
-/** Panggil fungsi server kelola-pengguna (khusus superadmin). */
+/** Panggil fungsi server kelola-pengguna (khusus admin). */
 export async function kelolaPengguna<T = unknown>(isi: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke("kelola-pengguna", { body: isi });
   if (error) {

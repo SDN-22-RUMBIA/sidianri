@@ -1,8 +1,9 @@
-import { Flag, HardDrive, HeartHandshake, MessageCircle, MessageSquareWarning, TrendingUp } from "lucide-react";
+import { Compass, Flag, HardDrive, HeartHandshake, MessageCircle, MessageSquareWarning, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
+import { useTur } from "../components/Tur";
 import { KepalaHalaman } from "../components/ui";
 
 type Bagian = { ikon: LucideIcon; warna: string; latar: string; judul: string; untuk: string; langkah: string[]; tips?: string; gambar?: string };
@@ -12,15 +13,16 @@ const BAGIAN: Bagian[] = [
     ikon: Smartphone, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Masuk dan pasang di HP", gambar: "beranda", untuk: "Semua guru",
     langkah: [
       "Buka alamat sidianri.vercel.app di Chrome.",
-      "Ketik username atau email, lalu kata sandi dari operator. Tekan Masuk.",
-      "Pasang di layar utama: tekan titik tiga di Chrome, pilih Tambahkan ke Layar Utama. Setelah itu SIDIANRI dibuka seperti aplikasi biasa.",
+      "Belum punya akun? Tekan Daftar akun guru, isi data, lalu tunggu kabar dari admin lewat WhatsApp.",
+      "Ketik username atau email, lalu kata sandi. Tekan Masuk. Bila memakai sandi sementara dari admin, segera ganti di menu Akun.",
+      "Saat pertama dibuka, SIDIANRI menawarkan untuk dipasang. Tekan Pasang sekarang (atau ikuti petunjuk di layar). Setelah itu SIDIANRI dibuka seperti aplikasi biasa.",
       "Anda tetap masuk di HP sendiri; tidak perlu mengetik sandi setiap hari.",
     ],
   },
   {
     ikon: KeyRound, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Ganti kata sandi", untuk: "Semua guru",
     langkah: ["Tekan Akun di menu bawah.", "Isi Kata sandi baru dua kali (minimal 8 huruf/angka).", "Tekan Ganti kata sandi."],
-    tips: "Lupa sandi? Hubungi operator sekolah untuk dibuatkan sandi baru.",
+    tips: "Lupa sandi? Di halaman masuk tekan Lupa kata sandi, ketik email atau username. Tautan untuk membuat sandi baru dikirim ke email Anda (berlaku 1 jam).",
   },
   {
     ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Absensi harian", gambar: "absensi", untuk: "Wali kelas",
@@ -204,6 +206,7 @@ const BAGIAN: Bagian[] = [
 
 export default function Panduan() {
   const { isPimpinan } = useAuth();
+  const { mulai } = useTur();
   const daftar = isPimpinan
     ? [...BAGIAN, {
         ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Untuk kepala sekolah", gambar: "pantauan", untuk: "Kepala sekolah dan operator",
@@ -212,6 +215,8 @@ export default function Panduan() {
           "Di bagian Perlu perhatian: Setujui atau Kembalikan rapor yang diajukan; Tandai sudah tahu atau Batalkan persetujuan lisan.",
           "Di Jurnal → Semua guru, baca jurnal sepekan dan beri catatan untuk guru.",
           "Buat pengumuman untuk guru lewat menu Pengumuman di Beranda; lihat siapa yang sudah membaca.",
+          "Operator: pendaftaran guru baru muncul di Beranda dan di Pengaturan → Akun guru. Tekan Setujui, pilih peran, lalu Kirim ke WhatsApp agar guru menerima email, username, dan sandi sementaranya.",
+          "Log aktivitas disimpan 3 bulan terakhir; yang lebih lama terhapus otomatis.",
         ],
       } as Bagian]
     : BAGIAN;
@@ -219,6 +224,7 @@ export default function Panduan() {
     <>
       <KepalaHalaman judul="Panduan" sub="Cara memakai SIDIANRI" />
       <main className="isi">
+        <button className="tombol pelita penuh" onClick={mulai}><Compass size={22} /> Mulai tur panduan</button>
         <Link to="/saran?dari=/panduan" className="kartu" style={{ flexDirection: "row", gap: 12, alignItems: "center", textDecoration: "none", color: "var(--teks)", padding: 14 }}>
           <MessageSquareWarning size={28} color="var(--biru)" style={{ flex: "none" }} />
           <span style={{ flex: 1 }}><strong>Menemukan masalah atau punya saran?</strong><br /><span className="kecil-teks redup">Kirim langsung ke operator dari sini. Selama uji coba, setiap laporan sangat membantu.</span></span>

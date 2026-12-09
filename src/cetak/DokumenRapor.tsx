@@ -44,9 +44,13 @@ export function pejabat(k: KonteksRapor, s: MuridKelas) {
   };
 }
 
+/** Ruang stempel di kiri tanda tangan kepala sekolah (± 2 cm). */
+export const RUANG_STEMPEL = "20mm";
+
 export function TandaTangan({ atas, jabatan, nama, nip }: { atas?: string; jabatan: string; nama: string; nip?: string | null }) {
+  const kepsek = /kepala sekolah/i.test(jabatan);
   return (
-    <div style={{ textAlign: "left", display: "inline-block", minWidth: "62mm" }}>
+    <div style={{ textAlign: "left", display: "inline-block", minWidth: "62mm", paddingLeft: kepsek ? RUANG_STEMPEL : undefined }}>
       {atas && <div>{atas}</div>}
       <div>{jabatan}</div>
       <div style={{ height: "20mm" }} />

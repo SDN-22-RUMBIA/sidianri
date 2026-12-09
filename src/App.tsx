@@ -1,7 +1,7 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./lib/auth";
-import { konfigurasiAda } from "./lib/supabase";
+import { konfigurasiAda, supabase } from "./lib/supabase";
 import { Kerangka } from "./components/Kerangka";
 import { Memuat, Pesan } from "./components/ui";
 import Masuk from "./pages/Masuk";
@@ -38,6 +38,7 @@ const CetakP5 = lazy(() => import("./pages/CetakP5"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const LogAktivitas = lazy(() => import("./pages/pengaturan/Log"));
 const Saran = lazy(() => import("./pages/Saran"));
+const SandiBaru = lazy(() => import("./pages/SandiBaru"));
 const AnalisisMurid = lazy(() => import("./pages/AnalisisMurid"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -62,6 +63,13 @@ function KhususPimpinan({ children }: { children: ReactNode }) {
 export default function App() {
   const { memuat, sesi, profil } = useAuth();
   const lokasi = useLocation();
+  const nav = useNavigate();
+
+  // tautan pemulihan sandi cadangan (email Supabase) bisa mendarat di halaman mana pun
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((e) => { if (e === "PASSWORD_RECOVERY") nav("/sandi-baru", { replace: true }); });
+    return () => data.subscription.unsubscribe();
+  }, [nav]);
 
   if (!konfigurasiAda) {
     return (
@@ -79,6 +87,9 @@ export default function App() {
         <Routes><Route path="/v/:kode" element={<Verifikasi />} /></Routes>
       </Suspense>
     );
+  }
+  if (lokasi.pathname === "/sandi-baru") {
+    return <Suspense fallback={<Memuat />}><SandiBaru /></Suspense>;
   }
   if (memuat) return <Memuat teks="Membuka SIDIANRI…" />;
   if (!sesi) return <Masuk />;

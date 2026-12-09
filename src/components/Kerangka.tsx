@@ -3,6 +3,7 @@ import { BookOpen, ClipboardCheck, Home, PencilLine, UserCircle } from "lucide-r
 import { Logo } from "./Logo";
 import { PengirimAntrean } from "./ui";
 import { PengumumanPopup } from "./PengumumanPopup";
+import { PenyediaTur } from "./Tur";
 
 const MENU = [
   { ke: "/", label: "Beranda", ikon: Home, akhir: true },
@@ -15,6 +16,7 @@ const MENU = [
 /** Kerangka setelah masuk: isi halaman + navigasi bawah (HP) / samping (laptop). */
 export function Kerangka() {
   return (
+    <PenyediaTur>
     <div className="app">
       <PengirimAntrean />
       <PengumumanPopup />
@@ -22,12 +24,13 @@ export function Kerangka() {
       <nav className="nav-bawah" aria-label="Menu utama">
         <div className="nav-logo"><Logo ukuran={44} /></div>
         {MENU.map(({ ke, label, ikon: Ikon, akhir, tengah }) => (
-          <NavLink key={ke} to={ke} end={akhir} className={({ isActive }) => (tengah ? "nav-tengah " : "") + (isActive ? "aktif" : "")}>
+          <NavLink key={ke} to={ke} end={akhir} data-tur={`nav-${label.toLowerCase()}`} className={({ isActive }) => (tengah ? "nav-tengah " : "") + (isActive ? "aktif" : "")}>
             {tengah ? <span className="bulat"><Ikon size={30} strokeWidth={2.2} /></span> : <Ikon size={25} strokeWidth={2.1} />}
             <span>{label}</span>
           </NavLink>
         ))}
       </nav>
     </div>
+    </PenyediaTur>
   );
 }

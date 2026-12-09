@@ -390,7 +390,7 @@ export default function Jurnal() {
               <div className="kartu" style={{ gap: 10 }}>
                 <div className="kartu-judul">
                   <h2>Jurnal tanggal ini</h2>
-                  <button className="tombol kedua kecil" onClick={bagikanLaporan}><MessageCircle size={16} /> Bagikan ke WA</button>
+                  <button className="tombol wa kecil" onClick={bagikanLaporan}><MessageCircle size={16} /> Bagikan ke WA</button>
                 </div>
                 {hariItu.sort((a, b) => a.jam_ke.localeCompare(b.jam_ke)).map((x) => (
                   <div key={x.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 8, display: "flex", gap: 8, alignItems: "flex-start" }}>

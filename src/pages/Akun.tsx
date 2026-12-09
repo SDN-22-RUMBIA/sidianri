@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, HelpCircle, MessageSquareWarning, KeyRound, LogOut, Save, Smartphone } from "lucide-react";
+import { Compass, HelpCircle, MessageSquareWarning, KeyRound, LogOut, Save } from "lucide-react";
+import { aturStatusTur, bacaStatusTur, useTur } from "../components/Tur";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { LABEL_PERAN } from "../lib/types";
-import { Isian, KepalaHalaman, Pesan, useToast } from "../components/ui";
-
-type PromptPasang = Event & { prompt: () => Promise<void> };
+import { Isian, KepalaHalaman, useToast } from "../components/ui";
 
 export default function Akun() {
   const { profil, keluar, muatUlang } = useAuth();
@@ -18,17 +17,8 @@ export default function Akun() {
   const [sandi, setSandi] = useState("");
   const [sandi2, setSandi2] = useState("");
   const [proses, setProses] = useState(false);
-  const [pasang, setPasang] = useState<PromptPasang | null>(null);
-  const terpasang = window.matchMedia?.("(display-mode: standalone)").matches;
-
-  useEffect(() => {
-    const t = (e: Event) => {
-      e.preventDefault();
-      setPasang(e as PromptPasang);
-    };
-    window.addEventListener("beforeinstallprompt", t);
-    return () => window.removeEventListener("beforeinstallprompt", t);
-  }, []);
+  const { mulai: mulaiTur } = useTur();
+  const [turAktif, setTurAktif] = useState(bacaStatusTur() !== "mati");
 
   async function simpanProfil() {
     setProses(true);
@@ -46,6 +36,10 @@ export default function Akun() {
     const { error } = await supabase.auth.updateUser({ password: sandi });
     setProses(false);
     if (error) return kabar(pesanGalat(error), "salah");
+    if (profil?.sandi_sementara) {
+      await supabase.from("profil").update({ sandi_sementara: false }).eq("id", profil.id);
+      await muatUlang();
+    }
     setSandi("");
     setSandi2("");
     kabar("Kata sandi diganti");
@@ -88,17 +82,14 @@ export default function Akun() {
         </div>
 
         <div className="kartu">
-          <h2>Pasang di HP</h2>
-          {terpasang ? (
-            <Pesan jenis="berhasil">SIDIANRI sudah terpasang di perangkat ini.</Pesan>
-          ) : pasang ? (
-            <button className="tombol pelita" onClick={() => pasang.prompt()}><Download size={20} /> Pasang SIDIANRI</button>
-          ) : (
-            <Pesan>
-              <Smartphone size={18} style={{ display: "none" }} />
-              Buka menu browser (titik tiga di Chrome, atau tombol Bagikan di iPhone), lalu pilih <strong>Tambahkan ke Layar Utama</strong>.
-            </Pesan>
-          )}
+          <h2>Tur panduan</h2>
+          <p className="redup" style={{ margin: 0 }}>Tur menyorot bagian layar satu per satu dan menjelaskan cara memakai SIDIANRI.</p>
+          <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <input type="checkbox" checked={turAktif} style={{ width: 22, height: 22 }}
+              onChange={(e) => { setTurAktif(e.target.checked); aturStatusTur(e.target.checked ? null : "mati"); }} />
+            Tampilkan tur saat membuka aplikasi bila belum selesai
+          </label>
+          <button className="tombol kedua" onClick={mulaiTur}><Compass size={20} /> Mulai tur sekarang</button>
         </div>
 
         <Link className="tombol kedua penuh" to="/panduan"><HelpCircle size={20} /> Panduan memakai SIDIANRI</Link>

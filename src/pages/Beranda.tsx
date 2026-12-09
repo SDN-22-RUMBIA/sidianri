@@ -14,6 +14,7 @@ import { Merek } from "../components/Logo";
 import { IkonWarna, type NamaIkon } from "../components/IkonWarna";
 import { Lembar, Pesan, StatusSinkron } from "../components/ui";
 import { MasukkanKodePengganti } from "../components/GuruPengganti";
+import { usePendaftaranMenunggu } from "../components/PendaftaranAkun";
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
   let q = supabase.from(tabel).select("*", { count: "exact", head: true });
@@ -202,6 +203,32 @@ function PermintaanMenunggu() {
   );
 }
 
+/** Operator: pendaftaran akun guru yang menunggu persetujuan. */
+function PendaftaranBaru() {
+  const { isAdmin } = useAuth();
+  const q = usePendaftaranMenunggu(isAdmin);
+  const n = q.data?.length ?? 0;
+  if (!isAdmin || !n) return null;
+  return (
+    <Link to="/pengaturan/pengguna" className="pesan peringatan" style={{ textDecoration: "none", alignItems: "center" }}>
+      <span style={{ flex: 1 }}><strong>{n} pendaftaran akun guru</strong> menunggu persetujuan Anda.</span>
+      <ChevronRight size={20} />
+    </Link>
+  );
+}
+
+/** Pengguna yang masih memakai kata sandi sementara dari admin. */
+function SandiSementara() {
+  const { profil } = useAuth();
+  if (!profil?.sandi_sementara) return null;
+  return (
+    <Link to="/akun" className="pesan salah" style={{ textDecoration: "none", alignItems: "center" }}>
+      <span style={{ flex: 1 }}><strong>Anda masih memakai kata sandi sementara.</strong> Ganti sekarang di menu Akun agar akun Anda aman.</span>
+      <ChevronRight size={20} />
+    </Link>
+  );
+}
+
 /** Operator: laporan guru (saran/masalah) yang belum ditanggapi. */
 function LaporanBaru() {
   const { isAdmin } = useAuth();
@@ -379,15 +406,15 @@ export default function Beranda() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Merek />
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <StatusSinkron />
-              <Link to="/panduan" className="tombol-ikon" aria-label="Panduan" style={{ width: 40, height: 40, background: "rgba(255,255,255,.12)", color: "#fff" }}><HelpCircle size={22} /></Link>
+              <span data-tur="sinkron"><StatusSinkron /></span>
+              <Link to="/panduan" data-tur="bantuan" className="tombol-ikon" aria-label="Panduan" style={{ width: 40, height: 40, background: "rgba(255,255,255,.12)", color: "#fff" }}><HelpCircle size={22} /></Link>
             </div>
           </div>
           <div>
             <h1>{sapaan()}, {(profil?.nama ?? "").split(",")[0].trim().split(/\s+/).slice(0, 2).join(" ")}</h1>
             <p className="sub">{peranUtama ? LABEL_PERAN[peranUtama] : "Pengguna"}{sekolah.data ? ` · ${sekolah.data.nama}` : ""}</p>
           </div>
-          <label className="cari-pahlawan">
+          <label className="cari-pahlawan" data-tur="cari">
             <Search size={22} color="#4A5D80" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu atau nama murid…" aria-label="Cari menu atau nama murid" />
             {q && <button className="tombol-ikon" style={{ width: 36, height: 36, minHeight: 36 }} onClick={() => setQ("")} aria-label="Hapus pencarian"><X size={18} /></button>}
@@ -397,11 +424,13 @@ export default function Beranda() {
       <main className="isi angkat">
         {q.trim() ? <HasilCari q={q} menu={menu} /> : (
           <>
+            <SandiSementara />
             <PermintaanMenunggu />
+            <PendaftaranBaru />
             <LaporanBaru />
             <PengingatKunci />
             <Spanduk />
-            <div className="kartu menonjol">
+            <div className="kartu menonjol" data-tur="menu">
               <div className="kartu-judul">
                 <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="lencana-bintang"><Star size={18} fill="#fff" color="#fff" /></span> Menu utama

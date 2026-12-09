@@ -11,6 +11,7 @@ import "./index.css";
 import { AuthProvider } from "./lib/auth";
 import { PenyediaToast } from "./components/ui";
 import App from "./App";
+import { PasangAplikasi } from "./components/PasangAplikasi";
 
 const klien = new QueryClient({
   defaultOptions: {
@@ -26,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <PenyediaToast>
             <App />
+            <PasangAplikasi />
           </PenyediaToast>
         </AuthProvider>
       </BrowserRouter>

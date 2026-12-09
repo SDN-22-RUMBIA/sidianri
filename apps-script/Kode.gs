@@ -5,7 +5,8 @@
  *  - menyimpan foto murid, logo, dan dokumen ke folder Drive "SIDIANRI";
  *  - mengirim kembali berkas itu kepada aplikasi (hanya lewat server SIDIANRI);
  *  - menulis cadangan seluruh data ke spreadsheet "SIDIANRI · Cadangan Data"
- *    dan menyimpan salinan bertanggal setiap hari (30 hari terakhir).
+ *    dan menyimpan salinan bertanggal setiap hari (30 hari terakhir);
+ *  - mengirim email resmi sekolah (mis. tautan atur ulang kata sandi) dari akun ini.
  *
  * Skrip ini hanya menerima permintaan yang membawa KUNCI rahasia.
  * Kunci dibuat otomatis oleh fungsi siapkan() dan hanya disalin ke Supabase.
@@ -45,11 +46,33 @@ function doPost(e) {
       case 'hapus': DriveApp.getFileById(isi.id).setTrashed(true); return json_({ ok: true });
       case 'cadangan': return json_(cadangan_(isi.tabel, isi.waktu));
       case 'info': return json_({ ok: true, folder: folderInduk_().getUrl(), spreadsheet: spreadsheet_().getUrl() });
+      case 'email': return json_(kirimEmail_(isi));
       default: return json_({ ok: false, error: 'Aksi tidak dikenal' });
     }
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   }
+}
+
+/** Email dari akun belajar.id sekolah. Hanya dipanggil server SIDIANRI (membawa KUNCI). */
+function kirimEmail_(isi) {
+  if (!isi.ke || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(isi.ke)) return { ok: false, error: 'Alamat email tidak valid' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: 'Kuota email harian habis' };
+  MailApp.sendEmail({
+    to: isi.ke,
+    subject: String(isi.subjek || 'SIDIANRI').slice(0, 200),
+    htmlBody: String(isi.html || ''),
+    body: String(isi.teks || ''),
+    name: String(isi.nama || 'SIDIANRI').slice(0, 100),
+  });
+  return { ok: true, sisaKuota: MailApp.getRemainingDailyQuota() };
+}
+
+/** Jalankan SEKALI dari editor setelah memperbarui skrip: memberi izin kirim email, lalu mengirim email uji ke akun ini. */
+function ujiEmail() {
+  var saya = Session.getActiveUser().getEmail();
+  MailApp.sendEmail({ to: saya, subject: 'SIDIANRI · uji email', body: 'Email uji dari SIDIANRI berhasil. Fitur lupa kata sandi siap dipakai.', name: 'SIDIANRI' });
+  Logger.log('Email uji dikirim ke ' + saya + '. Sisa kuota hari ini: ' + MailApp.getRemainingDailyQuota());
 }
 
 function unggah_(isi) {

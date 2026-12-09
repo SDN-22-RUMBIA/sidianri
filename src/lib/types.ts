@@ -2,7 +2,7 @@ export type Peran = "superadmin" | "kepala_sekolah" | "wali_kelas" | "guru_mapel
 export type StatusSiswa = "aktif" | "lulus" | "pindah" | "keluar";
 
 export const LABEL_PERAN: Record<Peran, string> = {
-  superadmin: "Superadmin (operator)",
+  superadmin: "Admin (operator)",
   kepala_sekolah: "Kepala sekolah",
   wali_kelas: "Wali kelas",
   guru_mapel: "Guru mapel",
@@ -62,6 +62,7 @@ export interface Profil {
   peran: Peran[];
   izin: string[];
   aktif: boolean;
+  sandi_sementara?: boolean;
 }
 
 export interface TahunAjaran {

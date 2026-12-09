@@ -202,13 +202,13 @@ export default function Absensi() {
                 {isi.memuat || absen.isLoading ? <Memuat /> : isi.murid.length === 0 ? <Kosong ikon={ClipboardCheck} judul="Kelas ini belum punya murid" /> : (
                   <div className="daftar-menu">
                     {isi.murid.map((s, i) => (
-                      <div key={s.id} className="kartu" style={{ padding: 12, gap: 10 }}>
+                      <div key={s.id} className="kartu" data-tur={i === 0 ? "absen-murid" : undefined} style={{ padding: 12, gap: 10 }}>
                         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                           <span className="inisial" style={{ width: 32, height: 32, fontSize: 14 }}>{s.no_absen ?? i + 1}</span>
                           <span className="tebal" style={{ fontSize: 17, flex: 1 }}>{s.nama}</span>
                           {sudahDiisi && !ubah && isian[s.id] && isian[s.id] !== "H" && (
-                            <button className="tombol-ikon" aria-label={`Kabari orang tua ${s.nama} lewat WhatsApp`} title={nomorOrtu(s) ? "Kabari orang tua" : "Nomor orang tua belum ada; pilih kontak di WhatsApp"}
-                              style={{ width: 40, height: 40, background: "#E7F6EE", color: "#127341" }}
+                            <button className="tombol-ikon wa" aria-label={`Kabari orang tua ${s.nama} lewat WhatsApp`} title={nomorOrtu(s) ? "Kabari orang tua" : "Nomor orang tua belum ada; pilih kontak di WhatsApp"}
+                              style={{ width: 40, height: 40 }}
                               onClick={() => bukaWa(teksTidakHadir(s.nama_panggilan || s.nama, isian[s.id] as StatusHadir), nomorOrtu(s))}><MessageCircle size={18} /></button>
                           )}
                         </div>
@@ -240,7 +240,7 @@ export default function Absensi() {
                       </div>
                     )}
                     {!status && sudahDiisi && !ubah && <div style={{ textAlign: "center" }} className="redup kecil-teks">Absensi tanggal ini sudah diisi. Ubah lalu simpan ulang bila perlu.</div>}
-                    <button className="tombol utama penuh" onClick={simpan} style={{ minHeight: 56, fontSize: 18 }}>
+                    <button className="tombol utama penuh" data-tur="absen-simpan" onClick={simpan} style={{ minHeight: 56, fontSize: 18 }}>
                       {sudahDiisi && !ubah ? "Simpan ulang absensi" : "Simpan absensi"}
                     </button>
                   </div>

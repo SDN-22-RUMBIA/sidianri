@@ -83,7 +83,7 @@ export function Piagam({ s, sekolah, lebar, tinggi }: { s: DataPiagam; sekolah: 
               Pindai kode QR untuk memeriksa keaslian sertifikat ini.<br />Kode: <strong>{s.kode}</strong>
             </div>
           </div>
-          <div style={{ textAlign: "left", fontSize: "11pt", minWidth: "70mm" }}>
+          <div style={{ textAlign: "left", fontSize: "11pt", minWidth: "70mm", paddingLeft: "20mm" }}>
             <div>{s.tempat || sekolah.kabupaten || ""}, {tanggalPanjang(s.tanggal)}</div>
             <div>Kepala Sekolah,</div>
             <div style={{ height: "17mm" }} />

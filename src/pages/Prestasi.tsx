@@ -194,7 +194,7 @@ export default function Prestasi() {
                           ? <span className="lencana hijau">Sertifikat sudah terbit</span>
                           : <button className="tombol kedua kecil" onClick={() => bukaTerbit(p)}><Award size={16} /> Buat sertifikat</button>)}
                         {bolehUbah && <button className="tombol kedua kecil" onClick={() => setFp(p)}>Ubah</button>}
-                        {m && <button className="tombol kedua kecil" onClick={() => bukaWa(teksPrestasi(m.nama_panggilan || m.nama,
+                        {m && <button className="tombol wa kecil" onClick={() => bukaWa(teksPrestasi(m.nama_panggilan || m.nama,
                           `meraih ${p.peringkat} ${p.nama_kegiatan}${p.cabang ? ` (${p.cabang})` : ""} tingkat ${LABEL_TINGKAT[p.tingkat].toLowerCase()}`,
                           sekolahWa), nomorOrtu(m))}><MessageCircle size={16} /> Kabari ortu</button>}
                       </div>

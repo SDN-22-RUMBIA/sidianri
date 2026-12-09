@@ -97,7 +97,7 @@ export function GuruPengganti({ r }: { r: Rombel }) {
             <div className="tebal" style={{ letterSpacing: 3, fontSize: 18 }}>{k.kode}</div>
             <div className="kecil-teks redup">Belum dipakai · untuk {tanggalPanjang(k.mulai)}{k.selesai !== k.mulai ? ` – ${tanggalPanjang(k.selesai)}` : ""} · berlaku sampai {new Date(k.berlaku_sampai).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</div>
           </div>
-          <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#E7F6EE", color: "#127341" }} aria-label="Kirim kode lewat WhatsApp" onClick={() => bukaWa(teksMinta(k.kode, k.mulai, k.selesai))}><MessageCircle size={18} /></button>
+          <button className="tombol-ikon wa" style={{ width: 44, height: 44 }} aria-label="Kirim kode lewat WhatsApp" onClick={() => bukaWa(teksMinta(k.kode, k.mulai, k.selesai))}><MessageCircle size={18} /></button>
           <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Batalkan kode" onClick={() => batalKode(k.id)}><X size={18} /></button>
         </div>
       ))}
@@ -109,7 +109,7 @@ export function GuruPengganti({ r }: { r: Rombel }) {
             <div className="tebal">{nama(a.guru_id)}</div>
             <div className="kecil-teks redup">{tanggalPanjang(a.mulai)}{a.selesai !== a.mulai ? ` – ${tanggalPanjang(a.selesai)}` : ""}{a.alasan ? ` · ${a.alasan}` : ""}</div>
           </div>
-          <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#E7F6EE", color: "#127341" }} aria-label="Kabari lewat WhatsApp"
+          <button className="tombol-ikon wa" style={{ width: 44, height: 44 }} aria-label="Kabari lewat WhatsApp"
             onClick={() => bukaWa(teksMinta(null, a.mulai, a.selesai, a.guru_id), guru.data?.find((g) => g.id === a.guru_id)?.no_wa)}><MessageCircle size={18} /></button>
           <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Batalkan pengganti" onClick={() => batal(a)}><X size={18} /></button>
         </div>
@@ -130,7 +130,7 @@ export function GuruPengganti({ r }: { r: Rombel }) {
       {kodeBaru && (
         <Lembar judul="Kode siap dibagikan" tutup={() => setKodeBaru(null)}
           kaki={<><button className="tombol kedua" onClick={() => setKodeBaru(null)}>Tutup</button>
-            <button className="tombol utama" onClick={() => bukaWa(teksMinta(kodeBaru.kode, kodeBaru.mulai, kodeBaru.selesai, kodeBaru.guru_id), guru.data?.find((g) => g.id === kodeBaru.guru_id)?.no_wa)}>
+            <button className="tombol wa" onClick={() => bukaWa(teksMinta(kodeBaru.kode, kodeBaru.mulai, kodeBaru.selesai, kodeBaru.guru_id), guru.data?.find((g) => g.id === kodeBaru.guru_id)?.no_wa)}>
               <MessageCircle size={20} /> Kirim lewat WhatsApp</button></>}>
           <div style={{ textAlign: "center", fontSize: 44, fontWeight: 800, letterSpacing: 10, color: "var(--biru-tua)", padding: "8px 0" }}>{kodeBaru.kode}</div>
           <p className="kecil-teks redup" style={{ textAlign: "center" }}>Berlaku 24 jam, sekali pakai. Bisa juga dibacakan langsung.</p>
