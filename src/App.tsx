@@ -11,6 +11,10 @@ import Segera from "./pages/Segera";
 import Nonaktif from "./pages/Nonaktif";
 
 const Kelas = lazy(() => import("./pages/Kelas"));
+const Nilai = lazy(() => import("./pages/Nilai"));
+const Rapor = lazy(() => import("./pages/Rapor"));
+const Cetak = lazy(() => import("./pages/Cetak"));
+const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
 const TahunAjaran = lazy(() => import("./pages/pengaturan/TahunAjaran"));
@@ -51,7 +55,10 @@ export default function App() {
           <Route path="kelas" element={<Kelas />} />
           <Route path="akun" element={<Akun />} />
           <Route path="segera/:fitur" element={<Segera />} />
-          <Route path="cetak" element={<Segera judul="Cetak" />} />
+          <Route path="nilai" element={<Nilai />} />
+          <Route path="rapor" element={<Rapor />} />
+          <Route path="cetak" element={<Cetak />} />
+          <Route path="pengaturan/drive" element={<KhususAdmin><DriveHal /></KhususAdmin>} />
           <Route path="pengaturan" element={<KhususAdmin><Pengaturan /></KhususAdmin>} />
           <Route path="pengaturan/sekolah" element={<KhususAdmin><Sekolah /></KhususAdmin>} />
           <Route path="pengaturan/tahun-ajaran" element={<KhususAdmin><TahunAjaran /></KhususAdmin>} />

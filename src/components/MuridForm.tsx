@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Camera } from "lucide-react";
+import { perkecilGambar, unggahDrive, useGambar } from "../lib/gambar";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { rapikan } from "../lib/format";
@@ -26,6 +28,45 @@ function IsianKolom({ k, nilai, ubah, kunci }: { k: KolomSiswa; nilai: unknown; 
       onChange={(e) => ubah(k.tipe === "angka" ? (e.target.value === "" ? null : Number(e.target.value)) : e.target.value)}
       bantuan={k.kunci === "nisn" ? "10 angka, sesuai Dapodik" : undefined}
     />
+  );
+}
+
+function FotoMurid({ siswa, boleh }: { siswa: Siswa; boleh: boolean }) {
+  const qc = useQueryClient();
+  const { kabar } = useToast();
+  const ref = useRef<HTMLInputElement>(null);
+  const [path, setPath] = useState(siswa.foto_path);
+  const [proses, setProses] = useState(false);
+  const url = useGambar(path);
+  async function pilih(f?: File) {
+    if (!f) return;
+    setProses(true);
+    try {
+      setPath(await unggahDrive(await perkecilGambar(f, 900), "foto_murid", siswa.id));
+      qc.invalidateQueries({ queryKey: ["siswa"] });
+      kabar("Foto tersimpan di Google Drive sekolah");
+    } catch (e) {
+      kabar(pesanGalat(e), "salah");
+    } finally {
+      setProses(false);
+      if (ref.current) ref.current.value = "";
+    }
+  }
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div style={{ width: 72, height: 96, borderRadius: 12, background: "#fff", border: "2px dashed var(--garis)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+        {url ? <img src={url} alt={`Foto ${siswa.nama}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera color="var(--teks-2)" />}
+      </div>
+      {boleh && (
+        <div>
+          <button type="button" className="tombol kedua kecil" onClick={() => ref.current?.click()} disabled={proses}>
+            <Camera size={18} /> {proses ? "Mengunggah…" : url ? "Ganti foto" : "Ambil/pilih foto"}
+          </button>
+          <p className="kecil-teks redup" style={{ marginTop: 4 }}>Pas foto 3×4 untuk rapor</p>
+        </div>
+      )}
+      <input ref={ref} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pilih(e.target.files?.[0])} />
+    </div>
   );
 }
 
@@ -79,6 +120,7 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
         <button className="tombol kedua" onClick={tutup}>Tutup</button>
       )}
     >
+      {siswa && <FotoMurid siswa={siswa} boleh={bolehUbah} />}
       {!bolehUbah && <Pesan>Anda hanya dapat melihat data murid ini. Perubahan dilakukan wali kelas atau operator.</Pesan>}
       <div className="pilih-chip" role="tablist">
         {KELOMPOK.map((k) => (

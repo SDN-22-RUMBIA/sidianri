@@ -1,0 +1,35 @@
+/* Dokumen cetak SIDIANRI */
+.area-cetak { color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.35; }
+.area-cetak * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.halaman-cetak { background: #fff; box-sizing: border-box; }
+.area-cetak table { border-collapse: collapse; width: 100%; }
+.tabel-cetak th, .tabel-cetak td { border: 1px solid #000; padding: 1.6mm 2mm; vertical-align: top; font-size: 10.5pt; }
+.tabel-cetak th { background: #e8eef8; font-weight: 700; text-align: center; vertical-align: middle; }
+.tabel-cetak thead { display: table-header-group; }
+.tabel-cetak tr { break-inside: avoid; }
+.tabel-cetak td.tengah { text-align: center; }
+.tabel-cetak.leger th, .tabel-cetak.leger td { font-size: 9pt; padding: 1mm 1.2mm; }
+.tabel-identitas td { padding: 1.4mm 1mm; vertical-align: top; font-size: 11.5pt; }
+.kepala-laporan td { padding: 0.6mm 1mm; vertical-align: top; font-size: 10.5pt; }
+.judul-bagian { font-weight: 700; margin: 5mm 0 2mm; break-after: avoid; }
+.kotak-teks { border: 1px solid #000; padding: 2.5mm 3mm; text-align: justify; min-height: 10mm; }
+.tanpa-pecah { break-inside: avoid; }
+
+@media screen {
+  .pratinjau { background: #5b6b85; padding: 16px; border-radius: 16px; overflow-x: auto; }
+  .pratinjau .halaman-cetak { margin: 0 auto 16px; box-shadow: 0 4px 18px rgba(0,0,0,.35);
+    width: var(--lebar); min-height: var(--tinggi); padding: var(--margin); }
+  .pratinjau .halaman-cetak.lanskap { width: var(--tinggi); min-height: var(--lebar); padding: var(--margin-l); }
+}
+
+@media print {
+  html, body, #root { background: #fff !important; }
+  body * { visibility: hidden; }
+  .area-cetak, .area-cetak * { visibility: visible; }
+  .area-cetak { position: absolute; left: 0; top: 0; width: 100%; zoom: 1 !important; }
+  .pratinjau { background: none; padding: 0; }
+  .halaman-cetak { width: auto !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; margin: 0 !important; break-before: page; }
+  .area-cetak > .halaman-cetak:first-child, .area-cetak > div:first-child > .halaman-cetak:first-child { break-before: auto; }
+  .halaman-cetak.lanskap { page: lanskap; }
+  .app { padding-left: 0 !important; }
+}

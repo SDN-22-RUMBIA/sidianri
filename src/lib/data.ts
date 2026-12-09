@@ -80,3 +80,29 @@ export const useSiswa = () =>
       return semua;
     },
   });
+
+import type { Ekskul, NilaiAkhir, NilaiEkskul, Rapor as DataRapor } from "./types";
+
+export const useNilai = (rombelId?: string | null, semesterId?: string | null) =>
+  useQuery({
+    enabled: Boolean(rombelId && semesterId),
+    queryKey: ["nilai_akhir", rombelId, semesterId],
+    queryFn: () => ambil<NilaiAkhir[]>(supabase.from("nilai_akhir").select("*").eq("rombel_id", rombelId!).eq("semester_id", semesterId!)),
+  });
+
+export const useRaporKelas = (rombelId?: string | null, semesterId?: string | null) =>
+  useQuery({
+    enabled: Boolean(rombelId && semesterId),
+    queryKey: ["rapor", rombelId, semesterId],
+    queryFn: () => ambil<DataRapor[]>(supabase.from("rapor").select("*").eq("rombel_id", rombelId!).eq("semester_id", semesterId!)),
+  });
+
+export const useEkskul = () =>
+  useQuery({ queryKey: ["ekskul"], queryFn: () => ambil<Ekskul[]>(supabase.from("ekskul").select("*").order("wajib", { ascending: false }).order("nama")) });
+
+export const useNilaiEkskul = (rombelId?: string | null, semesterId?: string | null) =>
+  useQuery({
+    enabled: Boolean(rombelId && semesterId),
+    queryKey: ["nilai_ekskul", rombelId, semesterId],
+    queryFn: () => ambil<NilaiEkskul[]>(supabase.from("nilai_ekskul").select("*").eq("rombel_id", rombelId!).eq("semester_id", semesterId!)),
+  });

@@ -1,4 +1,4 @@
-import { BookMarked, Building2, CalendarRange, FileSpreadsheet, GraduationCap, School, UserCog, Users } from "lucide-react";
+import { BookMarked, Building2, CalendarRange, FileSpreadsheet, GraduationCap, HardDrive, School, UserCog, Users } from "lucide-react";
 import { BarisMenu, KepalaHalaman } from "../../components/ui";
 
 export default function Pengaturan() {
@@ -10,7 +10,8 @@ export default function Pengaturan() {
         <div className="daftar-menu">
           <BarisMenu ke="/pengaturan/sekolah" ikon={Building2} warna="#1E5AA8" latar="#E4EDFA" judul="Profil sekolah dan kop" ket="NPSN, kepala sekolah, logo, kertas cetak" />
           <BarisMenu ke="/pengaturan/tahun-ajaran" ikon={CalendarRange} warna="#A85F00" latar="#FFF1D6" judul="Tahun ajaran dan semester" ket="Semester aktif, tanggal rapor, batas input" />
-          <BarisMenu ke="/pengaturan/pengguna" ikon={UserCog} warna="#6D3FD6" latar="#EDE9FE" judul="Akun guru dan peran" ket="Tambah guru, reset sandi, impor dari Excel" />
+          <BarisMenu ke="/pengaturan/pengguna" ikon={UserCog} warna="#6D3FD6" latar="#EDE9FE" judul="Akun guru dan peran" ket="Tambah guru, username, reset sandi, impor Excel" />
+          <BarisMenu ke="/pengaturan/drive" ikon={HardDrive} warna="#14804A" latar="#E3F4EA" judul="Google Drive dan cadangan" ket="Penyimpanan berkas dan cadangan harian ke spreadsheet" />
         </div>
         <h2 style={{ fontSize: 16, color: "var(--teks-2)" }}>Kelas dan murid</h2>
         <div className="daftar-menu">

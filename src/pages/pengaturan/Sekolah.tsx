@@ -1,46 +1,90 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, ImagePlus, Link2, Plus, Save, Trash2 } from "lucide-react";
 import { useSekolah } from "../../lib/data";
-import { supabase, pesanGalat, urlAset } from "../../lib/supabase";
+import { supabase, pesanGalat } from "../../lib/supabase";
+import { perkecilGambar, unggahDrive, useGambar } from "../../lib/gambar";
+import { Kop } from "../../components/Kop";
 import { rapikan } from "../../lib/format";
-import type { Sekolah } from "../../lib/types";
+import type { BarisKop, Sekolah } from "../../lib/types";
 import { Isian, KepalaHalaman, Memuat, Pesan, Pilihan, useToast } from "../../components/ui";
 
-function UnggahLogo({ label, path, ubah }: { label: string; path: string | null; ubah: (p: string | null) => void }) {
+function PilihLogo({ label, nilai, ubah }: { label: string; nilai: string | null; ubah: (p: string | null) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const { kabar } = useToast();
   const [proses, setProses] = useState(false);
-  const url = urlAset(path);
+  const [tautan, setTautan] = useState(nilai && /^https?:/.test(nilai) ? nilai : "");
+  const url = useGambar(nilai);
 
   async function pilih(f?: File) {
     if (!f) return;
-    if (f.size > 2 * 1024 * 1024) return kabar("Ukuran gambar maksimal 2 MB", "salah");
+    if (f.size > 3 * 1024 * 1024) return kabar("Ukuran gambar maksimal 3 MB", "salah");
     setProses(true);
-    const ext = f.name.split(".").pop()?.toLowerCase() || "png";
-    const nama = `logo/${label.toLowerCase().replace(/\W+/g, "-")}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from("aset-sekolah").upload(nama, f, { upsert: true, contentType: f.type });
-    setProses(false);
-    if (error) return kabar(pesanGalat(error), "salah");
-    ubah(nama);
+    try {
+      ubah(await unggahDrive(await perkecilGambar(f, 600), "logo"));
+      kabar("Logo tersimpan di Google Drive sekolah");
+    } catch (e) {
+      kabar(pesanGalat(e), "salah");
+    } finally {
+      setProses(false);
+      if (ref.current) ref.current.value = "";
+    }
   }
 
   return (
     <div className="isian">
       <span>{label}</span>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div style={{ width: 88, height: 88, borderRadius: 16, border: "2px dashed var(--garis)", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" }}>
           {url ? <img src={url} alt={label} style={{ maxWidth: "100%", maxHeight: "100%" }} /> : <ImagePlus color="var(--teks-2)" />}
         </div>
         <div className="baris-tombol">
           <button type="button" className="tombol kedua kecil" onClick={() => ref.current?.click()} disabled={proses}>
-            <ImagePlus size={18} /> {proses ? "Mengunggah…" : url ? "Ganti" : "Pilih gambar"}
+            <ImagePlus size={18} /> {proses ? "Mengunggah…" : "Unggah"}
           </button>
-          {url && <button type="button" className="tombol bahaya kecil" onClick={() => ubah(null)}><Trash2 size={18} /> Hapus</button>}
+          {nilai && <button type="button" className="tombol bahaya kecil" onClick={() => { ubah(null); setTautan(""); }}><Trash2 size={18} /> Hapus</button>}
         </div>
         <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => pilih(e.target.files?.[0])} />
       </div>
-      <small>PNG berlatar transparan paling bagus, maksimal 2 MB.</small>
+      <div style={{ display: "flex", gap: 8 }}>
+        <input placeholder="atau tempel tautan gambar (https://…)" value={tautan} onChange={(e) => setTautan(e.target.value)} style={{ flex: 1 }} />
+        <button type="button" className="tombol kedua kecil" disabled={!/^https?:\/\//.test(tautan)} onClick={() => ubah(tautan.trim())}><Link2 size={18} /> Pakai</button>
+      </div>
+      <small>Tautan Google Drive boleh, asalkan berkasnya dibagikan "siapa saja yang memiliki link".</small>
+    </div>
+  );
+}
+
+function EditorKop({ kop, ubah }: { kop: BarisKop[]; ubah: (k: BarisKop[]) => void }) {
+  const set = (i: number, b: Partial<BarisKop>) => ubah(kop.map((x, j) => (j === i ? { ...x, ...b } : x)));
+  const geser = (i: number, arah: -1 | 1) => {
+    const k = [...kop];
+    [k[i], k[i + arah]] = [k[i + arah], k[i]];
+    ubah(k);
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {kop.map((b, i) => (
+        <div key={i} style={{ border: "2px solid var(--garis)", borderRadius: 14, padding: 10, display: "flex", flexDirection: "column", gap: 8, background: "#fff" }}>
+          <input value={b.teks} onChange={(e) => set(i, { teks: e.target.value })} aria-label={`Teks baris ${i + 1}`}
+            style={{ minHeight: 48, padding: "8px 12px", borderRadius: 10, border: "2px solid var(--garis)", fontSize: 17, width: "100%" }} />
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <label className="kecil-teks tebal" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              Ukuran
+              <select value={b.ukuran} onChange={(e) => set(i, { ukuran: Number(e.target.value) })}
+                style={{ minHeight: 44, borderRadius: 10, border: "2px solid var(--garis)", padding: "0 8px", fontSize: 16 }}>
+                {[9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24].map((n) => <option key={n} value={n}>{n} pt</option>)}
+              </select>
+            </label>
+            <button type="button" className={"chip" + (b.tebal ? " terpilih" : "")} onClick={() => set(i, { tebal: !b.tebal })}><Bold size={16} /> Tebal</button>
+            <span style={{ flex: 1 }} />
+            <button type="button" className="tombol-ikon" style={{ width: 44, height: 44 }} disabled={i === 0} onClick={() => geser(i, -1)} aria-label="Naikkan baris"><ArrowUp size={18} /></button>
+            <button type="button" className="tombol-ikon" style={{ width: 44, height: 44 }} disabled={i === kop.length - 1} onClick={() => geser(i, 1)} aria-label="Turunkan baris"><ArrowDown size={18} /></button>
+            <button type="button" className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} onClick={() => ubah(kop.filter((_, j) => j !== i))} aria-label="Hapus baris"><Trash2 size={18} /></button>
+          </div>
+        </div>
+      ))}
+      <button type="button" className="tombol kedua" onClick={() => ubah([...kop, { teks: "", ukuran: 12, tebal: false }])}><Plus size={20} /> Tambah baris kop</button>
     </div>
   );
 }
@@ -102,12 +146,17 @@ export default function SekolahHal() {
         <div className="kartu">
           <h2>Kop dan logo</h2>
           <div className="kisi-isian dua">
-            <UnggahLogo label="Logo Pemkab Jeneponto (kiri)" path={d.logo_pemda_path} ubah={(p) => set("logo_pemda_path", p)} />
-            <UnggahLogo label="Logo sekolah (kanan)" path={d.logo_path} ubah={(p) => set("logo_path", p)} />
+            <PilihLogo label="Logo kiri (Pemkab Jeneponto)" nilai={d.logo_pemda_path} ubah={(p) => set("logo_pemda_path", p)} />
+            <PilihLogo label="Logo kanan (sekolah)" nilai={d.logo_path} ubah={(p) => set("logo_path", p)} />
           </div>
-          <Isian label="Kop baris 1" {...teks("kop_baris1")} />
-          <Isian label="Kop baris 2" {...teks("kop_baris2")} />
-          <Isian label="Kop baris 3 (nama sekolah)" {...teks("kop_baris3")} />
+          <div className="isian"><span>Baris teks kop</span></div>
+          <EditorKop kop={d.kop ?? []} ubah={(k) => set("kop", k)} />
+          <Pilihan label="Garis di bawah kop" nilai={d.kop_garis} ubah={(v) => set("kop_garis", v as Sekolah["kop_garis"])}
+            pilihan={[{ nilai: "ganda", label: "Garis ganda (tebal + tipis)" }, { nilai: "tunggal", label: "Garis tunggal" }, { nilai: "tanpa", label: "Tanpa garis" }]} />
+          <div className="isian"><span>Pratinjau</span></div>
+          <div style={{ background: "#fff", border: "1px solid var(--garis)", borderRadius: 12, padding: 16, overflowX: "auto" }}>
+            <div style={{ minWidth: 560 }}><Kop sekolah={d} /></div>
+          </div>
         </div>
 
         <div className="kartu">

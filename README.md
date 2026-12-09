@@ -53,3 +53,26 @@ Sudah ada:
 4. Setelah akun operator jadi: **Supabase → Authentication → Sign In / Providers → matikan "Allow new users to sign up"**. Akun guru tetap bisa dibuat dari menu Pengaturan.
 
 Di komputer sendiri: `npm install`, salin `.env.example` menjadi `.env.local`, lalu `npm run dev`.
+
+## Pembaruan 9 Desember 2026: rapor semester 1
+
+- **Masuk dengan email atau username.** Username dibuat otomatis dari email dan bisa diubah di Akun guru atau menu Akun.
+- **Kop fleksibel**: baris kop bisa ditambah, dihapus, diurutkan, diatur ukuran (pt) dan tebalnya; garis bawah ganda/tunggal/tanpa. **Logo** boleh dari tautan internet atau diunggah ke Google Drive sekolah.
+- **Semester 1 (2026/2027) aktif** untuk input nilai dan cetak rapor.
+- **Nilai** (`/nilai`): nilai akhir + capaian kompetensi per mapel, simpan otomatis, bantu susun deskripsi, unduh/unggah Excel per mapel. Guru mapel hanya mengisi mapel yang diampunya; wali kelas semua mapel kelasnya.
+- **Rapor** (`/rapor`, wali kelas): ketidakhadiran, ekstrakurikuler, kokurikuler, catatan wali kelas, lalu *Selesaikan dan kunci* (pakta integritas, menyimpan nama/NIP wali kelas dan kepala sekolah).
+- **Cetak** (`/cetak`): rapor Kurikulum Merdeka (sampul, identitas, laporan hasil belajar A–F, grafik capaian) per murid atau sekelas, dan leger nilai lanskap; F4/A4; lewat "Cetak / simpan PDF" di browser.
+- Tabel baru: `nilai_akhir`, `rapor`, `ekskul`, `nilai_ekskul`, `berkas`. Semester terkunci otomatis setelah tanggal `kunci_otomatis`.
+
+## Google Drive sekolah (foto, logo, dokumen, cadangan)
+
+Berkas dan cadangan disimpan di Google Drive **akun belajar.id sekolah** lewat Google Apps Script (`apps-script/Kode.gs`). Aplikasi tidak pernah memegang sandi Google; Supabase memanggil skrip itu dengan kunci rahasia.
+
+1. Masuk ke Google dengan akun belajar.id sekolah, buka **script.google.com → Proyek baru**, beri nama `SIDIANRI Drive`.
+2. Hapus isi `Kode.gs`, tempel isi `apps-script/Kode.gs` dari repositori ini, simpan.
+3. Pilih fungsi **siapkan** → **Jalankan** → izinkan akses. Di *Log eksekusi* muncul tautan folder, spreadsheet, dan **KUNCI**.
+4. **Terapkan → Deployment baru → Aplikasi web**: *Jalankan sebagai* = Saya, *Yang memiliki akses* = Siapa saja. Salin URL aplikasi web.
+5. Isi dua rahasia Edge Function di Supabase: `GAS_URL` (URL langkah 4) dan `GAS_KUNCI` (KUNCI langkah 3).
+6. Di SIDIANRI: Pengaturan → Google Drive dan cadangan → Periksa sambungan → Cadangkan ke Drive.
+
+Cadangan otomatis berjalan setiap hari pukul 21.00 WITA (pg_cron → fungsi `drive`).

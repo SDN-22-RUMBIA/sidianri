@@ -13,7 +13,7 @@ export const supabase = createClient(url ?? "https://belum-diatur.supabase.co", 
 export function pesanGalat(e: unknown): string {
   const m = (e as { message?: string; code?: string })?.message ?? String(e);
   const code = (e as { code?: string })?.code;
-  if (/Invalid login credentials/i.test(m)) return "Email atau kata sandi salah.";
+  if (/Invalid login credentials/i.test(m)) return "Email/username atau kata sandi salah.";
   if (/Email not confirmed/i.test(m)) return "Email belum dikonfirmasi. Buka pesan konfirmasi di kotak masuk email Anda.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Tidak ada sinyal internet. Coba lagi setelah tersambung.";
   if (code === "23505" || /duplicate key/i.test(m)) {
@@ -26,6 +26,8 @@ export function pesanGalat(e: unknown): string {
     return "Ada isian yang tidak sesuai aturan.";
   }
   if (code === "42501" || /row-level security|permission denied/i.test(m)) return "Anda tidak memiliki izin untuk tindakan ini.";
+  if (/profil_username_key/i.test(m)) return "Username ini sudah dipakai orang lain.";
+  if (/profil_username_check/i.test(m)) return "Username hanya boleh huruf kecil, angka, titik, atau garis bawah (3–30 karakter).";
   if (/Password should be at least/i.test(m)) return "Kata sandi minimal 8 karakter.";
   return m;
 }

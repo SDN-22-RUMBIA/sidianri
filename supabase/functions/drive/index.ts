@@ -1,0 +1,159 @@
+// SIDIANRI · drive
+// Perantara antara aplikasi dan Google Drive sekolah (Apps Script di akun belajar.id sekolah).
+//  GET  ?id=<drive_id>         → kirim berkas bila pengguna berhak melihatnya (aturan tabel berkas)
+//  POST {aksi:"unggah", ...}   → simpan foto murid / logo / dokumen ke Drive
+//  POST {aksi:"cadangan"}      → salin semua tabel ke spreadsheet di Drive (jadwal harian atau tombol admin)
+//  POST {aksi:"status"}        → cek sambungan ke Drive (admin)
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-kunci-cadangan",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const KUNCI_SERVIS = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const KUNCI_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const GAS_URL = Deno.env.get("GAS_URL");
+const GAS_KUNCI = Deno.env.get("GAS_KUNCI");
+
+const TABEL_CADANGAN = [
+  "sekolah", "profil", "tahun_ajaran", "semester", "rombel", "siswa", "anggota_rombel",
+  "mapel", "pengampu", "nilai_akhir", "rapor", "ekskul", "nilai_ekskul", "berkas",
+];
+const BATAS_BYTE = 6 * 1024 * 1024;
+
+const balas = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+async function gas(isi: Record<string, unknown>) {
+  if (!GAS_URL || !GAS_KUNCI) throw new Error("Google Drive sekolah belum disambungkan (GAS_URL/GAS_KUNCI kosong)");
+  const r = await fetch(GAS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ ...isi, kunci: GAS_KUNCI }),
+    redirect: "follow",
+  });
+  const teks = await r.text();
+  let j: { ok?: boolean; error?: string; [k: string]: unknown };
+  try {
+    j = JSON.parse(teks);
+  } catch {
+    throw new Error("Apps Script tidak menjawab JSON. Periksa akses web app = Siapa saja (Anyone).");
+  }
+  if (!j.ok) throw new Error(j.error ?? "Apps Script menolak permintaan");
+  return j;
+}
+
+async function pengguna(req: Request, admin: SupabaseClient) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await admin.auth.getUser(token);
+  if (!data?.user) return null;
+  const { data: p } = await admin.from("profil").select("id, peran, aktif").eq("id", data.user.id).single();
+  if (!p?.aktif) return null;
+  return { id: p.id as string, peran: p.peran as string[], token };
+}
+
+async function cadangan(admin: SupabaseClient) {
+  const tabel: Record<string, unknown[]> = {};
+  for (const t of TABEL_CADANGAN) {
+    const semua: unknown[] = [];
+    for (let dari = 0; ; dari += 1000) {
+      const { data, error } = await admin.from(t).select("*").range(dari, dari + 999);
+      if (error) throw new Error(`${t}: ${error.message}`);
+      semua.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    tabel[t] = semua;
+  }
+  return await gas({ aksi: "cadangan", tabel, waktu: new Date().toISOString() });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const admin = createClient(URL_SB, KUNCI_SERVIS, { auth: { persistSession: false } });
+
+  try {
+    // ── Jadwal cadangan harian (pg_cron) ──
+    const kunciCadangan = req.headers.get("x-kunci-cadangan");
+    if (kunciCadangan) {
+      const { data: cocok } = await admin.rpc("cek_kunci_cadangan", { k: kunciCadangan });
+      if (!cocok) return balas({ error: "Kunci cadangan salah" }, 401);
+      return balas(await cadangan(admin));
+    }
+
+    const u = await pengguna(req, admin);
+    if (!u) return balas({ error: "Silakan masuk terlebih dahulu" }, 401);
+    const isAdmin = u.peran.includes("superadmin");
+
+    // ── Ambil berkas ──
+    if (req.method === "GET") {
+      const id = new URL(req.url).searchParams.get("id");
+      if (!id) return balas({ error: "id kosong" }, 400);
+      // pakai klien atas nama pengguna, supaya aturan akses tabel berkas berlaku
+      const klien = createClient(URL_SB, KUNCI_ANON, {
+        global: { headers: { Authorization: `Bearer ${u.token}` } },
+        auth: { persistSession: false },
+      });
+      const { data: b } = await klien.from("berkas").select("drive_id, mime, nama").eq("drive_id", id).maybeSingle();
+      if (!b) return balas({ error: "Berkas tidak ditemukan atau tidak boleh dibuka" }, 404);
+      const f = await gas({ aksi: "ambil", id });
+      const byte = Uint8Array.from(atob(f.data as string), (c) => c.charCodeAt(0));
+      return new Response(byte, {
+        headers: { ...cors, "Content-Type": (f.mime as string) ?? b.mime ?? "application/octet-stream", "Cache-Control": "private, max-age=86400" },
+      });
+    }
+
+    const isi = await req.json();
+
+    if (isi.aksi === "status") {
+      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      return balas(await gas({ aksi: "info" }));
+    }
+
+    if (isi.aksi === "cadangan") {
+      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      return balas(await cadangan(admin));
+    }
+
+    if (isi.aksi === "unggah") {
+      const jenis = isi.jenis as string;
+      if (!["logo", "foto_murid", "dokumen"].includes(jenis)) return balas({ error: "Jenis berkas tidak dikenal" }, 400);
+      if (!isi.data || (isi.data as string).length * 0.75 > BATAS_BYTE) return balas({ error: "Berkas kosong atau lebih dari 6 MB" }, 400);
+
+      if (jenis === "logo" && !isAdmin) return balas({ error: "Logo hanya bisa diganti superadmin" }, 403);
+      if (jenis === "foto_murid") {
+        if (!isi.terkait_id) return balas({ error: "Murid belum dipilih" }, 400);
+        if (!isAdmin) {
+          const { data: wali } = await admin
+            .from("anggota_rombel").select("rombel:rombel_id!inner(wali_kelas_id)")
+            .eq("siswa_id", isi.terkait_id).eq("rombel.wali_kelas_id", u.id).limit(1);
+          if (!wali?.length) return balas({ error: "Hanya wali kelas murid ini atau operator yang bisa mengganti foto" }, 403);
+        }
+      }
+
+      const f = await gas({ aksi: "unggah", jenis, nama: isi.nama, mime: isi.mime, data: isi.data, keterangan: isi.terkait_id ? `siswa ${isi.terkait_id}` : undefined });
+      const { error } = await admin.from("berkas").insert({
+        drive_id: f.id, nama: f.nama ?? isi.nama, mime: f.mime ?? isi.mime, ukuran: f.ukuran ?? null, jenis,
+        terkait_tabel: jenis === "foto_murid" ? "siswa" : null, terkait_id: isi.terkait_id ?? null, diunggah_oleh: u.id,
+      });
+      if (error) throw error;
+      if (jenis === "foto_murid") {
+        const { data: lama } = await admin.from("siswa").select("foto_path").eq("id", isi.terkait_id).single();
+        await admin.from("siswa").update({ foto_path: `drive:${f.id}` }).eq("id", isi.terkait_id);
+        const idLama = (lama?.foto_path as string | null)?.startsWith("drive:") ? (lama!.foto_path as string).slice(6) : null;
+        if (idLama) {
+          await gas({ aksi: "hapus", id: idLama }).catch(() => null);
+          await admin.from("berkas").delete().eq("drive_id", idLama);
+        }
+      }
+      return balas({ ok: true, drive_id: f.id });
+    }
+
+    return balas({ error: "Aksi tidak dikenal" }, 400);
+  } catch (e) {
+    return balas({ error: e instanceof Error ? e.message : String(e) }, 500);
+  }
+});

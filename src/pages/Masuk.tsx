@@ -33,7 +33,14 @@ export default function Masuk() {
     setProses(true);
     try {
       if (mode === "masuk") {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: sandi });
+        let surel = email.trim();
+        if (!surel.includes("@")) {
+          const { data, error: e1 } = await supabase.rpc("email_dari_username", { u: surel });
+          if (e1) throw e1;
+          if (!data) throw new Error("Username tidak ditemukan. Periksa ejaannya atau pakai email.");
+          surel = data as string;
+        }
+        const { error } = await supabase.auth.signInWithPassword({ email: surel, password: sandi });
         if (error) throw error;
       } else {
         if (sandi.length < 8) throw new Error("Kata sandi minimal 8 karakter.");
@@ -75,7 +82,12 @@ export default function Masuk() {
         {!daring && <Pesan jenis="peringatan">Tidak ada sinyal. Masuk pertama kali memerlukan internet.</Pesan>}
         {info && <Pesan jenis="berhasil">{info}</Pesan>}
         {galat && <Pesan jenis="salah">{galat}</Pesan>}
-        <Isian label="Email" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        {mode === "masuk" ? (
+          <Isian label="Email atau username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username"
+            value={email} onChange={(e) => setEmail(e.target.value)} required />
+        ) : (
+          <Isian label="Email" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        )}
         <label className="isian">
           <span>Kata sandi</span>
           <div style={{ display: "flex", gap: 8 }}>

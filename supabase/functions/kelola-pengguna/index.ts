@@ -21,6 +21,7 @@ function balas(body: unknown, status = 200) {
 
 type DataGuru = {
   email: string;
+  username?: string;
   sandi: string;
   nama: string;
   nip?: string;
@@ -78,6 +79,7 @@ Deno.serve(async (req) => {
           nama: g.nama.trim(),
           nip: g.nip?.toString().trim() || null,
           no_wa: g.no_wa?.toString().trim() || null,
+          username: g.username?.toString().trim().toLowerCase() || null,
           peran: g.peran,
         },
       },

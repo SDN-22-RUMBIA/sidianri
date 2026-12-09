@@ -15,8 +15,8 @@ type Ubin = { ke: string; label: string; ikon: LucideIcon; warna: string; latar:
 const UBIN: Ubin[] = [
   { ke: "/segera/absensi", label: "Absensi", ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", segera: true },
   { ke: "/segera/jurnal", label: "Jurnal", ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", segera: true },
-  { ke: "/segera/nilai", label: "Nilai", ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA", segera: true },
-  { ke: "/segera/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6", segera: true },
+  { ke: "/nilai", label: "Nilai", ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA" },
+  { ke: "/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6" },
   { ke: "/kelas", label: "Murid", ikon: Users, warna: "#B3265E", latar: "#FCE7EF" },
   { ke: "/segera/surat", label: "Surat", ikon: Mail, warna: "#0E7484", latar: "#DDF3F6", segera: true },
 ];

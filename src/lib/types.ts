@@ -14,6 +14,12 @@ export const IZIN_TAMBAHAN: { kode: string; label: string }[] = [
   { kode: "koordinator_p5", label: "Koordinator P5" },
 ];
 
+export interface BarisKop {
+  teks: string;
+  ukuran: number;
+  tebal: boolean;
+}
+
 export interface Sekolah {
   id: number;
   nama: string;
@@ -34,9 +40,8 @@ export interface Sekolah {
   kepala_nip: string | null;
   logo_path: string | null;
   logo_pemda_path: string | null;
-  kop_baris1: string | null;
-  kop_baris2: string | null;
-  kop_baris3: string | null;
+  kop: BarisKop[];
+  kop_garis: "tunggal" | "ganda" | "tanpa";
   kertas: "A4" | "F4";
   margin_mm: number;
   modul: Record<string, boolean>;
@@ -49,6 +54,7 @@ export interface Profil {
   nip: string | null;
   no_wa: string | null;
   jabatan: string | null;
+  username: string | null;
   peran: Peran[];
   izin: string[];
   aktif: boolean;
@@ -156,4 +162,51 @@ export interface Akses {
   aktif: boolean;
   rombel_wali: string[];
   rombel_terkait: string[];
+}
+
+export interface NilaiAkhir {
+  id: string;
+  siswa_id: string;
+  rombel_id: string;
+  mapel_id: string;
+  semester_id: string;
+  nilai: number | null;
+  capaian: string | null;
+}
+
+export interface Rapor {
+  id: string;
+  siswa_id: string;
+  rombel_id: string;
+  semester_id: string;
+  sakit: number;
+  izin: number;
+  alpa: number;
+  kokurikuler: string | null;
+  catatan_wali: string | null;
+  status: "draf" | "final";
+  wali_nama: string | null;
+  wali_nip: string | null;
+  kepsek_nama: string | null;
+  kepsek_nip: string | null;
+  tanggal_rapor: string | null;
+  difinalkan_pada: string | null;
+}
+
+export interface Ekskul {
+  id: string;
+  nama: string;
+  pembina: string | null;
+  wajib: boolean;
+  aktif: boolean;
+}
+
+export interface NilaiEkskul {
+  id: string;
+  siswa_id: string;
+  rombel_id: string;
+  semester_id: string;
+  ekskul_id: string;
+  predikat: string | null;
+  keterangan: string | null;
 }

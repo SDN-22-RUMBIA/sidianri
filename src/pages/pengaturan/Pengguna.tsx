@@ -30,16 +30,17 @@ function PilihPeran({ nilai, ubah }: { nilai: Peran[]; ubah: (v: Peran[]) => voi
 function FormBaru({ tutup }: { tutup: () => void }) {
   const qc = useQueryClient();
   const { kabar } = useToast();
-  const [d, setD] = useState({ nama: "", nip: "", email: "", no_wa: "", sandi: sandiAwal(), peran: ["wali_kelas"] as Peran[] });
+  const [d, setD] = useState({ nama: "", nip: "", email: "", username: "", no_wa: "", sandi: sandiAwal(), peran: ["wali_kelas"] as Peran[] });
   const [proses, setProses] = useState(false);
-  const [jadi, setJadi] = useState<null | { email: string; sandi: string }>(null);
+  const [jadi, setJadi] = useState<null | { email: string; sandi: string; username: string }>(null);
 
   async function simpan() {
     setProses(true);
     try {
-      await kelolaPengguna({ aksi: "buat", data: d });
+      const r = await kelolaPengguna<{ id: string }>({ aksi: "buat", data: d });
+      const { data: p } = await supabase.from("profil").select("username").eq("id", r.id).single();
       qc.invalidateQueries({ queryKey: ["profil"] });
-      setJadi({ email: d.email, sandi: d.sandi });
+      setJadi({ email: d.email, sandi: d.sandi, username: p?.username ?? "" });
     } catch (e) {
       kabar(pesanGalat(e), "salah");
     } finally {
@@ -52,10 +53,11 @@ function FormBaru({ tutup }: { tutup: () => void }) {
       <Lembar judul="Akun dibuat" tutup={tutup} kaki={<button className="tombol utama" onClick={tutup}>Selesai</button>}>
         <Pesan jenis="berhasil">Akun untuk {d.nama} siap dipakai. Sampaikan data masuk ini kepada guru yang bersangkutan.</Pesan>
         <div className="kartu" style={{ fontSize: 18 }}>
+          <div>Username: <strong>{jadi.username}</strong></div>
           <div>Email: <strong>{jadi.email}</strong></div>
           <div>Kata sandi: <strong style={{ letterSpacing: 1 }}>{jadi.sandi}</strong></div>
         </div>
-        <button className="tombol kedua" onClick={() => { navigator.clipboard?.writeText(`SIDIANRI\nAlamat: ${location.origin}\nEmail: ${jadi.email}\nKata sandi: ${jadi.sandi}\nSilakan ganti kata sandi di menu Akun setelah masuk.`); kabar("Tersalin, tempel di WhatsApp"); }}>
+        <button className="tombol kedua" onClick={() => { navigator.clipboard?.writeText(`SIDIANRI\nAlamat: ${location.origin}\nUsername: ${jadi.username}\nEmail: ${jadi.email}\nKata sandi: ${jadi.sandi}\nSilakan ganti kata sandi di menu Akun setelah masuk.`); kabar("Tersalin, tempel di WhatsApp"); }}>
           Salin untuk WhatsApp
         </button>
       </Lembar>
@@ -69,6 +71,8 @@ function FormBaru({ tutup }: { tutup: () => void }) {
         <Isian label="Nama lengkap dan gelar" value={d.nama} onChange={(e) => setD({ ...d, nama: e.target.value })} />
         <Isian label="NIP" inputMode="numeric" value={d.nip} onChange={(e) => setD({ ...d, nip: e.target.value })} bantuan="Kosongkan bila belum ada" />
         <Isian label="Email" type="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} bantuan="Boleh email belajar.id" />
+        <Isian label="Username" autoCapitalize="none" value={d.username} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })}
+          bantuan="Untuk masuk tanpa email. Kosongkan agar dibuat otomatis." />
         <Isian label="Nomor WhatsApp" inputMode="tel" value={d.no_wa} onChange={(e) => setD({ ...d, no_wa: e.target.value })} />
         <Isian label="Kata sandi awal" value={d.sandi} onChange={(e) => setD({ ...d, sandi: e.target.value })} bantuan="Guru bisa menggantinya di menu Akun" />
       </div>
@@ -88,7 +92,7 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
   async function simpan() {
     setProses(true);
     const { error } = await supabase.from("profil").update({
-      nama: d.nama.trim(), nip: d.nip?.trim() || null, no_wa: d.no_wa?.trim() || null, jabatan: d.jabatan?.trim() || null,
+      nama: d.nama.trim(), nip: d.nip?.trim() || null, username: d.username?.trim() || null, no_wa: d.no_wa?.trim() || null, jabatan: d.jabatan?.trim() || null,
       peran: d.peran, izin: d.izin, aktif: d.aktif,
     }).eq("id", p.id);
     setProses(false);
@@ -119,6 +123,7 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
         <Isian label="Nama lengkap dan gelar" value={d.nama} onChange={(e) => setD({ ...d, nama: e.target.value })} />
         <Isian label="NIP" value={d.nip ?? ""} onChange={(e) => setD({ ...d, nip: e.target.value })} />
         <Isian label="Nomor WhatsApp" value={d.no_wa ?? ""} onChange={(e) => setD({ ...d, no_wa: e.target.value })} />
+        <Isian label="Username" autoCapitalize="none" value={d.username ?? ""} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} bantuan="Dipakai untuk masuk selain email" />
         <Isian label="Jabatan/pangkat" value={d.jabatan ?? ""} onChange={(e) => setD({ ...d, jabatan: e.target.value })} bantuan="Misalnya Guru Ahli Muda" />
       </div>
       <PilihPeran nilai={d.peran} ubah={(peran) => setD({ ...d, peran })} />
@@ -144,7 +149,7 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
   );
 }
 
-type BarisImpor = { nama: string; nip: string; email: string; no_wa: string; peran: Peran[]; sandi: string; hasil?: string; ok?: boolean };
+type BarisImpor = { nama: string; nip: string; email: string; username: string; no_wa: string; peran: Peran[]; sandi: string; hasil?: string; ok?: boolean };
 
 const PETA_PERAN: Record<string, Peran> = {
   superadmin: "superadmin", operator: "superadmin", admin: "superadmin",
@@ -166,13 +171,14 @@ function ImporGuru({ tutup }: { tutup: () => void }) {
       nama: "Guru",
       kolom: [
         { judul: "Nama", kunci: "nama", lebar: 32 }, { judul: "NIP", kunci: "nip", lebar: 22 },
-        { judul: "Email", kunci: "email", lebar: 32 }, { judul: "No WA", kunci: "wa", lebar: 16 },
+        { judul: "Email", kunci: "email", lebar: 32 }, { judul: "Username", kunci: "username", lebar: 16 }, { judul: "No WA", kunci: "wa", lebar: 16 },
         { judul: "Peran", kunci: "peran", lebar: 28 }, { judul: "Sandi awal", kunci: "sandi", lebar: 16 },
       ],
-      data: [{ nama: "Contoh: Hasnah, S.Pd.", nip: "198001012005012001", email: "hasnah@guru.sd.belajar.id", wa: "08123456789", peran: "Wali kelas", sandi: "" }],
+      data: [{ nama: "Contoh: Hasnah, S.Pd.", nip: "198001012005012001", email: "hasnah@guru.sd.belajar.id", username: "hasnah", wa: "08123456789", peran: "Wali kelas", sandi: "" }],
     }], [
       "Satu baris untuk satu guru. Hapus baris contoh sebelum mengimpor.",
       "Kolom Peran boleh berisi lebih dari satu, dipisah koma: Superadmin, Kepala sekolah, Wali kelas, Guru mapel.",
+      "Username boleh dikosongkan; aplikasi membuatnya dari bagian depan email. Huruf kecil, angka, titik, atau garis bawah.",
       "Sandi awal boleh dikosongkan; aplikasi akan membuatkannya dan menampilkannya setelah impor.",
       "Email harus berbeda untuk setiap guru.",
     ]);
@@ -186,14 +192,15 @@ function ImporGuru({ tutup }: { tutup: () => void }) {
       if (idx < 0) return kabar("Kolom Email tidak ditemukan. Pakai templat dari aplikasi.", "salah");
       const judul = lembar.baris[idx].map(normalJudul);
       const kol = (n: string) => judul.findIndex((j) => j === n || j.startsWith(n));
-      const k = { nama: kol("nama"), nip: kol("nip"), email: kol("email"), wa: kol("no wa"), peran: kol("peran"), sandi: kol("sandi") };
+      const k = { nama: kol("nama"), nip: kol("nip"), email: kol("email"), user: kol("username"), wa: kol("no wa"), peran: kol("peran"), sandi: kol("sandi") };
       const hasil: BarisImpor[] = [];
       for (const r of lembar.baris.slice(idx + 1)) {
         const email = keTeks(r[k.email]);
         if (!email || /^contoh/i.test(String(r[k.nama] ?? ""))) continue;
         const peran = String(r[k.peran] ?? "guru mapel").split(/[,;/]/).map((x) => PETA_PERAN[normalJudul(x)]).filter(Boolean) as Peran[];
         hasil.push({
-          nama: keTeks(r[k.nama]) ?? "", nip: (k.nip >= 0 && keTeks(r[k.nip])) || "", email, no_wa: (k.wa >= 0 && keTeks(r[k.wa])) || "",
+          nama: keTeks(r[k.nama]) ?? "", nip: (k.nip >= 0 && keTeks(r[k.nip])) || "", email,
+          username: ((k.user >= 0 && keTeks(r[k.user])) || "").toLowerCase().replace(/[^a-z0-9._]/g, ""), no_wa: (k.wa >= 0 && keTeks(r[k.wa])) || "",
           peran: peran.length ? [...new Set(peran)] : ["guru_mapel"], sandi: (k.sandi >= 0 && keTeks(r[k.sandi])) || sandiAwal(),
         });
       }
@@ -224,7 +231,7 @@ function ImporGuru({ tutup }: { tutup: () => void }) {
   async function unduhDaftar() {
     await unduhExcel("Daftar akun guru SIDIANRI", [{
       nama: "Akun",
-      kolom: [{ judul: "Nama", kunci: "nama", lebar: 32 }, { judul: "Email", kunci: "email", lebar: 32 }, { judul: "Kata sandi awal", kunci: "sandi", lebar: 18 }, { judul: "Hasil", kunci: "hasil", lebar: 24 }],
+      kolom: [{ judul: "Nama", kunci: "nama", lebar: 32 }, { judul: "Email", kunci: "email", lebar: 32 }, { judul: "Username", kunci: "username", lebar: 16 }, { judul: "Kata sandi awal", kunci: "sandi", lebar: 18 }, { judul: "Hasil", kunci: "hasil", lebar: 24 }],
       data: baris.map((b) => ({ ...b, sandi: b.ok ? b.sandi : "" })),
     }], ["Simpan file ini baik-baik dan bagikan kepada masing-masing guru saja.", `Alamat aplikasi: ${location.origin}`]);
   }
@@ -298,6 +305,7 @@ export default function Pengguna() {
                 <span className="inisial">{inisial(p.nama)}</span>
                 <span className="teks">
                   <div className="nama">{p.nama || p.email}</div>
+                  <div className="ket">{p.username ? `@${p.username}` : p.email}</div>
                   <div className="ket">
                     {p.peran.map((x) => LABEL_PERAN[x]).join(", ") || "Belum ada peran"}
                     {kelasWali.get(p.id) && ` · Wali ${kelasWali.get(p.id)!.join(", ")}`}
