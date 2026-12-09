@@ -163,6 +163,7 @@ export interface Akses {
   aktif: boolean;
   rombel_wali: string[];
   rombel_terkait: string[];
+  rombel_pengganti?: string[];
 }
 
 export interface NilaiAkhir {
@@ -261,4 +262,64 @@ export interface Pengumuman {
   selesai: string | null;
   dibuat_oleh: string | null;
   dibuat_pada: string;
+}
+
+export interface AbsensiMapel {
+  id: string;
+  siswa_id: string;
+  rombel_id: string;
+  semester_id: string;
+  mapel_id: string | null;
+  tanggal: string;
+  jam_ke: string;
+  status: StatusHadir;
+}
+
+export interface AksesPengganti {
+  id: string;
+  rombel_id: string;
+  guru_id: string;
+  mulai: string;
+  selesai: string;
+  alasan: string | null;
+  dibuat_oleh: string | null;
+  dibatalkan: boolean;
+}
+
+export type KategoriCatatan = "perkembangan_positif" | "kesulitan_belajar" | "sosial_emosional" | "kesehatan" | "pelanggaran" | "lainnya";
+export const LABEL_KATEGORI: Record<KategoriCatatan, string> = {
+  perkembangan_positif: "Perkembangan positif",
+  kesulitan_belajar: "Kesulitan belajar",
+  sosial_emosional: "Sosial-emosional",
+  kesehatan: "Kesehatan",
+  pelanggaran: "Pelanggaran",
+  lainnya: "Lainnya",
+};
+
+export interface CatatanMurid {
+  id: string;
+  siswa_id: string;
+  rombel_id: string;
+  jenis: "anekdot" | "laporan";
+  kategori: KategoriCatatan;
+  tanggal: string;
+  kejadian: string;
+  penting: boolean;
+  tindak_lanjut: string | null;
+  ortu_dilibatkan: boolean;
+  status: "baru" | "ditindaklanjuti" | "selesai";
+  dibuat_oleh: string;
+  dibuat_pada: string;
+}
+
+export interface Mutasi {
+  id: string;
+  siswa_id: string;
+  rombel_id: string | null;
+  jenis: "masuk" | "pindah" | "keluar";
+  tanggal: string;
+  sekolah_lain: string | null;
+  alasan: string | null;
+  nomor_surat: string | null;
+  dicatat_oleh: string | null;
 }

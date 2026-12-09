@@ -19,9 +19,10 @@ export function useKelasSaya() {
     [rombel.data, akses, isPimpinan],
   );
   const isWali = (r?: Rombel) => Boolean(r && (isAdmin || r.wali_kelas_id === profil?.id));
+  const isPengganti = (r?: Rombel) => Boolean(r && akses?.rombel_pengganti?.includes(r.id) && r.wali_kelas_id !== profil?.id);
   const mapelDiampu = (rombelId: string) =>
     (pengampu.data ?? []).filter((p) => p.rombel_id === rombelId && p.guru_id === profil?.id).map((p) => p.mapel_id);
-  return { daftar, tahunAjaran, semester, memuat: memuat || rombel.isLoading, isWali, mapelDiampu, pengampu: pengampu.data ?? [] };
+  return { daftar, tahunAjaran, semester, memuat: memuat || rombel.isLoading, isWali, isPengganti, mapelDiampu, pengampu: pengampu.data ?? [] };
 }
 
 /** Murid (urut nomor absen) dan mapel (urut rapor) satu rombel. */

@@ -50,7 +50,7 @@ export default function Murid() {
         </div>
         {siswa.isLoading ? <Memuat /> : <DaftarMurid data={data} pilih={setBuka} />}
       </main>
-      {buka && <MuridForm siswa={buka === "baru" ? undefined : buka} rombelId={buka === "baru" && saring !== "semua" && saring !== "tanpa" ? saring : undefined} bolehUbah tutup={() => setBuka(null)} />}
+      {buka && <MuridForm siswa={buka === "baru" ? undefined : buka} rombelId={buka === "baru" ? (saring !== "semua" && saring !== "tanpa" ? saring : undefined) : buka.rombel_id} bolehUbah tutup={() => setBuka(null)} />}
     </>
   );
 }

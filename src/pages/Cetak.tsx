@@ -2,7 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { useAbsensi, useEkskul, useHariLibur, useJurnal, useMapel, useNilai, useNilaiEkskul, usePengguna, useRaporKelas, useSekolah } from "../lib/data";
-import { DaftarHadir, RekapJurnal, type KonteksHarian } from "../cetak/DokumenHarian";
+import { BukuMutasi, DaftarHadir, RekapJurnal, type KonteksHarian } from "../cetak/DokumenHarian";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "../lib/supabase";
+import { useRombel, useSiswa } from "../lib/data";
+import type { Mutasi } from "../lib/types";
 import { akhirBulan, hariIni } from "../lib/tanggal";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { Grafik, HasilBelajar, Identitas, Leger, Sampul, type KonteksRapor } from "../cetak/DokumenRapor";
@@ -10,8 +14,8 @@ import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan } from "../components/ui"
 import "../cetak/cetak.css";
 
 type Bagian = "sampul" | "identitas" | "hasil" | "grafik";
-type Jenis = "rapor" | "leger" | "hadir" | "blangko" | "jurnal";
-const LANSKAP: Jenis[] = ["leger", "hadir", "blangko"];
+type Jenis = "rapor" | "leger" | "hadir" | "blangko" | "jurnal" | "mutasi";
+const LANSKAP: Jenis[] = ["leger", "hadir", "blangko", "mutasi"];
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 
 export default function Cetak() {
@@ -52,6 +56,22 @@ export default function Cetak() {
   const libur = useHariLibur();
   const semuaMapel = useMapel();
   const guru = usePengguna();
+  const semuaRombel = useRombel();
+  const semuaSiswa = useSiswa();
+  const mutasi = useQuery({
+    enabled: jenis === "mutasi" && Boolean(tahunAjaran),
+    queryKey: ["mutasi", tahunAjaran?.nama],
+    queryFn: async () => {
+      const y = Number(tahunAjaran!.nama.slice(0, 4));
+      const { data, error } = await supabase.from("mutasi").select("*").gte("tanggal", `${y}-07-01`).lte("tanggal", `${y + 1}-06-30`).order("tanggal");
+      if (error) throw error;
+      return (data ?? []) as Mutasi[];
+    },
+  });
+  const barisMutasi = (mutasi.data ?? []).map((m) => {
+    const sw = semuaSiswa.data?.find((x) => x.id === m.siswa_id);
+    return { ...m, nama: sw?.nama ?? "-", nisn: sw?.nisn ?? null, jk: sw?.jk ?? null, kelas: semuaRombel.data?.find((x) => x.id === m.rombel_id)?.nama ?? "" };
+  });
   const lebar = LANSKAP.includes(jenis) ? UKURAN[kertas][1] : UKURAN[kertas][0];
   const margin = sekolah.data?.margin_mm ?? 20;
 
@@ -103,7 +123,7 @@ export default function Cetak() {
   };
   const ubahBagian = (b: Bagian) => setBagian((x) => (x.includes(b) ? x.filter((y) => y !== b) : [...x, b]));
   const memuatData = memuat || isi.memuat || nilai.isLoading || rapor.isLoading || !k
-    || (jenis === "hadir" && absensi.isLoading) || (jenis === "jurnal" && jurnal.isLoading);
+    || (jenis === "hadir" && absensi.isLoading) || (jenis === "jurnal" && jurnal.isLoading) || (jenis === "mutasi" && mutasi.isLoading);
 
   return (
     <>
@@ -122,6 +142,7 @@ export default function Cetak() {
                     { nilai: "rapor", label: "Rapor murid" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" },
                     { nilai: "hadir", label: "Daftar hadir bulanan (lanskap)" }, { nilai: "blangko", label: "Blangko daftar hadir kosong (lanskap)" },
                     { nilai: "jurnal", label: "Rekap jurnal mengajar" },
+                    { nilai: "mutasi", label: "Buku mutasi murid (lanskap)" },
                   ]} />
                 <Pilihan label="Kertas" nilai={kertas} ubah={(v) => setKertas(v as "F4" | "A4")}
                   pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
@@ -156,7 +177,8 @@ export default function Cetak() {
               {memuatData ? <Memuat teks="Menyiapkan rapor…" /> : (
                 <div className="pratinjau">
                   <div className="area-cetak" style={{ zoom, ...varHalaman }}>
-                    {jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
+                    {jenis === "mutasi" ? <BukuMutasi sekolah={sekolah.data!} tahunAjaran={tahunAjaran!} baris={barisMutasi} denganKop={kop} tempat={tempat} tanggal={tanggal || null} />
+                    : jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
                     : jenis === "jurnal" ? <RekapJurnal k={kh!} jurnal={jurnal.data ?? []}
                         namaMapel={(id) => semuaMapel.data?.find((m) => m.id === id)?.nama ?? "-"} namaGuru={(id) => guru.data?.find((g) => g.id === id)?.nama ?? "-"} />
                     : jenis === "leger" ? <Leger k={k!} /> : murid.map((s) => (

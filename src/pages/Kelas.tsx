@@ -5,6 +5,7 @@ import { useAnggota, usePeriodeAktif, useRombel, useSiswa } from "../lib/data";
 import { eksporSiswa } from "../lib/eksporSiswa";
 import { DaftarMurid, gabungMurid, type BarisMurid } from "../components/DaftarMurid";
 import { MuridForm } from "../components/MuridForm";
+import { GuruPengganti } from "../components/GuruPengganti";
 import { KepalaHalaman, Kosong, Memuat, Pilihan } from "../components/ui";
 
 /** Daftar murid untuk guru: wali kelas dan guru mapel melihat kelasnya, pimpinan melihat semua kelas. */
@@ -49,12 +50,13 @@ export default function Kelas() {
               {wali && <button className="tombol utama" onClick={() => setBuka("baru")}><UserPlus size={20} /> Tambah murid</button>}
               <button className="tombol kedua" disabled={!data.length} onClick={() => eksporSiswa(`Data murid kelas ${r?.nama ?? ""}`, data)}><Download size={20} /> Unduh Excel</button>
             </div>
+            {r && (wali || isPimpinan) && <GuruPengganti r={r} />}
             <p className="redup">{data.length} murid · {data.filter((s) => s.jk === "L").length} laki-laki, {data.filter((s) => s.jk === "P").length} perempuan</p>
             {siswa.isLoading || anggota.isLoading ? <Memuat /> : <DaftarMurid data={data} pilih={setBuka} tampilRombel={false} />}
           </>
         )}
       </main>
-      {buka && <MuridForm siswa={buka === "baru" ? undefined : buka} rombelId={buka === "baru" ? pilih : undefined} bolehUbah={wali} tutup={() => setBuka(null)} />}
+      {buka && <MuridForm siswa={buka === "baru" ? undefined : buka} rombelId={pilih} bolehUbah={wali} tutup={() => setBuka(null)} />}
     </>
   );
 }

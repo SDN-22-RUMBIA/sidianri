@@ -11,7 +11,8 @@ import { akhirBulan, awalBulan, geser, hariIni } from "../lib/tanggal";
 import { tanggalPanjang } from "../lib/format";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { unduhExcel } from "../lib/excel";
-import type { Jurnal as DataJurnal } from "../lib/types";
+import type { AbsensiMapel, Jurnal as DataJurnal, StatusHadir } from "../lib/types";
+import { useQuery } from "@tanstack/react-query";
 import { KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
 const JAM = ["1–2", "3–4", "5–6", "7–8"];
@@ -96,8 +97,8 @@ export default function Jurnal() {
   const { profil, isAdmin, isPimpinan } = useAuth();
   const qc = useQueryClient();
   const { kabar, tanya } = useToast();
-  const { daftar, semester, isWali, mapelDiampu, memuat } = useKelasSaya();
-  const bolehIsi = daftar.filter((r) => isAdmin || isWali(r) || mapelDiampu(r.id).length > 0);
+  const { daftar, semester, isWali, isPengganti, mapelDiampu, memuat } = useKelasSaya();
+  const bolehIsi = daftar.filter((r) => isAdmin || isWali(r) || isPengganti(r) || mapelDiampu(r.id).length > 0);
   const [tab, setTab] = useState<"isi" | "rekap" | "semua">("isi");
   useEffect(() => { if (!memuat && !bolehIsi.length && isPimpinan) setTab("semua"); }, [memuat, bolehIsi.length, isPimpinan]);
   const [rid, setRid] = useState("");
@@ -111,7 +112,7 @@ export default function Jurnal() {
   const isi = useIsiKelas(r);
   const mapelBoleh = useMemo(() => {
     if (!r) return [];
-    if (isAdmin || isWali(r)) return isi.mapel;
+    if (isAdmin || isWali(r) || isPengganti(r)) return isi.mapel;
     const milik = mapelDiampu(r.id);
     return isi.mapel.filter((m) => milik.includes(m.id));
   }, [r, isi.mapel, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,6 +125,30 @@ export default function Jurnal() {
     const s = isi.murid.find((m) => m.id === a.siswa_id);
     return `${s?.nama ?? "?"} (${{ S: "sakit", I: "izin", A: "alpa" }[a.status as "S" | "I" | "A"]})`;
   });
+  // ── absensi per jam (guru mapel/pengganti; opsional untuk wali kelas) ──
+  const wajibAbsenJam = Boolean(r && !isWali(r));
+  const [absenJamBuka, setAbsenJamBuka] = useState(false);
+  const absenJam = useQuery({
+    enabled: Boolean(rid),
+    queryKey: ["absensi_mapel", rid, tanggal],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("absensi_mapel").select("*").eq("rombel_id", rid).eq("tanggal", tanggal);
+      if (error) throw error;
+      return (data ?? []) as AbsensiMapel[];
+    },
+  });
+  const [hadirJam, setHadirJam] = useState<Record<string, StatusHadir>>({});
+  useEffect(() => {
+    const awal: Record<string, StatusHadir> = {};
+    isi.murid.forEach((m) => {
+      const ada = absenJam.data?.find((a) => a.siswa_id === m.id && a.jam_ke === d.jam_ke);
+      const harian = absen.data?.find((a) => a.siswa_id === m.id);
+      awal[m.id] = (ada?.status ?? harian?.status ?? "H") as StatusHadir;
+    });
+    setHadirJam(awal);
+  }, [isi.murid, absenJam.data, absen.data, d.jam_ke]);
+  const tampilAbsenJam = wajibAbsenJam || absenJamBuka;
+
   const saranTp = useMemo(
     () => [...new Set((jurnalKelas.data ?? []).filter((x) => x.mapel_id === d.mapel_id && x.tp).map((x) => x.tp as string))],
     [jurnalKelas.data, d.mapel_id],
@@ -157,6 +182,12 @@ export default function Jurnal() {
         refleksi: d.refleksi.trim() || null, kendala: d.kendala.trim() || null, tindak_lanjut: d.tindak_lanjut.trim() || null,
       };
       const hasil = await simpanAtauAntre("jurnal_mengajar", [baris], "rombel_id,tanggal,jam_ke", `Jurnal ${r.nama} ${tanggal}`);
+      if (tampilAbsenJam && isi.murid.length) {
+        await simpanAtauAntre("absensi_mapel", isi.murid.map((m) => ({
+          siswa_id: m.id, rombel_id: r.id, semester_id: semester.id, mapel_id: d.mapel_id, tanggal, jam_ke: d.jam_ke, status: hadirJam[m.id] ?? "H",
+        })), "siswa_id,tanggal,jam_ke", `Absensi jam ${r.nama} ${tanggal}`);
+        qc.invalidateQueries({ queryKey: ["absensi_mapel", rid, tanggal] });
+      }
       if (hasil === "antre") kabar("Tersimpan di HP, terkirim otomatis saat ada sinyal", "info");
       else {
         qc.invalidateQueries({ queryKey: ["jurnal"] });
@@ -257,6 +288,36 @@ export default function Jurnal() {
                 <button type="button" className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => setLebih(true)}>+ Refleksi, kendala, tindak lanjut</button>
               )}
             </div>
+
+            {tampilAbsenJam ? (
+              <div className="kartu" style={{ gap: 8 }}>
+                <div className="kartu-judul">
+                  <h2>Kehadiran jam {d.jam_ke}</h2>
+                  <span className="kecil-teks redup">Terisi dari absensi wali kelas; ketuk untuk mengubah</span>
+                </div>
+                {isi.murid.map((m) => {
+                  const harian = absen.data?.find((a) => a.siswa_id === m.id)?.status;
+                  const beda = harian && harian !== hadirJam[m.id];
+                  return (
+                    <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", borderTop: "1px solid var(--garis)", paddingTop: 8 }}>
+                      <span style={{ flex: 1, minWidth: 130, fontWeight: 600 }}>{m.nama}{beda && <span className="lencana oranye" style={{ marginLeft: 6 }}>beda dgn harian ({harian})</span>}</span>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        {(["H", "S", "I", "A"] as StatusHadir[]).map((k) => (
+                          <button key={k} type="button" aria-pressed={hadirJam[m.id] === k} onClick={() => setHadirJam({ ...hadirJam, [m.id]: k })}
+                            style={{ width: 42, height: 40, borderRadius: 10, border: 0, fontWeight: 800, cursor: "pointer",
+                              background: hadirJam[m.id] === k ? { H: "#1E8E4F", S: "#1E5AA8", I: "#B05A00", A: "#C62828" }[k] : "var(--latar)",
+                              color: hadirJam[m.id] === k ? "#fff" : "#4A5D80" }}>
+                            {k}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <button type="button" className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => setAbsenJamBuka(true)}>+ Catat kehadiran per jam (opsional)</button>
+            )}
 
             <div className="kartu" style={{ background: "#FFF6D6", gap: 2 }}>
               <span className="tebal" style={{ color: "#5C4300", fontSize: 14 }}>Tidak hadir (otomatis dari absensi)</span>

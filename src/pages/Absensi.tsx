@@ -28,8 +28,8 @@ export default function Absensi() {
   const daring = useDaring();
   const sekolah = useSekolah();
   const libur = useHariLibur();
-  const { daftar, semester, isWali, memuat } = useKelasSaya();
-  const pilihan = daftar.filter((r) => isWali(r));
+  const { daftar, semester, isWali, isPengganti, memuat } = useKelasSaya();
+  const pilihan = daftar.filter((r) => isWali(r) || isPengganti(r));
   const lihatSaja = !pilihan.length;
   const kelas = lihatSaja ? daftar : pilihan;
   const [rid, setRid] = useState("");
@@ -42,7 +42,7 @@ export default function Absensi() {
 
   useEffect(() => { if (!rid && kelas.length) setRid(kelas[0].id); }, [kelas, rid]);
   const r = daftar.find((x) => x.id === rid);
-  const boleh = Boolean(r && (isAdmin || isWali(r)));
+  const boleh = Boolean(r && (isAdmin || isWali(r) || isPengganti(r)));
   const isi = useIsiKelas(r);
 
   const awal = tab === "harian" ? awalBulan(tanggal) : `${bulan}-01`;
@@ -159,6 +159,7 @@ export default function Absensi() {
                 )}
                 {(libur_ || minggu) && <Pesan jenis="peringatan">{libur_ ? `Hari libur: ${libur_}.` : "Hari ini bukan hari sekolah."} Absensi tidak perlu diisi.</Pesan>}
                 {lihatSaja && <Pesan>Absensi harian diisi wali kelas. Anda hanya dapat melihat.</Pesan>}
+                {r && isPengganti(r) && <Pesan>Anda bertugas sebagai guru pengganti di kelas ini.</Pesan>}
                 {tertunda.length > 0 && boleh && (
                   <div className="kartu" style={{ background: "#FFF6D6", gap: 8 }}>
                     <div className="tebal" style={{ display: "flex", gap: 8, alignItems: "center" }}><CalendarDays size={20} color="#A85F00" /> Isi data yang tertunda ({tertunda.length} hari)</div>

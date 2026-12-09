@@ -18,6 +18,7 @@ const Absensi = lazy(() => import("./pages/Absensi"));
 const Jurnal = lazy(() => import("./pages/Jurnal"));
 const PengumumanHal = lazy(() => import("./pages/Pengumuman"));
 const Panduan = lazy(() => import("./pages/Panduan"));
+const Catatan = lazy(() => import("./pages/Catatan"));
 const Pantauan = lazy(() => import("./pages/Pantauan"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="jurnal" element={<Jurnal />} />
           <Route path="pengumuman" element={<KhususPimpinan><PengumumanHal /></KhususPimpinan>} />
           <Route path="panduan" element={<Panduan />} />
+          <Route path="catatan" element={<Catatan />} />
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
           <Route path="cetak" element={<Cetak />} />

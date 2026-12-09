@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, BookOpen, HelpCircle, Megaphone, Check, ClipboardCheck, FileText, Mail, PencilLine, Users, ChevronRight } from "lucide-react";
+import { BarChart3, BookOpen, HelpCircle, Megaphone, NotebookPen, Check, ClipboardCheck, FileText, PencilLine, Users, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
@@ -19,7 +19,7 @@ const UBIN: Ubin[] = [
   { ke: "/nilai", label: "Nilai", ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA" },
   { ke: "/rapor", label: "Rapor", ikon: FileText, warna: "#A85F00", latar: "#FFF1D6" },
   { ke: "/kelas", label: "Murid", ikon: Users, warna: "#B3265E", latar: "#FCE7EF" },
-  { ke: "/segera/surat", label: "Surat", ikon: Mail, warna: "#0E7484", latar: "#DDF3F6", segera: true },
+  { ke: "/catatan", label: "Catatan murid", ikon: NotebookPen, warna: "#0E7484", latar: "#DDF3F6" },
 ];
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
@@ -90,6 +90,15 @@ function KelasSaya() {
   const terkait = akses?.rombel_terkait ?? [];
   const daftar = (rombel.data ?? []).filter((r) => terkait.includes(r.id));
   const hari = hariIni();
+  const laporan = useQuery({
+    enabled: waliIds.length > 0,
+    queryKey: ["catatan-baru", ...waliIds],
+    queryFn: async () => {
+      const { count } = await supabase.from("catatan_murid").select("*", { count: "exact", head: true })
+        .in("rombel_id", waliIds).eq("status", "baru").eq("jenis", "laporan");
+      return count ?? 0;
+    },
+  });
   const absen = useQuery({
     enabled: waliIds.length > 0,
     queryKey: ["absen-hari-ini", hari, ...waliIds],
@@ -104,16 +113,22 @@ function KelasSaya() {
         <h2>Kelas saya</h2>
         {semester && <span className="redup kecil-teks">Semester {semester.nomor} · {tahunAjaran?.nama}</span>}
       </div>
+      {(laporan.data ?? 0) > 0 && (
+        <Link to="/catatan" className="pesan peringatan" style={{ textDecoration: "none" }}>
+          <NotebookPen size={18} /> <span><strong>{laporan.data} laporan guru</strong> tentang murid Anda belum ditindaklanjuti.</span>
+        </Link>
+      )}
       {daftar.length === 0 ? (
         <p className="redup">
           Anda belum ditugaskan ke kelas mana pun. Operator sekolah akan mengatur kelas dan mapel {profil?.nama ? `untuk ${profil.nama}` : ""}.
         </p>
       ) : (
         daftar.map((r) => (
-          <Link key={r.id} to={waliIds.includes(r.id) ? "/absensi" : "/nilai"} style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 52 }}>
+          <Link key={r.id} to={waliIds.includes(r.id) || akses?.rombel_pengganti?.includes(r.id) ? "/absensi" : "/nilai"} style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 52 }}>
             <span className="inisial">{romawi(r.tingkat)}</span>
             <span style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Kelas {r.nama}</span>
-            {waliIds.includes(r.id) ? (
+            {akses?.rombel_pengganti?.includes(r.id) && !waliIds.includes(r.id) ? <span className="lencana oranye">Guru pengganti</span>
+            : waliIds.includes(r.id) ? (
               absen.data?.has(r.id) ? <span className="lencana hijau">Absensi hari ini ✓</span> : <span className="lencana oranye">Absensi belum</span>
             ) : <span className="lencana abu">Guru mapel</span>}
             <ChevronRight size={18} color="var(--teks-2)" />

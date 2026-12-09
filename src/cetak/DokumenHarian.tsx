@@ -137,3 +137,40 @@ export function RekapJurnal({ k, jurnal, namaMapel, namaGuru }: { k: KonteksHari
     </section>
   );
 }
+
+export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tanggal }: {
+  sekolah: Sekolah; tahunAjaran: TahunAjaran; denganKop: boolean; tempat: string; tanggal: string | null;
+  baris: { tanggal: string; nama: string; nisn: string | null; jk: string | null; kelas: string; jenis: string; sekolah_lain: string | null; alasan: string | null; nomor_surat: string | null }[];
+}) {
+  const label = { masuk: "Masuk", pindah: "Pindah", keluar: "Keluar" } as Record<string, string>;
+  return (
+    <section className="halaman-cetak lanskap">
+      {denganKop && <div style={{ marginBottom: "3mm" }}><Kop sekolah={sekolah} skala={0.75} /></div>}
+      <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12pt" }}>BUKU MUTASI MURID</div>
+      <div style={{ textAlign: "center", marginBottom: "3mm" }}>{sekolah.nama} · Tahun Pelajaran {tahunAjaran.nama}</div>
+      <table className="tabel-cetak">
+        <thead>
+          <tr><th>No</th><th>Tanggal</th><th>Nama Murid</th><th>NISN</th><th>L/P</th><th>Kelas</th><th>Mutasi</th><th>Sekolah asal/tujuan</th><th>Alasan</th><th>Nomor surat</th></tr>
+        </thead>
+        <tbody>
+          {baris.length === 0 ? <tr><td colSpan={10} className="tengah">Belum ada mutasi pada tahun pelajaran ini</td></tr> : baris.map((b, i) => (
+            <tr key={i}>
+              <td className="tengah">{i + 1}</td><td style={{ whiteSpace: "nowrap" }}>{tanggalPanjang(b.tanggal)}</td><td>{b.nama}</td><td>{b.nisn ?? "-"}</td>
+              <td className="tengah">{b.jk ?? "-"}</td><td className="tengah">{b.kelas || "-"}</td><td>{label[b.jenis] ?? b.jenis}</td>
+              <td>{b.sekolah_lain ?? "-"}</td><td>{b.alasan ?? "-"}</td><td>{b.nomor_surat ?? "-"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "flex-end", marginTop: "6mm" }}>
+        <div style={{ minWidth: "62mm" }}>
+          <div>{tempat}, {tanggal ? tanggalPanjang(tanggal) : "...................."}</div>
+          <div>Kepala Sekolah,</div>
+          <div style={{ height: "18mm" }} />
+          <div style={{ fontWeight: 700, textDecoration: "underline" }}>{sekolah.kepala_nama || "...................................."}</div>
+          <div>NIP. {sekolah.kepala_nip || "-"}</div>
+        </div>
+      </div>
+    </section>
+  );
+}

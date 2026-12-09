@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, LogOut as Keluar } from "lucide-react";
+import { hariIni } from "../lib/tanggal";
 import { perkecilGambar, unggahDrive, useGambar } from "../lib/gambar";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -80,6 +81,31 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
   const [d, setD] = useState<Partial<Siswa>>(siswa ?? KOSONG);
   const [bagian, setBagian] = useState<(typeof KELOMPOK)[number]>("Identitas");
   const [proses, setProses] = useState(false);
+  const [pindahan, setPindahan] = useState({ aktif: false, sekolah: "", nomor: "" });
+  const [keluar, setKeluar] = useState<null | { jenis: "pindah" | "keluar"; tanggal: string; sekolah: string; alasan: string; nomor: string }>(null);
+
+  async function simpanKeluar() {
+    if (!siswa || !keluar) return;
+    if (keluar.jenis === "pindah" && !keluar.sekolah.trim()) return kabar("Isi sekolah tujuan", "salah");
+    setProses(true);
+    try {
+      const m = await supabase.from("mutasi").insert({
+        siswa_id: siswa.id, rombel_id: rombelId ?? null, jenis: keluar.jenis, tanggal: keluar.tanggal,
+        sekolah_lain: keluar.sekolah.trim() || null, alasan: keluar.alasan.trim() || null, nomor_surat: keluar.nomor.trim() || null,
+      });
+      if (m.error) throw m.error;
+      const u = await supabase.from("siswa").update({ status: keluar.jenis }).eq("id", siswa.id);
+      if (u.error) throw u.error;
+      qc.invalidateQueries({ queryKey: ["siswa"] });
+      qc.invalidateQueries({ queryKey: ["mutasi"] });
+      kabar(`${siswa.nama} dicatat ${keluar.jenis === "pindah" ? "pindah sekolah" : "keluar"}. Riwayatnya tetap tersimpan.`);
+      tutup();
+    } catch (e) {
+      kabar(pesanGalat(e), "salah");
+    } finally {
+      setProses(false);
+    }
+  }
 
   async function simpan() {
     if (!d.nama?.trim()) return kabar("Nama murid wajib diisi", "salah");
@@ -97,6 +123,13 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
         if (rombelId) {
           const r = await supabase.from("anggota_rombel").insert({ rombel_id: rombelId, siswa_id: idBaru });
           if (r.error) throw r.error;
+        }
+        if (pindahan.aktif) {
+          const m = await supabase.from("mutasi").insert({
+            siswa_id: idBaru, rombel_id: rombelId ?? null, jenis: "masuk", tanggal: (isi.tanggal_masuk as string) || hariIni(),
+            sekolah_lain: pindahan.sekolah.trim() || null, nomor_surat: pindahan.nomor.trim() || null,
+          });
+          if (m.error) throw m.error;
         }
       }
       qc.invalidateQueries({ queryKey: ["siswa"] });
@@ -121,6 +154,47 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
       )}
     >
       {siswa && <FotoMurid siswa={siswa} boleh={bolehUbah} />}
+      {siswa && bolehUbah && siswa.status === "aktif" && !keluar && (
+        <button type="button" className="tombol bahaya kecil" style={{ alignSelf: "flex-start" }}
+          onClick={() => setKeluar({ jenis: "pindah", tanggal: hariIni(), sekolah: "", alasan: "", nomor: "" })}>
+          <Keluar size={18} /> Pindah atau keluar
+        </button>
+      )}
+      {keluar && (
+        <div className="kartu" style={{ border: "2px solid #f2c6c6", gap: 10 }}>
+          <h2>Mutasi keluar</h2>
+          <div className="pilih-chip">
+            {(["pindah", "keluar"] as const).map((j) => (
+              <button key={j} type="button" className={"chip" + (keluar.jenis === j ? " terpilih" : "")} onClick={() => setKeluar({ ...keluar, jenis: j })}>
+                {j === "pindah" ? "Pindah sekolah" : "Keluar / mengundurkan diri"}
+              </button>
+            ))}
+          </div>
+          <div className="kisi-isian dua">
+            <Isian label="Tanggal efektif" type="date" value={keluar.tanggal} onChange={(e) => setKeluar({ ...keluar, tanggal: e.target.value })} />
+            <Isian label={keluar.jenis === "pindah" ? "Sekolah tujuan" : "Sekolah tujuan (bila ada)"} value={keluar.sekolah} onChange={(e) => setKeluar({ ...keluar, sekolah: e.target.value })} />
+            <Isian label="Alasan" value={keluar.alasan} onChange={(e) => setKeluar({ ...keluar, alasan: e.target.value })} placeholder="mis. ikut orang tua pindah tugas" />
+            <Isian label="Nomor surat (bila ada)" value={keluar.nomor} onChange={(e) => setKeluar({ ...keluar, nomor: e.target.value })} />
+          </div>
+          <Pesan>Murid tidak lagi muncul di daftar kelas aktif, tetapi seluruh riwayat nilai dan rapornya tetap tersimpan.</Pesan>
+          <div className="baris-tombol">
+            <button type="button" className="tombol kedua" onClick={() => setKeluar(null)}>Batal</button>
+            <button type="button" className="tombol hapus" onClick={simpanKeluar} disabled={proses}>Catat mutasi</button>
+          </div>
+        </div>
+      )}
+      {!siswa && bolehUbah && (
+        <div className="kartu" style={{ gap: 8 }}>
+          <label className="saklar"><input type="checkbox" checked={pindahan.aktif} onChange={(e) => setPindahan({ ...pindahan, aktif: e.target.checked })} />Murid pindahan dari sekolah lain</label>
+          {pindahan.aktif && (
+            <div className="kisi-isian dua">
+              <Isian label="Sekolah asal" value={pindahan.sekolah} onChange={(e) => setPindahan({ ...pindahan, sekolah: e.target.value })} />
+              <Isian label="Nomor surat pindah dari sekolah asal" value={pindahan.nomor} onChange={(e) => setPindahan({ ...pindahan, nomor: e.target.value })} />
+            </div>
+          )}
+          {pindahan.aktif && <small className="redup">Tanggal masuk diisi di bagian Sekolah.</small>}
+        </div>
+      )}
       {!bolehUbah && <Pesan>Anda hanya dapat melihat data murid ini. Perubahan dilakukan wali kelas atau operator.</Pesan>}
       <div className="pilih-chip" role="tablist">
         {KELOMPOK.map((k) => (
