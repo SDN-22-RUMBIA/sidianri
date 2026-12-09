@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Calculator, Download, FileUp, PencilLine, Sparkles } from "lucide-react";
+import { Calculator, Download, FileUp, PencilLine, Sparkles, Table2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useNilai, useRaporKelas } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MapelKelas, type MuridKelas } from "../lib/kelas";
@@ -101,6 +101,8 @@ export default function Nilai() {
   const [tab, setTab] = useState<Tab>("akhir");
   const [hitung, setHitung] = useState<{ timpa: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const legerRef = useRef<HTMLInputElement>(null);
+  const [hasilLeger, setHasilLeger] = useState<null | { masuk: number; mapel: number; murid: number; catatan: string[] }>(null);
 
   useEffect(() => { if (!rid && daftar.length) setRid(daftar[0].id); }, [daftar, rid]);
   const r = daftar.find((x) => x.id === rid);
@@ -258,6 +260,92 @@ export default function Nilai() {
     }
   }
 
+  /** Leger: semua mapel dalam satu tabel, urut sesuai urutan mapel rapor. */
+  const judulMapel = (x: MapelKelas) => x.singkatan?.trim() || x.nama;
+  async function unduhLeger() {
+    if (!r) return;
+    const semua = nilai.data ?? [];
+    await unduhExcel(`Leger nilai akhir kelas ${r.nama} semester ${semester?.nomor}`, [{
+      nama: "Leger",
+      kolom: [
+        { judul: "ID SIDIANRI", kunci: "id", sembunyi: true, lebar: 38 },
+        { judul: "No", kunci: "no", lebar: 6 }, { judul: "NISN", kunci: "nisn", lebar: 13 }, { judul: "Nama murid", kunci: "nama", lebar: 32 },
+        ...mapelLihat.map((x) => ({ judul: judulMapel(x), kunci: x.id, lebar: Math.max(8, Math.min(16, judulMapel(x).length + 2)) })),
+      ],
+      data: isi.murid.map((s) => ({
+        id: s.id, no: s.no_absen ?? "", nisn: s.nisn ?? "", nama: s.nama,
+        ...Object.fromEntries(mapelLihat.map((x) => [x.id, semua.find((n) => n.siswa_id === s.id && n.mapel_id === x.id)?.nilai ?? ""])),
+      })),
+    }], [
+      `Leger nilai akhir · Kelas ${r.nama} · Semester ${semester?.nomor} ${tahunAjaran?.nama}. Urutan mata pelajaran mengikuti pengaturan rapor.`,
+      "Isi nilai akhir 0–100 di bawah setiap mata pelajaran, lalu unggah kembali lewat tombol Unggah leger di layar Nilai. Angka desimal dibulatkan.",
+      "Boleh menyalin nilai dari tabel Excel Anda sendiri. Jangan mengubah judul kolom mata pelajaran dan kolom tersembunyi ID SIDIANRI. Bila ID terhapus, murid dicocokkan dengan NISN atau nama.",
+      "Sel kosong tidak menghapus nilai yang sudah ada. Deskripsi capaian tidak berubah; isi di tab Nilai akhir atau dengan tombol Hitung dari penilaian.",
+      ...(mapelBoleh.length < mapelLihat.length ? [`Anda hanya dapat mengunggah nilai mapel yang Anda ampu: ${mapelBoleh.map(judulMapel).join(", ")}. Kolom lain diabaikan saat diunggah.`] : []),
+      "Singkatan mapel: " + mapelLihat.map((x) => `${judulMapel(x)} = ${x.nama} (KKTP ${x.kktpEfektif})`).join("; ") + ".",
+    ]);
+  }
+
+  async function unggahLeger(f?: File) {
+    if (!f || !r || !semester) return;
+    try {
+      const lembar = await bacaExcel(f);
+      const l = lembar.find((x) => x.baris.some((b) => b.some((c) => normalJudul(c) === "nama murid"))) ?? lembar[0];
+      const iJudul = l.baris.findIndex((b) => b.some((c) => normalJudul(c) === "nama murid"));
+      if (iJudul < 0) throw new Error("Kolom Nama murid tidak ditemukan. Pakai file dari tombol Unduh leger.");
+      const j = l.baris[iJudul].map(normalJudul);
+      const kId = j.indexOf("id sidianri"), kNama = j.indexOf("nama murid"), kNisn = j.indexOf("nisn");
+      const lain = new Set(["id sidianri", "no", "nisn", "nama murid", "jumlah", "rata rata", "rerata", "peringkat", ""]);
+      const catatan: string[] = [];
+      const kolomMapel: { k: number; m: MapelKelas }[] = [];
+      j.forEach((h, k) => {
+        if (lain.has(h)) return;
+        const cocok = mapelLihat.find((x) => normalJudul(judulMapel(x)) === h || normalJudul(x.nama) === h || normalJudul(x.singkatan) === h);
+        if (!cocok) { catatan.push(`Kolom "${l.baris[iJudul][k]}" tidak dikenali sebagai mapel kelas ini`); return; }
+        if (!mapelBoleh.some((x) => x.id === cocok.id)) { catatan.push(`${cocok.nama} dilewati (bukan mapel yang Anda ampu)`); return; }
+        kolomMapel.push({ k, m: cocok });
+      });
+      if (!kolomMapel.length) throw new Error("Tidak ada kolom mata pelajaran yang bisa diunggah. Pakai file dari tombol Unduh leger.");
+
+      const ada = nilai.data ?? [];
+      const nama = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+      const isiBaru: Record<string, unknown>[] = [];
+      const muridKena = new Set<string>();
+      let takDikenal = 0, salah = 0, kunci = 0;
+      for (const b of l.baris.slice(iJudul + 1)) {
+        if (!b.some((c) => c !== null && c !== "")) continue;
+        const s = isi.murid.find((x) => kId >= 0 && x.id === keTeks(b[kId]))
+          ?? isi.murid.find((x) => kNisn >= 0 && x.nisn && x.nisn === keTeks(b[kNisn]))
+          ?? isi.murid.find((x) => nama(x.nama) === nama(b[kNama]));
+        if (!s) { takDikenal++; continue; }
+        if (terkunci(s)) { kunci++; continue; }
+        for (const { k, m: mp } of kolomMapel) {
+          const t = keTeks(b[k]);
+          if (t === null || t === "") continue;
+          const angka = Math.round(Number(t.replace(",", ".")));
+          if (isNaN(angka) || angka < 0 || angka > 100) { salah++; continue; }
+          const lama = ada.find((n) => n.siswa_id === s.id && n.mapel_id === mp.id);
+          if (lama?.nilai === angka) continue;
+          isiBaru.push({ siswa_id: s.id, rombel_id: rid, mapel_id: mp.id, semester_id: semester.id, nilai: angka, capaian: lama?.capaian ?? null });
+          muridKena.add(s.id);
+        }
+      }
+      if (takDikenal) catatan.push(`${takDikenal} baris tidak cocok dengan murid kelas ini`);
+      if (kunci) catatan.push(`${kunci} murid dilewati karena rapornya sudah diajukan/terkunci`);
+      if (salah) catatan.push(`${salah} sel bukan angka 0–100, dilewati`);
+      for (let i = 0; i < isiBaru.length; i += 500) {
+        const { error } = await supabase.from("nilai_akhir").upsert(isiBaru.slice(i, i + 500), { onConflict: "siswa_id,mapel_id,semester_id" });
+        if (error) throw error;
+      }
+      qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester.id] });
+      setHasilLeger({ masuk: isiBaru.length, mapel: new Set(isiBaru.map((x) => x.mapel_id)).size, murid: muridKena.size, catatan });
+    } catch (e) {
+      kabar(pesanGalat(e), "salah");
+    } finally {
+      if (legerRef.current) legerRef.current.value = "";
+    }
+  }
+
   if (memuat) return <><KepalaHalaman judul="Nilai" /><Memuat /></>;
 
   return (
@@ -274,6 +362,17 @@ export default function Nilai() {
                 pilihan={mapelLihat.map((x) => ({ nilai: x.id, label: (mapelKurang.has(x.id) ? "🔴 " : "") + x.nama + (mapelBoleh.some((y) => y.id === x.id) ? "" : " (lihat saja)") }))} />
             </div>
             <KartuBukaKunci r={r} semester={semester} bisaIsi={mapelBoleh.length > 0} />
+            {r && semester && mapelBoleh.length > 0 && isi.murid.length > 0 && (
+              <div className="kartu" style={{ gap: 8 }}>
+                <h2 style={{ margin: 0, fontSize: 17, display: "flex", gap: 8, alignItems: "center" }}><Table2 size={20} color="var(--biru)" /> Leger semua mapel (Excel)</h2>
+                <p className="kecil-teks redup" style={{ margin: 0 }}>Satu tabel berisi nilai akhir semua mata pelajaran kelas {r.nama}, urut sesuai urutan mapel rapor. Isi atau tempel nilai dari tabel Anda, lalu unggah kembali.</p>
+                <div className="baris-tombol">
+                  <button className="tombol kedua kecil" onClick={unduhLeger}><Download size={18} /> Unduh leger</button>
+                  <button className="tombol kedua kecil" onClick={() => legerRef.current?.click()}><FileUp size={18} /> Unggah leger</button>
+                  <input ref={legerRef} type="file" accept=".xlsx" hidden onChange={(e) => unggahLeger(e.target.files?.[0])} />
+                </div>
+              </div>
+            )}
             {m && r && semester && (
               <div className="pilih-chip">
                 {([["akhir", "Nilai akhir"], ["tp", "Daftar TP"], ["input", "Input nilai"], ["centang", "Centang TP"], ["remedi", "Remedi"]] as [Tab, string][]).map(([k, l]) => (
@@ -340,6 +439,20 @@ export default function Nilai() {
               new Map((d.tp.data ?? []).map((tpx) => [tpx.id, d.capaian.data?.find((c) => c.siswa_id === isi.murid[0].id && c.tp_id === tpx.id)?.tercapai ?? usulCentang(rincian.get(isi.murid[0].id)!.perTP, tpx.id, m.kktpEfektif) ?? undefined])) as Map<string, boolean>,
               rincian.get(isi.murid[0].id)!.perTP)}</Pesan>
           )}
+        </Lembar>
+      )}
+      {hasilLeger && (
+        <Lembar judul="Hasil unggah leger" tutup={() => setHasilLeger(null)} kaki={<button className="tombol utama" onClick={() => setHasilLeger(null)}>Selesai</button>}>
+          {hasilLeger.masuk
+            ? <Pesan jenis="berhasil">{hasilLeger.masuk} nilai tersimpan untuk {hasilLeger.murid} murid di {hasilLeger.mapel} mata pelajaran.</Pesan>
+            : <Pesan>Tidak ada nilai yang berubah. Nilai di file sama dengan yang sudah tersimpan, atau semua sel kosong.</Pesan>}
+          {hasilLeger.catatan.length > 0 && (
+            <div className="kartu" style={{ gap: 4 }}>
+              <strong>Catatan</strong>
+              {hasilLeger.catatan.map((c, i) => <span key={i} className="kecil-teks">• {c}</span>)}
+            </div>
+          )}
+          <p className="kecil-teks redup" style={{ margin: 0 }}>Deskripsi capaian tidak berubah. Isi lewat tab Nilai akhir: Hitung dari penilaian atau Susun deskripsi manual.</p>
         </Lembar>
       )}
       {bantu && m && (

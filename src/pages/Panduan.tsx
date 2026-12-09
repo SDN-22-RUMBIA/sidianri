@@ -54,7 +54,7 @@ const BAGIAN: Bagian[] = [
       "Tab Nilai akhir: atur bobot bila perlu, lalu tekan Hitung dari penilaian. Nilai akhir dan deskripsi capaian tersusun otomatis dan tetap bisa disunting.",
       "Tab Remedi: isi nilai perbaikan murid di bawah KKTP, lalu cetak Format remedi dari menu Cetak.",
     ],
-    tips: "Kotak nilai berwarna oranye berarti di bawah KKTP.",
+    tips: "Kotak nilai berwarna oranye berarti di bawah KKTP. Sudah punya nilai akhir di Excel? Di layar Nilai tekan Unduh leger (semua mapel dalam satu tabel), tempel nilainya, lalu Unggah leger.",
   },
   {
     ikon: FileText, warna: "#A85F00", latar: "#FFF1D6", judul: "Data rapor dan pengajuan", gambar: "rapor-ajukan", untuk: "Wali kelas",
