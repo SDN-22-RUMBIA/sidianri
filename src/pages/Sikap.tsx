@@ -8,7 +8,7 @@ import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { hariIni } from "../lib/tanggal";
 import { tanggalPanjang } from "../lib/format";
-import { rekapSikap, useCatatanSikap, useTemplatSikap, type CatatanSikap, type NilaiSikap, type TemplatSikap } from "../lib/sikap";
+import { calonTeladan, rekapSikap, useCatatanSikap, useTemplatSikap, type CatatanSikap, type NilaiSikap, type TemplatSikap } from "../lib/sikap";
 import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
@@ -147,6 +147,19 @@ export default function Sikap() {
               catatan.isLoading ? <Memuat /> : (
                 <div className="daftar-menu">
                   <Pesan>Rekap semester ini. Dua sikap menonjol teratas tiap murid dipakai saat menyusun draf catatan wali kelas.</Pesan>
+                  {(() => {
+                    const teladan = calonTeladan(isi.murid.map((s) => s.id), catatan.data ?? [], hariIni());
+                    return (
+                      <div className="kartu" style={{ gap: 6, border: "2px solid #FFD27A", background: "#FFFBF0" }}>
+                        <strong>🏅 Calon murid teladan</strong>
+                        {teladan.length ? teladan.map((t, i) => {
+                          const m = isi.murid.find((s) => s.id === t.id);
+                          return <span key={t.id}>{i + 1}. <strong>{m?.nama}</strong> <span className="kecil-teks redup">· {t.menonjol}× menonjol dalam {t.ragam} sikap{t.dibina ? ` · ${t.dibina}× perlu dibina` : ""}</span></span>;
+                        }) : <span className="kecil-teks redup">Belum ada. Syarat: paling sedikit 3 centang menonjol dan tanpa catatan perlu dibina dalam dua minggu terakhir.</span>}
+                        <span className="kecil-teks redup">Usulan otomatis dari catatan sikap; keputusan tetap di tangan wali kelas.</span>
+                      </div>
+                    );
+                  })()}
                   {isi.murid.map((s) => {
                     const rk = rekapSikap(s.id, catatan.data ?? [], templat.data ?? []);
                     return (

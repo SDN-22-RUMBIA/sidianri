@@ -10,7 +10,7 @@ import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan } from "../components/ui"
 type Batang = { label: string; nilai: number | null; ket: string; bawah?: boolean };
 
 /** Batang horizontal satu warna; garis putus-putus menandai batas (KKTP atau 100%). Nilai tertulis di ujung batang. */
-function GrafikBatang({ data, maks = 100, batas, satuan = "", judulBatas }: { data: Batang[]; maks?: number; batas?: number; satuan?: string; judulBatas?: string }) {
+export function GrafikBatang({ data, maks = 100, batas, satuan = "", judulBatas }: { data: Batang[]; maks?: number; batas?: number; satuan?: string; judulBatas?: string }) {
   const [aktif, setAktif] = useState<number | null>(null);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} role="list">

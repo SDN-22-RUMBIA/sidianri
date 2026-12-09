@@ -26,12 +26,13 @@ export function useKelasSaya() {
 }
 
 /** Murid (urut nomor absen) dan mapel (urut rapor) satu rombel. */
-export function useIsiKelas(r?: Rombel | null) {
-  const { semester } = usePeriodeAktif();
+export function useIsiKelas(r?: Rombel | null, opsi?: { semesterId?: string; semuaStatus?: boolean }) {
+  const { semester: smtAktif } = usePeriodeAktif();
+  const semester = smtAktif;
   const siswa = useSiswa();
   const anggota = useAnggota(r ? [r.id] : []);
   const mapel = useMapel();
-  const pengampu = usePengampu(semester?.id);
+  const pengampu = usePengampu(opsi?.semesterId ?? semester?.id);
   const guru = usePengguna();
 
   const murid = useMemo<MuridKelas[]>(() => {
@@ -40,9 +41,9 @@ export function useIsiKelas(r?: Rombel | null) {
     return (anggota.data ?? [])
       .filter((a) => a.rombel_id === r.id)
       .map((a) => ({ ...(peta.get(a.siswa_id) as Siswa), no_absen: a.no_absen }))
-      .filter((s) => s.id && s.status === "aktif")
+      .filter((s) => s.id && (opsi?.semuaStatus || s.status === "aktif"))
       .sort((a, b) => (a.no_absen ?? 999) - (b.no_absen ?? 999) || urutNama(a, b));
-  }, [r, siswa.data, anggota.data]);
+  }, [r, siswa.data, anggota.data, opsi?.semuaStatus]);
 
   const daftarMapel = useMemo<MapelKelas[]>(() => {
     if (!r) return [];

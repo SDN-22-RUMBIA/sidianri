@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Award, BookUser, Printer, Trophy } from "lucide-react";
+import { Award, BookUser, Printer, TrendingUp, Trophy } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useBukuInduk } from "../lib/bukuInduk";
 import { usePeriodeAktif } from "../lib/data";
@@ -22,7 +22,7 @@ function Baris({ l, v }: { l: string; v?: string | number | null }) {
 
 export default function BukuInduk() {
   const { id } = useParams();
-  const { akses, isPimpinan } = useAuth();
+  const { akses, isPimpinan, profil } = useAuth();
   const { semester: smtAktif } = usePeriodeAktif();
   const { data, riwayat, mapel, memuat, error } = useBukuInduk(id);
   const foto = useGambar(data?.siswa.foto_path);
@@ -57,6 +57,7 @@ export default function BukuInduk() {
               <span><span className={"lencana " + STATUS[s.status][1]}>{STATUS[s.status][0]}</span></span>
             </div>
           </div>
+          <Link to={`/murid/${s.id}/analisis`} className="tombol kedua kecil" style={{ alignSelf: "flex-start", marginBottom: 6 }}><TrendingUp size={16} /> Analisis perkembangan</Link>
           <Baris l="Tempat, tanggal lahir" v={`${s.tempat_lahir ?? "-"}, ${s.tanggal_lahir ? tanggalPanjang(s.tanggal_lahir) : "-"}`} />
           <Baris l="Jenis kelamin" v={s.jk === "L" ? "Laki-laki" : s.jk === "P" ? "Perempuan" : null} />
           <Baris l="Agama" v={s.agama} />
@@ -124,6 +125,9 @@ export default function BukuInduk() {
                   {k.rapor?.catatan_wali && <div className="kecil-teks"><strong>Catatan wali kelas:</strong> {k.rapor.catatan_wali}</div>}
                   {smtAktif?.id === k.semester.id && bolehCetak(k.rombel.id) && (
                     <Link className="tombol kedua kecil" style={{ alignSelf: "flex-start" }} to={`/cetak?kelas=${k.rombel.id}&murid=${s.id}`}><Printer size={16} /> Cetak rapor semester ini</Link>
+                  )}
+                  {smtAktif?.id !== k.semester.id && k.rapor && (bolehCetak(k.rombel.id) || k.rombel.wali_kelas_id === profil?.id) && (
+                    <Link className="tombol kedua kecil" style={{ alignSelf: "flex-start" }} to={`/cetak?kelas=${k.rombel.id}&murid=${s.id}&semester=${k.semester.id}`}><Printer size={16} /> Cetak ulang rapor</Link>
                   )}
                 </div>
               );

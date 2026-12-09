@@ -13,6 +13,8 @@ import {
 } from "../../lib/penilaian";
 import { Isian, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../../components/ui";
 import { tanggalPanjang } from "../../lib/format";
+import { useFokusSekolah } from "../../lib/raporPendidikan";
+import { Flag } from "lucide-react";
 
 type Data = ReturnType<typeof usePenilaian>;
 type Dasar = { r: Rombel; m: MapelKelas; sid: string; boleh: boolean; murid: MuridKelas[]; terkunci: (s: MuridKelas) => boolean; d: Data };
@@ -20,6 +22,7 @@ const labelKomponen = (k: Komponen) => `${SINGKAT_JENIS[k.jenis]} · ${k.judul}`
 
 /* ── Daftar TP ─────────────────────────────────────────── */
 export function TabTP({ r, m, sid, boleh, d }: Dasar) {
+  const fokus = useFokusSekolah();
   const qc = useQueryClient();
   const { kabar, tanya } = useToast();
   const [form, setForm] = useState<Partial<TP> | null>(null);
@@ -29,7 +32,8 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
 
   async function simpan() {
     if (!form?.rumusan?.trim()) return kabar("Tulis rumusan TP", "salah");
-    const isi = { rombel_id: r.id, mapel_id: m.id, semester_id: sid, kode: form.kode?.trim() || `TP${tp.length + 1}`, rumusan: form.rumusan.trim(), ringkas: form.ringkas?.trim() || null };
+    const isi = { rombel_id: r.id, mapel_id: m.id, semester_id: sid, kode: form.kode?.trim() || `TP${tp.length + 1}`, rumusan: form.rumusan.trim(), ringkas: form.ringkas?.trim() || null,
+      rp_fokus_id: form.rp_fokus_id || null };
     const { error } = form.id ? await supabase.from("tujuan_pembelajaran").update(isi).eq("id", form.id)
       : await supabase.from("tujuan_pembelajaran").insert({ ...isi, urutan: tp.length + 1 });
     if (error) return kabar(pesanGalat(error), "salah");
@@ -80,6 +84,11 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
               style={{ gap: 4, textAlign: "left", border: 0, cursor: boleh ? "pointer" : "default", color: "var(--teks)", padding: 14 }}>
               <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}><span className="lencana biru">{t.kode}</span><strong style={{ flex: 1 }}>{t.rumusan}</strong></div>
               <span className="kecil-teks redup">Di rapor: {t.ringkas || <em>(memakai rumusan lengkap)</em>}</span>
+              {t.rp_fokus_id && (
+                <span className="lencana oranye" style={{ alignSelf: "flex-start", whiteSpace: "normal" }}>
+                  <Flag size={12} style={{ verticalAlign: "-1px" }} /> Fokus Rapor Pendidikan{(() => { const f = fokus.data?.find((x) => x.id === t.rp_fokus_id); return f ? `: ${f.indikator.slice(0, 50)}${f.indikator.length > 50 ? "…" : ""}` : ""; })()}
+                </span>
+              )}
               {(() => {
                 const st = statusTP(t.id, d.diajarkan, d.komponen.data ?? []);
                 const a = d.diajarkan.get(t.id);
@@ -104,6 +113,10 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
             <textarea rows={3} value={form.rumusan ?? ""} onChange={(e) => setForm({ ...form, rumusan: e.target.value })} placeholder="mis. Peserta didik dapat menyelesaikan masalah volume kubus dan balok." /></label>
           <Isian label="Rumusan singkat untuk kalimat rapor" value={form.ringkas ?? ""} onChange={(e) => setForm({ ...form, ringkas: e.target.value })}
             placeholder="mis. menyelesaikan masalah volume kubus dan balok" bantuan="Dipakai pada deskripsi: “…menunjukkan penguasaan yang baik dalam [rumusan singkat]”." />
+          {(fokus.data ?? []).length > 0 && (
+            <Pilihan label="Mendukung fokus Rapor Pendidikan (opsional)" nilai={form.rp_fokus_id ?? ""} ubah={(v) => setForm({ ...form, rp_fokus_id: v || null })}
+              kosong="— Tidak terkait fokus —" pilihan={(fokus.data ?? []).map((f) => ({ nilai: f.id, label: f.indikator.length > 70 ? f.indikator.slice(0, 68) + "…" : f.indikator }))} />
+          )}
         </Lembar>
       )}
       {tempel !== null && (

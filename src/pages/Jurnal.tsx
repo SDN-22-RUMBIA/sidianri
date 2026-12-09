@@ -317,6 +317,7 @@ export default function Jurnal() {
                           style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "left", minHeight: 52, padding: "8px 12px", borderRadius: 14, cursor: "pointer",
                             border: `2px solid ${pilih ? UNGU : "var(--garis)"}`, background: pilih ? "#F1EBFD" : "#fff", color: "var(--teks)", font: "inherit" }}>
                           <span className="lencana biru" style={{ flex: "none" }}>{t.kode}</span>
+                          {t.rp_fokus_id && <span title="Mendukung fokus Rapor Pendidikan" style={{ flex: "none" }}>🚩</span>}
                           <span style={{ flex: 1, fontSize: 15, fontWeight: pilih ? 700 : 500 }}>{t.ringkas?.trim() || t.rumusan}</span>
                           {kali > 0 && <span className="kecil-teks redup" style={{ flex: "none" }}>{kali}× bulan ini</span>}
                         </button>

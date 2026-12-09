@@ -5,7 +5,7 @@ import { useAbsensi, useEkskul, useHariLibur, useJurnal, useMapel, useNilai, use
 import { BukuMutasi, DaftarHadir, RekapJurnal, type KonteksHarian } from "../cetak/DokumenHarian";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { useRombel, useSiswa } from "../lib/data";
+import { useRombel, useSemester, useSiswa, useTahunAjaran } from "../lib/data";
 import type { Mutasi } from "../lib/types";
 import { akhirBulan, hariIni } from "../lib/tanggal";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
@@ -43,15 +43,26 @@ export default function Cetak() {
       setTempat((t) => t || sekolah.data!.kabupaten || "");
     }
   }, [sekolah.data]);
-  useEffect(() => { if (semester?.tanggal_rapor && !tanggal) setTanggal(semester.tanggal_rapor); }, [semester, tanggal]);
 
-  const r = daftar.find((x) => x.id === rid);
-  const isi = useIsiKelas(r);
-  const nilai = useNilai(rid, semester?.id);
-  const rapor = useRaporKelas(rid, semester?.id);
+  // cetak ulang rapor semester lama (dari buku induk): ?semester=<id>
+  const semuaSmt = useSemester();
+  const semuaTa = useTahunAjaran();
+  const semuaRombel = useRombel();
+  const smtParam = cari.get("semester");
+  const smtLama = smtParam && smtParam !== semester?.id ? semuaSmt.data?.find((x) => x.id === smtParam) ?? null : null;
+  const semesterPakai = smtLama ?? semester;
+  const taPakai = smtLama ? semuaTa.data?.find((x) => x.id === smtLama.tahun_ajaran_id) ?? null : tahunAjaran;
+  const r = smtLama ? semuaRombel.data?.find((x) => x.id === rid) : daftar.find((x) => x.id === rid);
+  const isi = useIsiKelas(r, smtLama ? { semesterId: smtLama.id, semuaStatus: true } : undefined);
+  useEffect(() => {
+    const t = (smtParam ? semuaSmt.data?.find((x) => x.id === smtParam) : semester)?.tanggal_rapor;
+    if (t && !tanggal) setTanggal(t);
+  }, [semester, tanggal, smtParam, semuaSmt.data]);
+  const nilai = useNilai(rid, semesterPakai?.id);
+  const rapor = useRaporKelas(rid, semesterPakai?.id);
   const ekskul = useEkskul();
-  const nilaiEkskul = useNilaiEkskul(rid, semester?.id);
-  const remedi = useRemediKelas(jenis === "remedi" ? rid : undefined, semester?.id);
+  const nilaiEkskul = useNilaiEkskul(rid, semesterPakai?.id);
+  const remedi = useRemediKelas(jenis === "remedi" ? rid : undefined, semesterPakai?.id);
   const [hanyaBawah, setHanyaBawah] = useState(false);
 
   const harian = ["hadir", "blangko", "jurnal"].includes(jenis);
@@ -60,7 +71,6 @@ export default function Cetak() {
   const libur = useHariLibur();
   const semuaMapel = useMapel();
   const guru = usePengguna();
-  const semuaRombel = useRombel();
   const semuaSiswa = useSiswa();
   const mutasi = useQuery({
     enabled: jenis === "mutasi" && Boolean(tahunAjaran),
@@ -100,14 +110,24 @@ export default function Cetak() {
     return () => el.remove();
   }, [kertas, margin, jenis]);
 
+  // semester lama: mapel juga diambil dari nilai yang tersimpan (pengaturan mapel bisa sudah berubah)
+  const mapelPakai = useMemo(() => {
+    if (!smtLama || !r) return isi.mapel;
+    const ada = new Set(isi.mapel.map((m) => m.id));
+    const tambahan = (semuaMapel.data ?? []).filter((m) => !ada.has(m.id) && (nilai.data ?? []).some((n) => n.mapel_id === m.id))
+      .map((m) => ({ ...m, pengampu: undefined, kktpEfektif: m.kktp, guruId: r.wali_kelas_id }));
+    const dipakai = new Set((nilai.data ?? []).map((n) => n.mapel_id));
+    return [...isi.mapel.filter((m) => dipakai.size === 0 || dipakai.has(m.id)), ...tambahan].sort((a, b) => (a.pengampu?.urutan ?? a.urutan) - (b.pengampu?.urutan ?? b.urutan));
+  }, [smtLama, r, isi.mapel, semuaMapel.data, nilai.data]);
+
   const k = useMemo<KonteksRapor | null>(() => {
-    if (!sekolah.data || !r || !semester || !tahunAjaran) return null;
+    if (!sekolah.data || !r || !semesterPakai || !taPakai) return null;
     return {
-      sekolah: sekolah.data, rombel: r, semester, tahunAjaran, mapel: isi.mapel, nilai: nilai.data ?? [], rapor: rapor.data ?? [],
+      sekolah: sekolah.data, rombel: r, semester: semesterPakai, tahunAjaran: taPakai, mapel: mapelPakai, nilai: nilai.data ?? [], rapor: rapor.data ?? [],
       ekskul: ekskul.data ?? [], nilaiEkskul: nilaiEkskul.data ?? [], semuaMurid: isi.murid,
       wali: isi.wali ? { nama: isi.wali.nama, nip: isi.wali.nip } : null, tempat, tanggal: tanggal || null, denganKop: kop,
     };
-  }, [sekolah.data, r, semester, tahunAjaran, isi.mapel, isi.murid, isi.wali, nilai.data, rapor.data, ekskul.data, nilaiEkskul.data, tempat, tanggal, kop]);
+  }, [sekolah.data, r, semesterPakai, taPakai, mapelPakai, isi.murid, isi.wali, nilai.data, rapor.data, ekskul.data, nilaiEkskul.data, tempat, tanggal, kop]);
 
   const kh = useMemo<KonteksHarian | null>(() => {
     if (!sekolah.data || !r || !semester || !tahunAjaran) return null;
@@ -131,18 +151,19 @@ export default function Cetak() {
 
   return (
     <>
-      <KepalaHalaman judul="Cetak" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} kembali={false} />
+      <KepalaHalaman judul={smtLama ? "Cetak ulang rapor" : "Cetak"} sub={semesterPakai ? `Semester ${semesterPakai.nomor} · ${taPakai?.nama ?? ""}` : undefined} kembali={smtLama ? "/" : false} />
       <main className="isi lebar">
-        {daftar.length === 0 && !memuat ? (
+        {daftar.length === 0 && !memuat && !smtLama ? (
           <div className="kartu"><Kosong ikon={Printer} judul="Belum ada kelas" /></div>
         ) : (
           <>
             <div className="kartu tanpa-cetak">
+              {smtLama && <Pesan jenis="peringatan">Cetak ulang rapor kelas {r?.nama} semester {smtLama.nomor} tahun pelajaran {taPakai?.nama}. Data diambil dari arsip; tidak bisa diubah dari sini.</Pesan>}
               <div className="kisi-isian tiga">
-                <Pilihan label="Kelas" nilai={rid} ubah={(v) => { setRid(v); setMuridId("semua"); }}
-                  pilihan={daftar.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />
+                {!smtLama && <Pilihan label="Kelas" nilai={rid} ubah={(v) => { setRid(v); setMuridId("semua"); }}
+                  pilihan={daftar.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
                 <Pilihan label="Dokumen" nilai={jenis} ubah={(v) => setJenis(v as Jenis)}
-                  pilihan={[
+                  pilihan={smtLama ? [{ nilai: "rapor", label: "Rapor murid" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" }] : [
                     { nilai: "rapor", label: "Rapor murid" }, { nilai: "remedi", label: "Format remedi / perbaikan nilai" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" },
                     { nilai: "hadir", label: "Daftar hadir bulanan (lanskap)" }, { nilai: "blangko", label: "Blangko daftar hadir kosong (lanskap)" },
                     { nilai: "jurnal", label: "Rekap jurnal mengajar" },

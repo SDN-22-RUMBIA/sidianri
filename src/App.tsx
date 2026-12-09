@@ -36,6 +36,8 @@ const P5 = lazy(() => import("./pages/P5"));
 const RaporPendidikan = lazy(() => import("./pages/RaporPendidikan"));
 const CetakP5 = lazy(() => import("./pages/CetakP5"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
+const LogAktivitas = lazy(() => import("./pages/pengaturan/Log"));
+const AnalisisMurid = lazy(() => import("./pages/AnalisisMurid"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
 const TahunAjaran = lazy(() => import("./pages/pengaturan/TahunAjaran"));
@@ -114,6 +116,8 @@ export default function App() {
           <Route path="pengaturan/kenaikan" element={<KhususAdmin><Kenaikan /></KhususAdmin>} />
           <Route path="cetak" element={<Cetak />} />
           <Route path="pengaturan/drive" element={<KhususAdmin><DriveHal /></KhususAdmin>} />
+          <Route path="pengaturan/log" element={<LogAktivitas />} />
+          <Route path="murid/:id/analisis" element={<AnalisisMurid />} />
           <Route path="pengaturan" element={<KhususAdmin><Pengaturan /></KhususAdmin>} />
           <Route path="pengaturan/sekolah" element={<KhususAdmin><Sekolah /></KhususAdmin>} />
           <Route path="pengaturan/tahun-ajaran" element={<KhususAdmin><TahunAjaran /></KhususAdmin>} />

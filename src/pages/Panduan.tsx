@@ -1,4 +1,4 @@
-import { HeartHandshake, MessageCircle } from "lucide-react";
+import { Flag, HardDrive, HeartHandshake, MessageCircle, TrendingUp } from "lucide-react";
 import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -164,7 +164,41 @@ const BAGIAN: Bagian[] = [
       "Kunjungan rumah bisa dicetak sebagai Berita acara; seluruh kegiatan bisa dicetak sebagai Rekap pembinaan.",
       "Semua dokumen pembinaan bersifat rahasia.",
     ],
-  }
+  },
+  {
+    ikon: TrendingUp, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Analisis perkembangan murid", untuk: "Wali kelas dan kepala sekolah",
+    langkah: [
+      "Buka Buku induk murid, lalu tekan Analisis perkembangan.",
+      "Grafik menunjukkan rata-rata nilai dan kehadiran murid tiap semester sejak kelas 1, dibanding rata-rata kelasnya.",
+      "Pilih semester untuk melihat nilai per mapel; batang oranye berarti di bawah KKTP.",
+      "Di Buku induk, rapor semester lama bisa dicetak ulang dengan tombol Cetak ulang rapor.",
+    ],
+  },
+  {
+    ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Pantauan kepala sekolah", untuk: "Kepala sekolah",
+    langkah: [
+      "Pantauan menampilkan progres rapor tiap kelas, murid dengan kehadiran di bawah 90%, dan murid dengan nilai di bawah KKTP.",
+      "Tabel perbandingan antarkelas memperlihatkan rata-rata tiap mapel per kelas; ketuk nama kelas untuk rincian nilai per murid.",
+      "Calon murid teladan diusulkan dari catatan sikap; keputusan tetap bersama wali kelas.",
+      "Log aktivitas (menu Beranda) mencatat siapa mengubah apa dan kapan.",
+    ],
+  },
+  {
+    ikon: Flag, warna: "#C78300", latar: "#FFF3E0", judul: "TP fokus Rapor Pendidikan", untuk: "Guru",
+    langkah: [
+      "Di Nilai → Daftar TP, ubah TP lalu pilih fokus Rapor Pendidikan yang didukung TP itu.",
+      "TP fokus bertanda bendera di jurnal. Rekap pelaksanaannya tampil di kartu fokus pada menu Rapor Pendidikan.",
+    ],
+  },
+  {
+    ikon: HardDrive, warna: "#14804A", latar: "#E3F4EA", judul: "Unduh dan pulihkan data", untuk: "Operator",
+    langkah: [
+      "Pengaturan → Google Drive dan cadangan → Unduh cadangan (.json). Simpan di laptop atau flashdisk sekolah.",
+      "Bila data perlu dikembalikan: Pilih berkas .json, centang tabel yang dipulihkan, ketik PULIHKAN.",
+      "Data sekarang otomatis diunduh dulu sebagai pengaman. Pemulihan tidak menghapus data yang tidak ada di berkas.",
+    ],
+  },
+
 ];
 
 export default function Panduan() {

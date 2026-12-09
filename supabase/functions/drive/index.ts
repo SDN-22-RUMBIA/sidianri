@@ -4,6 +4,8 @@
 //  POST {aksi:"unggah", ...}   → simpan foto murid / logo / dokumen ke Drive
 //  POST {aksi:"cadangan"}      → salin semua tabel ke spreadsheet di Drive (jadwal harian atau tombol admin)
 //  POST {aksi:"status"}        → cek sambungan ke Drive (admin)
+//  POST {aksi:"ekspor"}        → kirim semua tabel cadangan sebagai JSON ke aplikasi (admin, untuk unduh berkas cadangan)
+//  POST {aksi:"pulihkan", tabel:{nama:[baris]}} → upsert baris dari berkas cadangan (admin; tidak menghapus apa pun)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -26,6 +28,48 @@ const TABEL_CADANGAN = [
   "templat_sikap", "catatan_sikap", "permintaan_buka_kunci", "kode_pengganti", "surat", "rencana_pembinaan",
 ];
 const BATAS_BYTE = 6 * 1024 * 1024;
+// urutan pemulihan: induk dulu, lalu anak (rapor pendidikan sebelum TP karena TP bisa menunjuk fokusnya)
+const URUT_PULIH = [
+  "sekolah", "profil", "tahun_ajaran", "semester", "mapel", "rombel", "siswa", "anggota_rombel", "pengampu", "ekskul",
+  "rapor_pendidikan", "rp_indikator", "rp_rekomendasi", "templat_sikap",
+  ...TABEL_CADANGAN,
+].filter((t, i, a) => a.indexOf(t) === i);
+// kolom yang dihitung database (tidak boleh ikut ditulis)
+const KOLOM_HITUNG: Record<string, string[]> = { rombel: ["fase"] };
+
+async function pulihkan(admin: SupabaseClient, data: Record<string, Record<string, unknown>[]>, pilih?: string[]) {
+  const hasil: { tabel: string; baris: number; galat?: string }[] = [];
+  for (const t of URUT_PULIH) {
+    const baris = data[t];
+    if (!Array.isArray(baris) || !baris.length || (pilih?.length && !pilih.includes(t))) continue;
+    const buang = KOLOM_HITUNG[t] ?? [];
+    const bersih = baris.map((b) => Object.fromEntries(Object.entries(b).filter(([k]) => !buang.includes(k))));
+    let n = 0;
+    let galat: string | undefined;
+    for (let i = 0; i < bersih.length; i += 500) {
+      const { error } = await admin.from(t).upsert(bersih.slice(i, i + 500));
+      if (error) { galat = error.message; break; }
+      n += Math.min(500, bersih.length - i);
+    }
+    hasil.push({ tabel: t, baris: n, galat });
+  }
+  return hasil;
+}
+
+async function semuaTabel(admin: SupabaseClient) {
+  const tabel: Record<string, unknown[]> = {};
+  for (const t of TABEL_CADANGAN) {
+    const semua: unknown[] = [];
+    for (let dari = 0; ; dari += 1000) {
+      const { data, error } = await admin.from(t).select("*").range(dari, dari + 999);
+      if (error) throw new Error(`${t}: ${error.message}`);
+      semua.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    tabel[t] = semua;
+  }
+  return tabel;
+}
 
 const balas = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -60,18 +104,7 @@ async function pengguna(req: Request, admin: SupabaseClient) {
 }
 
 async function cadangan(admin: SupabaseClient) {
-  const tabel: Record<string, unknown[]> = {};
-  for (const t of TABEL_CADANGAN) {
-    const semua: unknown[] = [];
-    for (let dari = 0; ; dari += 1000) {
-      const { data, error } = await admin.from(t).select("*").range(dari, dari + 999);
-      if (error) throw new Error(`${t}: ${error.message}`);
-      semua.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
-    }
-    tabel[t] = semua;
-  }
-  return await gas({ aksi: "cadangan", tabel, waktu: new Date().toISOString() });
+  return await gas({ aksi: "cadangan", tabel: await semuaTabel(admin), waktu: new Date().toISOString() });
 }
 
 Deno.serve(async (req) => {
@@ -119,6 +152,17 @@ Deno.serve(async (req) => {
     if (isi.aksi === "cadangan") {
       if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
       return balas(await cadangan(admin));
+    }
+
+    if (isi.aksi === "ekspor") {
+      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      return balas({ aplikasi: "SIDIANRI", versi: 1, waktu: new Date().toISOString(), tabel: await semuaTabel(admin) });
+    }
+
+    if (isi.aksi === "pulihkan") {
+      if (!isAdmin) return balas({ error: "Khusus superadmin" }, 403);
+      if (!isi.tabel || typeof isi.tabel !== "object") return balas({ error: "Berkas cadangan tidak berisi tabel" }, 400);
+      return balas({ ok: true, hasil: await pulihkan(admin, isi.tabel, Array.isArray(isi.pilih) ? isi.pilih : undefined) });
     }
 
     if (isi.aksi === "unggah") {

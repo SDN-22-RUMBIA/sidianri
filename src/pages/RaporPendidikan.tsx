@@ -1,7 +1,8 @@
 // Rapor Pendidikan sekolah (mutu sekolah dari Kemendikdasmen). Berbeda dengan rapor murid.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePeriodeAktif, useRombel } from "../lib/data";
 import { ArrowDown, ArrowUp, ExternalLink, FileUp, Flag, GraduationCap, Minus } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -24,6 +25,42 @@ function Perubahan({ v }: { v: number | null }) {
   );
 }
 const ringkas = (t: string | null, n = 220) => (!t ? "" : t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t);
+
+/** Rekap semester aktif untuk satu fokus: TP yang ditandai guru, berapa kali diajarkan (jurnal), dan ketercapaiannya. */
+function RekapFokus({ fokusId }: { fokusId: string }) {
+  const { semester } = usePeriodeAktif();
+  const rombel = useRombel();
+  const q = useQuery({
+    enabled: Boolean(semester),
+    queryKey: ["rekap_fokus", fokusId, semester?.id],
+    queryFn: async () => {
+      const { data: tp, error } = await supabase.from("tujuan_pembelajaran").select("id, kode, ringkas, rumusan, rombel_id").eq("rp_fokus_id", fokusId).eq("semester_id", semester!.id).limit(500);
+      if (error) throw error;
+      const ids = (tp ?? []).map((t) => t.id);
+      if (!ids.length) return { tp: [], jurnal: 0, ya: 0, total: 0 };
+      const [j, c] = await Promise.all([
+        supabase.from("jurnal_mengajar").select("*", { count: "exact", head: true }).in("tp_id", ids),
+        supabase.from("capaian_tp").select("tercapai").in("tp_id", ids).limit(10000),
+      ]);
+      return { tp: tp ?? [], jurnal: j.count ?? 0, ya: (c.data ?? []).filter((x) => x.tercapai).length, total: (c.data ?? []).length };
+    },
+  });
+  if (!q.data) return null;
+  const kelas = [...new Set(q.data.tp.map((t) => rombel.data?.find((r) => r.id === t.rombel_id)?.nama).filter(Boolean))];
+  return (
+    <div style={{ background: "#FFFBF0", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+      <strong className="kecil-teks">Pelaksanaan semester ini</strong>
+      {q.data.tp.length === 0 ? (
+        <span className="kecil-teks redup">Belum ada TP yang ditandai mendukung fokus ini. Guru menandainya di menu Nilai → Daftar TP → ubah TP.</span>
+      ) : (
+        <span className="kecil-teks">
+          {q.data.tp.length} TP terkait di kelas {kelas.join(", ")} · diajarkan {q.data.jurnal}× (jurnal) ·
+          {q.data.total ? ` ${Math.round((q.data.ya / q.data.total) * 100)}% centang tercapai (${q.data.ya}/${q.data.total})` : " belum ada centang capaian"}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function RaporPendidikanHal() {
   const { isPimpinan } = useAuth();
@@ -141,6 +178,7 @@ export default function RaporPendidikanHal() {
                   <strong>Yang bisa Bapak/Ibu lakukan</strong>
                   <p style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{f.langkah_guru || f.inspirasi || ringkas(f.kegiatan, 420) || "-"}</p>
                 </div>
+                <RekapFokus fokusId={f.id} />
                 <Link to="/jurnal" className="tombol kedua kecil" style={{ alignSelf: "flex-start" }}>Isi refleksi di jurnal hari ini</Link>
               </div>
             ))}

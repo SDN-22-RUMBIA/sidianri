@@ -12,6 +12,8 @@ import type { NilaiAkhir, Rapor } from "../lib/types";
 import { Isian, KepalaHalaman, Lembar, Memuat, Pesan, useToast } from "../components/ui";
 import { pesanGalat } from "../lib/supabase";
 import { PermintaanKunciPimpinan } from "../components/PermintaanKunciPimpinan";
+import { MuridPerhatian, PerbandinganMapel, RincianKelas, TeladanSekolah, type DataPantauan } from "../components/PantauanRinci";
+import type { Rombel } from "../lib/types";
 
 async function semua<T>(buat: (dari: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const hasil: T[] = [];
@@ -171,6 +173,10 @@ export default function Pantauan() {
   const slotJurnal = hariPekan.length * kelas.length;
   const terisiJurnal = data.data ? kelas.reduce((n, k) => n + hariPekan.filter((t) => data.data!.jurnalPekan.has(`${k.r.id}|${t}`)).length, 0) : 0;
   const maks = Math.max(...kelas.map((k) => k.rata), 1);
+  const [rinci, setRinci] = useState<Rombel | null>(null);
+  const dRinci = useMemo<DataPantauan | null>(() => (data.data && semester ? {
+    rombel: rombel.data ?? [], anggota: anggota.data ?? [], nilai: data.data.nilai, mapel: mapel.data ?? [], pengampu: pengampu.data ?? [], semesterId: semester.id,
+  } : null), [data.data, semester, rombel.data, anggota.data, mapel.data, pengampu.data]);
   const terendah = kelas.filter((k) => k.rata).sort((a, b) => a.rata - b.rata)[0];
 
   return (
@@ -211,7 +217,7 @@ export default function Pantauan() {
                   <tbody>
                     {kelas.map((k) => (
                       <tr key={k.r.id}>
-                        <td><Link to={`/cetak?kelas=${k.r.id}`}><strong>{k.r.nama}</strong></Link></td>
+                        <td><button className="tombol tipis" style={{ minHeight: 0, padding: 0 }} onClick={() => setRinci(k.r)}><strong>{k.r.nama}</strong></button></td>
                         <td>{k.wali}</td>
                         <td className="angka">{k.murid}</td>
                         <td style={{ minWidth: 140 }}>
@@ -230,6 +236,10 @@ export default function Pantauan() {
                 </table>
               </div>
             </div>
+
+            {dRinci && <MuridPerhatian d={dRinci} />}
+            {dRinci && <PerbandinganMapel d={dRinci} buka={setRinci} />}
+            {dRinci && <TeladanSekolah d={dRinci} />}
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
               <div className="kartu">
@@ -261,6 +271,7 @@ export default function Pantauan() {
           </>
         )}
       </main>
+      {rinci && dRinci && <RincianKelas r={rinci} d={dRinci} tutup={() => setRinci(null)} />}
     </>
   );
 }

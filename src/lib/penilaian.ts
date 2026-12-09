@@ -7,7 +7,7 @@ export const LABEL_JENIS: Record<JenisKomponen, string> = { harian: "Nilai haria
 export const SINGKAT_JENIS: Record<JenisKomponen, string> = { harian: "Harian", uh: "UH", sts: "STS", sas: "SAS", lain: "Lain" };
 export const URUT_JENIS: JenisKomponen[] = ["harian", "uh", "sts", "sas", "lain"];
 
-export type TP = { id: string; rombel_id: string; mapel_id: string; semester_id: string; kode: string; rumusan: string; ringkas: string | null; urutan: number };
+export type TP = { id: string; rombel_id: string; mapel_id: string; semester_id: string; kode: string; rumusan: string; ringkas: string | null; urutan: number; rp_fokus_id?: string | null };
 export type Komponen = { id: string; rombel_id: string; mapel_id: string; semester_id: string; jenis: JenisKomponen; judul: string; tanggal: string | null; tp_id: string | null; urutan: number };
 export type NilaiKomponen = { id: string; komponen_id: string; siswa_id: string; nilai: number | null };
 export type Bobot = { harian: number; uh: number; sts: number; sas: number; kehadiran: number; lain: number };
