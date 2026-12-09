@@ -3,6 +3,7 @@ import { Home, Printer, Settings, UserCircle, Users } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { Logo } from "./Logo";
 import { PengirimAntrean } from "./ui";
+import { PengumumanPopup } from "./PengumumanPopup";
 
 /** Kerangka setelah masuk: isi halaman + navigasi bawah (HP) / samping (laptop). */
 export function Kerangka() {
@@ -17,6 +18,7 @@ export function Kerangka() {
   return (
     <div className="app">
       <PengirimAntrean />
+      <PengumumanPopup />
       <Outlet />
       <nav className="nav-bawah" style={{ ["--kolom" as string]: menu.length }} aria-label="Menu utama">
         <div className="nav-logo"><Logo ukuran={44} /></div>

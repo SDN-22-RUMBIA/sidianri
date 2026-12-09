@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download, KeyRound, LogOut, Save, Smartphone } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Download, HelpCircle, KeyRound, LogOut, Save, Smartphone } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { LABEL_PERAN } from "../lib/types";
@@ -100,6 +101,7 @@ export default function Akun() {
           )}
         </div>
 
+        <Link className="tombol kedua penuh" to="/panduan"><HelpCircle size={20} /> Panduan memakai SIDIANRI</Link>
         <button className="tombol bahaya penuh" onClick={konfirmasiKeluar}><LogOut size={20} /> Keluar</button>
         <p className="redup kecil-teks" style={{ textAlign: "center" }}>SIDIANRI versi {__VERSI__}</p>
       </main>

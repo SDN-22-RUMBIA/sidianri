@@ -30,6 +30,5 @@
   .pratinjau { background: none; padding: 0; }
   .halaman-cetak { width: auto !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; margin: 0 !important; break-before: page; }
   .area-cetak > .halaman-cetak:first-child, .area-cetak > div:first-child > .halaman-cetak:first-child { break-before: auto; }
-  .halaman-cetak.lanskap { page: lanskap; }
   .app { padding-left: 0 !important; }
 }

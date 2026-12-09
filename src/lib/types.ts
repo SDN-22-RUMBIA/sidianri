@@ -250,3 +250,15 @@ export interface Jurnal {
   tindak_lanjut: string | null;
   catatan_kepsek: string | null;
 }
+
+export interface Pengumuman {
+  id: string;
+  judul: string;
+  isi: string;
+  sasaran: Peran[];
+  wajib_baca: boolean;
+  mulai: string;
+  selesai: string | null;
+  dibuat_oleh: string | null;
+  dibuat_pada: string;
+}

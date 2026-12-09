@@ -120,8 +120,8 @@ export function Kosong({ ikon: Ikon, judul, ket, aksi }: { ikon: LucideIcon; jud
 
 /* ── Lembar dialog ──────────────────────────────────── */
 export function Lembar({
-  judul, tutup, children, kaki, lebar,
-}: { judul: string; tutup: () => void; children: ReactNode; kaki?: ReactNode; lebar?: boolean }) {
+  judul, tutup, children, kaki, lebar, tanpaTutup,
+}: { judul: string; tutup: () => void; children: ReactNode; kaki?: ReactNode; lebar?: boolean; tanpaTutup?: boolean }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && tutup();
     window.addEventListener("keydown", esc);
@@ -137,7 +137,7 @@ export function Lembar({
       <div className={"lembar" + (lebar ? " lebar" : "")} role="dialog" aria-modal="true" aria-label={judul}>
         <div className="lembar-kepala">
           <h2>{judul}</h2>
-          <button className="tombol-ikon" onClick={tutup} aria-label="Tutup"><X size={24} /></button>
+          {!tanpaTutup && <button className="tombol-ikon" onClick={tutup} aria-label="Tutup"><X size={24} /></button>}
         </div>
         <div className="lembar-isi">{children}</div>
         {kaki && <div className="lembar-kaki">{kaki}</div>}

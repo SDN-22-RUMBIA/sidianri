@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
-import { useEkskul, useNilai, useNilaiEkskul, useRaporKelas, useSekolah } from "../lib/data";
+import { useAbsensi, useEkskul, useHariLibur, useJurnal, useMapel, useNilai, useNilaiEkskul, usePengguna, useRaporKelas, useSekolah } from "../lib/data";
+import { DaftarHadir, RekapJurnal, type KonteksHarian } from "../cetak/DokumenHarian";
+import { akhirBulan, hariIni } from "../lib/tanggal";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { Grafik, HasilBelajar, Identitas, Leger, Sampul, type KonteksRapor } from "../cetak/DokumenRapor";
 import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan } from "../components/ui";
 import "../cetak/cetak.css";
 
 type Bagian = "sampul" | "identitas" | "hasil" | "grafik";
+type Jenis = "rapor" | "leger" | "hadir" | "blangko" | "jurnal";
+const LANSKAP: Jenis[] = ["leger", "hadir", "blangko"];
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 
 export default function Cetak() {
@@ -15,7 +19,8 @@ export default function Cetak() {
   const sekolah = useSekolah();
   const { daftar, semester, tahunAjaran, memuat } = useKelasSaya();
   const [rid, setRid] = useState(cari.get("kelas") ?? "");
-  const [jenis, setJenis] = useState<"rapor" | "leger">("rapor");
+  const [jenis, setJenis] = useState<Jenis>((cari.get("jenis") as Jenis) ?? "rapor");
+  const [bulan, setBulan] = useState(cari.get("bulan") ?? hariIni().slice(0, 7));
   const [kertas, setKertas] = useState<"F4" | "A4">("F4");
   const [bagian, setBagian] = useState<Bagian[]>(["sampul", "identitas", "hasil", "grafik"]);
   const [muridId, setMuridId] = useState("semua");
@@ -41,7 +46,13 @@ export default function Cetak() {
   const ekskul = useEkskul();
   const nilaiEkskul = useNilaiEkskul(rid, semester?.id);
 
-  const lebar = jenis === "leger" ? UKURAN[kertas][1] : UKURAN[kertas][0];
+  const harian = ["hadir", "blangko", "jurnal"].includes(jenis);
+  const absensi = useAbsensi(jenis === "hadir" ? rid : null, `${bulan}-01`, akhirBulan(`${bulan}-01`));
+  const jurnal = useJurnal({ rombelId: rid || undefined, dari: `${bulan}-01`, sampai: akhirBulan(`${bulan}-01`), aktif: jenis === "jurnal" && Boolean(rid) });
+  const libur = useHariLibur();
+  const semuaMapel = useMapel();
+  const guru = usePengguna();
+  const lebar = LANSKAP.includes(jenis) ? UKURAN[kertas][1] : UKURAN[kertas][0];
   const margin = sekolah.data?.margin_mm ?? 20;
 
   useLayoutEffect(() => {
@@ -57,11 +68,13 @@ export default function Cetak() {
   // ukuran kertas untuk printer
   useEffect(() => {
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${UKURAN[kertas][0]}mm ${UKURAN[kertas][1]}mm; margin: ${margin}mm; }
-      @page lanskap { size: ${UKURAN[kertas][1]}mm ${UKURAN[kertas][0]}mm; margin: ${Math.min(margin, 12)}mm; }`;
+    const [w, h] = UKURAN[kertas];
+    el.textContent = LANSKAP.includes(jenis)
+      ? `@page { size: ${h}mm ${w}mm; margin: ${Math.min(margin, 12)}mm; }`
+      : `@page { size: ${w}mm ${h}mm; margin: ${margin}mm; }`;
     document.head.appendChild(el);
     return () => el.remove();
-  }, [kertas, margin]);
+  }, [kertas, margin, jenis]);
 
   const k = useMemo<KonteksRapor | null>(() => {
     if (!sekolah.data || !r || !semester || !tahunAjaran) return null;
@@ -72,6 +85,15 @@ export default function Cetak() {
     };
   }, [sekolah.data, r, semester, tahunAjaran, isi.mapel, isi.murid, isi.wali, nilai.data, rapor.data, ekskul.data, nilaiEkskul.data, tempat, tanggal, kop]);
 
+  const kh = useMemo<KonteksHarian | null>(() => {
+    if (!sekolah.data || !r || !semester || !tahunAjaran) return null;
+    return {
+      sekolah: sekolah.data, rombel: r, semester, tahunAjaran, murid: isi.murid, bulan,
+      libur: new Set((libur.data ?? []).map((l) => l.tanggal)), tempat, tanggal: tanggal || null, denganKop: kop,
+      wali: isi.wali ? { nama: isi.wali.nama, nip: isi.wali.nip } : null,
+    };
+  }, [sekolah.data, r, semester, tahunAjaran, isi.murid, isi.wali, bulan, libur.data, tempat, tanggal, kop]);
+
   const murid = muridId === "semua" ? isi.murid : isi.murid.filter((s) => s.id === muridId);
   const varHalaman = {
     ["--lebar" as string]: `${UKURAN[kertas][0]}mm`,
@@ -80,7 +102,8 @@ export default function Cetak() {
     ["--margin-l" as string]: `${Math.min(margin, 12)}mm`,
   };
   const ubahBagian = (b: Bagian) => setBagian((x) => (x.includes(b) ? x.filter((y) => y !== b) : [...x, b]));
-  const memuatData = memuat || isi.memuat || nilai.isLoading || rapor.isLoading || !k;
+  const memuatData = memuat || isi.memuat || nilai.isLoading || rapor.isLoading || !k
+    || (jenis === "hadir" && absensi.isLoading) || (jenis === "jurnal" && jurnal.isLoading);
 
   return (
     <>
@@ -94,10 +117,17 @@ export default function Cetak() {
               <div className="kisi-isian tiga">
                 <Pilihan label="Kelas" nilai={rid} ubah={(v) => { setRid(v); setMuridId("semua"); }}
                   pilihan={daftar.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />
-                <Pilihan label="Dokumen" nilai={jenis} ubah={(v) => setJenis(v as "rapor" | "leger")}
-                  pilihan={[{ nilai: "rapor", label: "Rapor murid" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" }]} />
+                <Pilihan label="Dokumen" nilai={jenis} ubah={(v) => setJenis(v as Jenis)}
+                  pilihan={[
+                    { nilai: "rapor", label: "Rapor murid" }, { nilai: "leger", label: "Leger nilai kelas (lanskap)" },
+                    { nilai: "hadir", label: "Daftar hadir bulanan (lanskap)" }, { nilai: "blangko", label: "Blangko daftar hadir kosong (lanskap)" },
+                    { nilai: "jurnal", label: "Rekap jurnal mengajar" },
+                  ]} />
                 <Pilihan label="Kertas" nilai={kertas} ubah={(v) => setKertas(v as "F4" | "A4")}
                   pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
+                {harian && (
+                  <label className="isian"><span>Bulan</span><input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} /></label>
+                )}
                 {jenis === "rapor" && (
                   <Pilihan label="Murid" nilai={muridId} ubah={setMuridId}
                     pilihan={[{ nilai: "semua", label: `Semua murid (${isi.murid.length})` }, ...isi.murid.map((s) => ({ nilai: s.id, label: `${s.no_absen ?? ""} ${s.nama}`.trim() }))]} />
@@ -126,7 +156,10 @@ export default function Cetak() {
               {memuatData ? <Memuat teks="Menyiapkan rapor…" /> : (
                 <div className="pratinjau">
                   <div className="area-cetak" style={{ zoom, ...varHalaman }}>
-                    {jenis === "leger" ? <Leger k={k!} /> : murid.map((s) => (
+                    {jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
+                    : jenis === "jurnal" ? <RekapJurnal k={kh!} jurnal={jurnal.data ?? []}
+                        namaMapel={(id) => semuaMapel.data?.find((m) => m.id === id)?.nama ?? "-"} namaGuru={(id) => guru.data?.find((g) => g.id === id)?.nama ?? "-"} />
+                    : jenis === "leger" ? <Leger k={k!} /> : murid.map((s) => (
                       <div key={s.id}>
                         {bagian.includes("sampul") && <Sampul k={k!} s={s} />}
                         {bagian.includes("identitas") && <Identitas k={k!} s={s} />}

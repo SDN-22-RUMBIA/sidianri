@@ -150,3 +150,26 @@ export const useJurnal = (o: { rombelId?: string | null; guruId?: string | null;
       return semua;
     },
   });
+
+import type { Pengumuman } from "./types";
+
+/** Pengumuman yang sedang tayang untuk pengguna ini, beserta status sudah dibaca. */
+export const usePengumumanAktif = (aktif = true) =>
+  useQuery({
+    enabled: aktif,
+    queryKey: ["pengumuman-aktif"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const hari = new Date();
+      const iso = `${hari.getFullYear()}-${String(hari.getMonth() + 1).padStart(2, "0")}-${String(hari.getDate()).padStart(2, "0")}`;
+      const { data: u } = await supabase.auth.getUser();
+      const daftar = await ambil<Pengumuman[]>(
+        supabase.from("pengumuman").select("*").lte("mulai", iso).or(`selesai.is.null,selesai.gte.${iso}`).order("mulai", { ascending: false }).limit(20),
+      );
+      const dibaca = await ambil<{ pengumuman_id: string }[]>(
+        supabase.from("pengumuman_dibaca").select("pengumuman_id").eq("pengguna_id", u.user?.id ?? "").in("pengumuman_id", daftar.map((d) => d.id).concat("00000000-0000-0000-0000-000000000000")),
+      );
+      const sudah = new Set(dibaca.map((d) => d.pengumuman_id));
+      return daftar.map((d) => ({ ...d, dibaca: sudah.has(d.id) }));
+    },
+  });

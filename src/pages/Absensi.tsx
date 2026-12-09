@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, WifiOff } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CalendarDays, Printer, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, WifiOff } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useAbsensi, useHariLibur, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
@@ -230,6 +231,7 @@ export default function Absensi() {
                     <input type="month" value={bulan} max={hariIniIso.slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} />
                   </label>
                   <button className="tombol kedua" onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
+                  <Link className="tombol kedua" to={`/cetak?kelas=${rid}&jenis=hadir&bulan=${bulan}`}><Printer size={20} /> Cetak</Link>
                 </div>
                 <Pesan>Hari efektif sampai hari ini: <strong>{efektifBulan.length}</strong>. Hari yang sudah diabsen: <strong>{hariTerisi}</strong>.</Pesan>
                 {absen.isLoading ? <Memuat /> : (

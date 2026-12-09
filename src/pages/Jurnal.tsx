@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Printer } from "lucide-react";
 import { BookOpen, ChevronLeft, ChevronRight, Download, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useAbsensi, useJurnal, useMapel, usePengguna } from "../lib/data";
@@ -294,6 +296,7 @@ export default function Jurnal() {
             <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
               <label className="isian" style={{ flex: 1 }}><span>Bulan</span><input type="month" value={bulan} max={hariIni().slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} /></label>
               <button className="tombol kedua" onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
+              {rid && <Link className="tombol kedua" to={`/cetak?kelas=${rid}&jenis=jurnal&bulan=${bulan}`}><Printer size={20} /> Cetak kelas</Link>}
             </div>
             <div className="kartu" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
               {[[rekap.length * 2, "jam pelajaran"], [rekap.length, "pertemuan"], [tpUnik, "TP diajarkan"]].map(([n, l]) => (

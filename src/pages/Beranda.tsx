@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, BookOpen, Check, ClipboardCheck, FileText, Mail, PencilLine, Users, ChevronRight } from "lucide-react";
+import { BarChart3, BookOpen, HelpCircle, Megaphone, Check, ClipboardCheck, FileText, Mail, PencilLine, Users, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
-import { usePeriodeAktif, useRombel, useSekolah } from "../lib/data";
+import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah } from "../lib/data";
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
 import { hariIni } from "../lib/tanggal";
 import { LABEL_PERAN } from "../lib/types";
@@ -124,12 +124,30 @@ function KelasSaya() {
   );
 }
 
+function DaftarPengumuman() {
+  const q = usePengumumanAktif();
+  const daftar = (q.data ?? []).slice(0, 3);
+  if (!daftar.length) return null;
+  return (
+    <div className="kartu" style={{ gap: 8 }}>
+      <h2 style={{ display: "flex", gap: 8, alignItems: "center" }}><Megaphone size={20} color="#A85F00" /> Pengumuman</h2>
+      {daftar.map((p) => (
+        <details key={p.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 8 }}>
+          <summary style={{ cursor: "pointer", fontWeight: 700, minHeight: 32 }}>{p.judul} <span className="redup kecil-teks">· {tanggalPanjang(p.mulai)}</span></summary>
+          <p style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{p.isi}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 export default function Beranda() {
   const { profil, isAdmin, isPimpinan } = useAuth();
   const sekolah = useSekolah();
   const peranUtama = profil?.peran?.[0];
   const ubin: Ubin[] = isPimpinan
-    ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...UBIN]
+    ? [{ ke: "/pantauan", label: "Pantauan", ikon: BarChart3, warna: "#0E2A57", latar: "#FFF1D6" }, ...UBIN,
+       { ke: "/pengumuman", label: "Pengumuman", ikon: Megaphone, warna: "#A85F00", latar: "#FFF1D6" }]
     : UBIN;
 
   return (
@@ -138,7 +156,10 @@ export default function Beranda() {
         <div className="pahlawan-dalam">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Merek />
-            <StatusSinkron />
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <StatusSinkron />
+              <Link to="/panduan" className="tombol-ikon" aria-label="Panduan" style={{ width: 40, height: 40, background: "rgba(255,255,255,.12)", color: "#fff" }}><HelpCircle size={22} /></Link>
+            </div>
           </div>
           <div>
             <h1>{sapaan()}, {(profil?.nama ?? "").split(",")[0].trim().split(/\s+/).slice(0, 2).join(" ")}</h1>
@@ -151,6 +172,7 @@ export default function Beranda() {
       </header>
       <main className="isi angkat">
         {isAdmin ? <ChecklistAdmin /> : <KelasSaya />}
+        <DaftarPengumuman />
         <div className="ubin-grid">
           {ubin.map((u) => (
             <Link key={u.label} to={u.ke} className="ubin">

@@ -1,0 +1,120 @@
+import { BookOpen, ClipboardCheck, FileText, KeyRound, PencilLine, Printer, Smartphone, WifiOff } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { KepalaHalaman } from "../components/ui";
+
+type Bagian = { ikon: LucideIcon; warna: string; latar: string; judul: string; untuk: string; langkah: string[]; tips?: string };
+
+const BAGIAN: Bagian[] = [
+  {
+    ikon: Smartphone, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Masuk dan pasang di HP", untuk: "Semua guru",
+    langkah: [
+      "Buka alamat sidianri.vercel.app di Chrome.",
+      "Ketik username atau email, lalu kata sandi dari operator. Tekan Masuk.",
+      "Pasang di layar utama: tekan titik tiga di Chrome, pilih Tambahkan ke Layar Utama. Setelah itu SIDIANRI dibuka seperti aplikasi biasa.",
+      "Anda tetap masuk di HP sendiri; tidak perlu mengetik sandi setiap hari.",
+    ],
+  },
+  {
+    ikon: KeyRound, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Ganti kata sandi", untuk: "Semua guru",
+    langkah: ["Tekan Akun di menu bawah.", "Isi Kata sandi baru dua kali (minimal 8 huruf/angka).", "Tekan Ganti kata sandi."],
+    tips: "Lupa sandi? Hubungi operator sekolah untuk dibuatkan sandi baru.",
+  },
+  {
+    ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Absensi harian", untuk: "Wali kelas",
+    langkah: [
+      "Di Beranda tekan Absensi.",
+      "Semua murid otomatis Hadir. Ketuk Sakit, Izin, atau Alpa hanya untuk murid yang tidak masuk.",
+      "Tekan Simpan absensi di bagian bawah.",
+      "Lupa mengisi kemarin? Ketuk tanggal pada kotak kuning Isi data yang tertunda, lalu isi seperti biasa.",
+    ],
+    tips: "Tidak ada sinyal? Tetap tekan Simpan. Data tersimpan di HP dan terkirim sendiri saat ada sinyal.",
+  },
+  {
+    ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Jurnal mengajar", untuk: "Wali kelas dan guru mapel",
+    langkah: [
+      "Di Beranda tekan Jurnal.",
+      "Pilih jam ke, mata pelajaran, lalu tulis TP atau materi dan kegiatan pembelajaran.",
+      "Murid yang tidak hadir muncul sendiri dari absensi.",
+      "Tekan Simpan jurnal. Pilihan jam berikutnya langsung siap diisi.",
+    ],
+  },
+  {
+    ikon: PencilLine, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Mengisi nilai rapor", untuk: "Wali kelas dan guru mapel",
+    langkah: [
+      "Di Beranda tekan Nilai, pilih kelas dan mata pelajaran.",
+      "Ketik nilai akhir di kotak angka setiap murid. Nilai tersimpan sendiri setelah pindah ke kotak lain.",
+      "Tulis capaian kompetensi di kotak di bawahnya, atau tekan Bantu susun deskripsi: isi materi yang sudah dikuasai dan yang perlu ditingkatkan, lalu kalimat untuk semua murid tersusun otomatis.",
+      "Lebih nyaman di Excel? Tekan Unduh Excel, isi di laptop, lalu Unggah Excel.",
+    ],
+    tips: "Kotak nilai berwarna oranye berarti di bawah KKTP.",
+  },
+  {
+    ikon: FileText, warna: "#A85F00", latar: "#FFF1D6", judul: "Data rapor dan pengajuan", untuk: "Wali kelas",
+    langkah: [
+      "Di Beranda tekan Rapor.",
+      "Kehadiran: tekan Ambil dari absensi harian, atau ketik jumlah Sakit, Izin, Alpa.",
+      "Ekskul: pilih predikat setiap murid (Pramuka wajib).",
+      "Kokurikuler dan Catatan wali: tulis untuk setiap murid. Buat catatan yang berbeda untuk setiap anak.",
+      "Ajukan & cetak: periksa kelengkapan, lalu kirim ke kepala sekolah atau setujui dengan pakta integritas bila sudah disetujui lisan.",
+    ],
+  },
+  {
+    ikon: Printer, warna: "#0E2A57", latar: "#E4EDFA", judul: "Mencetak rapor", untuk: "Wali kelas",
+    langkah: [
+      "Tekan Cetak di menu bawah, pilih kelas dan murid (atau semua murid).",
+      "Pilih kertas F4 atau A4 dan bagian yang dicetak: sampul, identitas, laporan hasil belajar, grafik.",
+      "Tekan Cetak / simpan PDF. Pilih printer, atau Simpan sebagai PDF untuk dicetak di tempat lain.",
+      "Cetak satu murid dulu sebagai contoh sebelum mencetak satu kelas.",
+    ],
+    tips: "Bila hasil cetak terpotong, pastikan ukuran kertas di printer sama (F4/A4) dan skala 100%.",
+  },
+  {
+    ikon: WifiOff, warna: "#8A4B00", latar: "#FFF1D6", judul: "Sinyal lemah atau hilang", untuk: "Semua guru",
+    langkah: [
+      "Absensi, jurnal, nilai, dan data rapor tetap bisa diisi tanpa sinyal.",
+      "Tulisan di pojok kanan atas Beranda menunjukkan berapa data yang menunggu dikirim.",
+      "Saat sinyal kembali, data terkirim sendiri. Bisa juga ketuk tulisan itu untuk mengirim sekarang.",
+      "Jangan keluar dari akun atau menghapus data browser sebelum semua data terkirim.",
+    ],
+  },
+];
+
+export default function Panduan() {
+  const { isPimpinan } = useAuth();
+  const daftar = isPimpinan
+    ? [...BAGIAN, {
+        ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Untuk kepala sekolah", untuk: "Kepala sekolah dan operator",
+        langkah: [
+          "Buka Pantauan di Beranda untuk melihat progres nilai, absensi, jurnal, dan rapor setiap kelas.",
+          "Di bagian Perlu perhatian: Setujui atau Kembalikan rapor yang diajukan; Tandai sudah tahu atau Batalkan persetujuan lisan.",
+          "Di Jurnal → Semua guru, baca jurnal sepekan dan beri catatan untuk guru.",
+          "Buat pengumuman untuk guru lewat ubin Pengumuman; lihat siapa yang sudah membaca.",
+        ],
+      } as Bagian]
+    : BAGIAN;
+  return (
+    <>
+      <KepalaHalaman judul="Panduan" sub="Cara memakai SIDIANRI" />
+      <main className="isi">
+        {daftar.map((b, i) => (
+          <details key={b.judul} className="kartu" open={i === 0} style={{ gap: 10 }}>
+            <summary style={{ display: "flex", gap: 12, alignItems: "center", cursor: "pointer", listStyle: "none" }}>
+              <span style={{ width: 48, height: 48, borderRadius: 14, background: b.latar, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+                <b.ikon size={24} color={b.warna} />
+              </span>
+              <span style={{ flex: 1 }}>
+                <span style={{ display: "block", fontSize: 18, fontWeight: 800 }}>{b.judul}</span>
+                <span className="redup kecil-teks">{b.untuk}</span>
+              </span>
+            </summary>
+            <ol style={{ margin: "8px 0 0", paddingLeft: 24, display: "flex", flexDirection: "column", gap: 8, fontSize: 17 }}>
+              {b.langkah.map((l) => <li key={l}>{l}</li>)}
+            </ol>
+            {b.tips && <div className="pesan info" style={{ marginTop: 4 }}>{b.tips}</div>}
+          </details>
+        ))}
+      </main>
+    </>
+  );
+}
