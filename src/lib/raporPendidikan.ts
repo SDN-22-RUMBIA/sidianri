@@ -11,81 +11,99 @@ export type Rekomendasi = {
 };
 export type HasilBaca = { tahun: number | null; namaSekolah: string | null; indikator: Indikator[]; rekomendasi: Rekomendasi[]; catatan: string[] };
 
-const KODE = /^([A-E])\.(\d+)(\.\d+)*$/;
-const KATEGORI = /^(baik|sedang|kurang|tidak tersedia|data belum tersedia|belum tersedia|mencapai standar|di atas standar|di bawah standar)/i;
+const KODE = /^([A-E])\.(\d+)(\.\d+)*(\.skor)?$/i;
 const teks = (v: Sel) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v)).trim();
 const norm = (v: Sel) => teks(v).toLowerCase().replace(/\s+/g, " ");
+/** Judul kolom: baris pertama teks sel saja (baris berikutnya biasanya penjelasan). */
+const judulSel = (v: Sel) => teks(v).split(/\n/)[0].toLowerCase().replace(/\s+/g, " ").trim();
 function angka(v: Sel): number | null {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const t = teks(v).replace(/[^\d,.+-]/g, "").replace(",", ".");
-  if (!t || !/\d/.test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  const s = teks(v);
+  if (/^tidak berubah/i.test(s)) return 0;
+  const m = s.match(/[-+]?\d+(?:[.,]\d+)?/);
+  if (!m) return null;
+  const n = Number(m[0].replace(",", "."));
+  if (!Number.isFinite(n)) return null;
+  return /^turun/i.test(s) ? -Math.abs(n) : n;
+}
+/** "Sedang (58,49% murid …)" → kategori "Sedang" + penjelasan. */
+function pisahCapaian(v: Sel): { kategori: string | null; jelas: string | null } {
+  const s = teks(v).replace(/\s+/g, " ").trim();
+  if (!s) return { kategori: null, jelas: null };
+  const m = s.match(/^([^()]+?)\s*\((.*)\)\s*$/);
+  return m ? { kategori: m[1].trim(), jelas: m[2].trim() } : { kategori: s, jelas: null };
 }
 const cariLembar = (l: LembarBaca[], ...kata: string[]) => l.find((x) => kata.every((k) => norm(x.nama).includes(k)));
 
-/** Baris judul: baris dengan sel yang memuat kata kunci tertentu. */
-function barisJudul(b: Sel[][], kunci: RegExp) {
-  return b.findIndex((r) => r.some((c) => kunci.test(norm(c))));
+/** Baris judul + gabungan dengan baris sub-judul di bawahnya (bila baris itu bukan data). */
+function judulKolom(b: Sel[][], kunci: RegExp) {
+  const iJ = b.findIndex((r) => r.some((c) => judulSel(c).length < 60 && kunci.test(judulSel(c))));
+  if (iJ < 0) return { iJ, judul: [] as string[], mulai: 0 };
+  const bawah = b[iJ + 1] ?? [];
+  const subJudul = !bawah.slice(0, 3).some((c) => KODE.test(teks(c)) || /^\d+$/.test(teks(c)));
+  const judul = (b[iJ] ?? []).map((c, i) => `${judulSel(c)}${subJudul ? " " + judulSel(bawah[i] ?? null) : ""}`.trim());
+  return { iJ, judul, mulai: iJ + (subJudul ? 2 : 1) };
 }
 
-function bacaLaporan(l: LembarBaca, catatan: string[]): Indikator[] {
+function bacaLaporan(l: LembarBaca, catatan: string[]): { indikator: Indikator[]; tahun: number | null } {
   const b = l.baris;
-  const iJ = barisJudul(b, /indikator/);
-  // gabungkan judul (bisa dua baris karena sel bergabung)
-  const judul = (b[iJ] ?? []).map((c, i) => `${norm(c)} ${norm(b[iJ + 1]?.[i] ?? null)}`.trim());
+  const { judul } = judulKolom(b, /indikator/);
   const kol = (re: RegExp, kecuali?: RegExp) => judul.findIndex((j) => re.test(j) && !(kecuali?.test(j)));
-  const kLalu = kol(/(lalu|sebelum|2025|tahun sebelumnya)/);
-  const kUbah = kol(/(perubahan|selisih|naik|turun)/);
-  const kSkor = kol(/(skor|nilai)/, /(lalu|sebelum|perubahan|peringkat)/);
-  const kCap = kol(/(capaian|kategori|status|label)/, /(skor|nilai)/);
+  // kolom skor per tahun: "Skor Rapor 2026", "Skor Rapor 2025"
+  const tahunan = judul.map((j, i) => ({ i, th: Number(j.match(/skor[^0-9]*(20\d\d)/)?.[1] ?? 0) })).filter((x) => x.th && !/perubahan/.test(judul[x.i])).sort((a, b) => b.th - a.th);
+  const kSkor = tahunan[0]?.i ?? kol(/skor|nilai/, /(lalu|sebelum|perubahan|peringkat)/);
+  const kLalu = tahunan[1]?.i ?? kol(/(lalu|sebelum)/, /perubahan/);
+  const kUbah = kol(/(perubahan|selisih)/);
+  const kCap = judul.findIndex((j) => j === "capaian") >= 0 ? judul.findIndex((j) => j === "capaian") : kol(/(capaian|kategori|status)/, /(skor|nilai|definisi)/);
   const hasil: Indikator[] = [];
   b.forEach((r, i) => {
     const iKode = r.findIndex((c) => KODE.test(teks(c)));
     if (iKode < 0 || iKode > 2) return;
     const kode = teks(r[iKode]);
-    const namaSel = r.slice(iKode + 1).find((c) => teks(c).length > 3 && angka(c) === null) ?? null;
-    const [nama, ...lain] = teks(namaSel).split(/\n+/);
-    const capaianSel = kCap >= 0 && teks(r[kCap]) ? r[kCap] : r.find((c, j) => j > iKode && KATEGORI.test(teks(c)));
-    const angkaUrut = r.slice(iKode + 1).map(angka).filter((x): x is number => x !== null);
-    const skor = kSkor >= 0 ? angka(r[kSkor]) : angkaUrut[0] ?? null;
-    const lalu = kLalu >= 0 ? angka(r[kLalu]) : angkaUrut[1] ?? null;
-    let ubah = kUbah >= 0 ? angka(r[kUbah]) : angkaUrut[2] ?? null;
-    if (ubah === null && skor !== null && lalu !== null) ubah = Math.round((skor - lalu) * 100) / 100;
-    if (!nama) return;
     if (hasil.some((x) => x.kode === kode)) return;
-    hasil.push({
-      kode, nama: nama.trim(), keterangan: lain.join(" ").trim() || null,
-      capaian: capaianSel ? teks(capaianSel).split(/\n/)[0].trim() || null : null, skor, skor_lalu: lalu, perubahan: ubah, urutan: i,
-    });
+    const namaSel = r[iKode + 1] && teks(r[iKode + 1]) && teks(r[iKode + 1]) !== kode ? r[iKode + 1] : r.slice(iKode + 1).find((c) => teks(c).length > 3 && angka(c) === null) ?? null;
+    const baris = teks(namaSel).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    if (!baris.length) return;
+    const skorRerata = /\.skor$/i.test(kode);
+    const nama = skorRerata ? `${baris[0]} (nilai rerata)` : baris[0];
+    const cap = pisahCapaian(kCap >= 0 ? r[kCap] : null);
+    const skor = kSkor >= 0 ? angka(r[kSkor]) : null;
+    const lalu = kLalu >= 0 ? angka(r[kLalu]) : null;
+    let ubah = kUbah >= 0 ? angka(r[kUbah]) : null;
+    if (ubah === null && kUbah < 0 && skor !== null && lalu !== null) ubah = Math.round((skor - lalu) * 100) / 100;
+    const ket = [baris.slice(1).join(" "), cap.jelas].filter(Boolean).join(" · ");
+    hasil.push({ kode, nama, keterangan: ket || null, capaian: cap.kategori, skor, skor_lalu: lalu, perubahan: ubah, urutan: i });
   });
   if (!hasil.length) catatan.push(`Lembar "${l.nama}" terbaca, tetapi tidak ada baris berkode indikator (contoh: A.1, D.2.1).`);
-  return hasil;
+  return { indikator: hasil, tahun: tahunan[0]?.th || null };
 }
 
 function bacaRekomendasi(l: LembarBaca, jenis: Rekomendasi["jenis"]): Rekomendasi[] {
   const b = l.baris;
-  let iJ = barisJudul(b, /akar masalah|akar/);
-  if (iJ < 0) iJ = barisJudul(b, /benahi/);
+  const { iJ, judul, mulai } = judulKolom(b, /akar/);
   if (iJ < 0) return [];
-  const judul = (b[iJ] ?? []).map((c, i) => `${norm(c)} ${norm(b[iJ + 1]?.[i] ?? null)}`.trim());
   const kol = (re: RegExp) => judul.findIndex((j) => re.test(j));
-  let kInd = kol(/indikator/), kAkar = kol(/akar/), kKeg = kol(/(benahi|kegiatan|rekomendasi)/), kIns = kol(/inspirasi/), kTaut = kol(/(tautan|link|materi|referensi)/);
-  const kCap = kol(/(capaian|skor|kategori)/);
+  let kInd = kol(/(identifikasi|indikator prioritas|^indikator)/);
+  const kAkar = kol(/akar/);
+  const kAkar2 = judul[kAkar + 1]?.includes("akar") ? kAkar + 1 : -1;
+  let kKeg = kol(/^kegiatan benahi|benahi/);
+  if (kKeg === kAkar || kKeg === kAkar2) kKeg = judul.findIndex((j, i) => i > Math.max(kAkar, kAkar2) && /kegiatan/.test(j));
+  const kIns = kol(/inspirasi/), kTaut = kol(/(tautan|link|referensi)/), kCap = kol(/^capaian/), kSkor = kol(/^skor/);
   if (kInd < 0) kInd = 1;
-  if (kAkar < 0) kAkar = 6;
-  if (kKeg < 0 || kKeg === kAkar) kKeg = kAkar + 1;
   const hasil: Rekomendasi[] = [];
-  for (const r of b.slice(iJ + 1)) {
+  for (const r of b.slice(mulai)) {
     const ind = teks(r[kInd]);
-    if (!ind || ind.length < 4 || /^(indikator|no)$/i.test(ind)) continue;
-    const kodeM = ind.match(/\b([A-E]\.\d+(\.\d+)*)\b/) ?? r.map(teks).join(" ").match(/\b([A-E]\.\d+(\.\d+)*)\b/);
-    const akar = teks(r[kAkar]) || null, keg = teks(r[kKeg]) || null;
-    if (!akar && !keg) continue;
-    if (/^akar/i.test(akar ?? "") || /^(kegiatan|benahi)/i.test(keg ?? "")) continue;
+    if (!ind || ind.length < 3) continue;
+    const akar = [teks(r[kAkar]), kAkar2 >= 0 ? teks(r[kAkar2]) : ""].filter(Boolean);
+    const akarTeks = akar.length === 2 && akar[0] !== akar[1] ? `${akar[0]} → ${akar[1]}` : akar[0] ?? "";
+    const keg = kKeg >= 0 ? teks(r[kKeg]) : "";
+    if (!akarTeks && !keg) continue;
+    const kodeM = ind.match(/^([A-E]\.\d+(\.\d+)*)/);
+    const cap = pisahCapaian(kCap >= 0 ? r[kCap] : null);
+    const skor = kSkor >= 0 ? teks(r[kSkor]) : "";
     hasil.push({
       jenis, urutan: hasil.length + 1, kode: kodeM?.[1] ?? null, indikator: ind.split(/\n/)[0].replace(/^[A-E]\.\d+(\.\d+)*\s*/, "").trim() || ind,
-      capaian: kCap >= 0 ? teks(r[kCap]).split(/\n/)[0] || null : null, akar_masalah: akar, kegiatan: keg,
+      capaian: [cap.kategori, skor].filter(Boolean).join(" · ") || null, akar_masalah: akarTeks || null, kegiatan: keg || null,
       inspirasi: kIns >= 0 ? teks(r[kIns]) || null : null, tautan: kTaut >= 0 ? teks(r[kTaut]) || null : null,
     });
   }
@@ -96,18 +114,18 @@ function bacaRekomendasi(l: LembarBaca, jenis: Rekomendasi["jenis"]): Rekomendas
 export function bacaRaporPBD(lembar: LembarBaca[]): HasilBaca {
   const catatan: string[] = [];
   const lap = cariLembar(lembar, "laporan") ?? lembar.find((l) => l.baris.some((r) => r.some((c) => KODE.test(teks(c)))));
-  const indikator = lap ? bacaLaporan(lap, catatan) : [];
+  const { indikator, tahun: thSkor } = lap ? bacaLaporan(lap, catatan) : { indikator: [], tahun: null };
   if (!lap) catatan.push('Lembar "2. Laporan Rapor" tidak ditemukan.');
   const prio = cariLembar(lembar, "prioritas");
   const kes = cariLembar(lembar, "keseluruhan");
   const rekomendasi = [...(prio ? bacaRekomendasi(prio, "prioritas") : []), ...(kes ? bacaRekomendasi(kes, "keseluruhan") : [])];
   if (!prio) catatan.push('Lembar "2.2 Rekom. Prioritas" tidak ditemukan; rekomendasi prioritas kosong.');
-  // tahun dan nama sekolah dari isi lembar (mis. "DATA 2026", "Nama Satuan Pendidikan: ...")
-  const semuaTeks = lembar.flatMap((l) => l.baris.slice(0, 12).flat()).map(teks).filter(Boolean);
-  const tahunM = semuaTeks.join(" ").match(/\b(20[2-3]\d)\b/g);
-  const tahun = tahunM ? Math.max(...tahunM.map(Number)) : null;
-  const namaSel = semuaTeks.find((t) => /^(SD|SDN|SDIT|UPT|MI)\b/i.test(t) || /satuan pendidikan/i.test(t));
-  const namaSekolah = namaSel ? namaSel.replace(/^.*satuan pendidikan\s*:?\s*/i, "").trim() || null : null;
+  const atas = lembar.flatMap((l) => l.baris.slice(0, 8).flat()).map(teks).filter(Boolean);
+  const tahunM = atas.join(" ").match(/\b(20[2-3]\d)\b/g);
+  const tahun = thSkor ?? (tahunM ? Math.max(...tahunM.map(Number)) : null);
+  const judulLap = lap ? teks(lap.baris[0]?.find((c) => teks(c)) ?? null) : "";
+  const namaSekolah = judulLap.match(/rapor pendidikan\s+(.+?)(\s+tahun\s+\d{4})?$/i)?.[1]?.trim()
+    ?? atas.find((x) => /^(SD|SDN|SDIT|UPT|MI)\b/i.test(x)) ?? null;
   return { tahun, namaSekolah, indikator, rekomendasi, catatan };
 }
 
@@ -179,9 +197,9 @@ export function useFokusSekolah(aktif = true) {
     queryFn: async () => {
       const { data: rp } = await supabase.from("rapor_pendidikan").select("id, tahun").order("tahun", { ascending: false }).limit(1).maybeSingle();
       if (!rp) return [];
-      const { data, error } = await supabase.from("rp_rekomendasi").select("id, indikator, capaian, langkah_guru, kegiatan").eq("rapor_id", rp.id).eq("fokus", true).order("urutan");
+      const { data, error } = await supabase.from("rp_rekomendasi").select("id, indikator, capaian, langkah_guru, kegiatan, inspirasi").eq("rapor_id", rp.id).eq("fokus", true).order("urutan");
       if (error) throw error;
-      return (data ?? []) as { id: string; indikator: string; capaian: string | null; langkah_guru: string | null; kegiatan: string | null }[];
+      return (data ?? []) as { id: string; indikator: string; capaian: string | null; langkah_guru: string | null; kegiatan: string | null; inspirasi: string | null }[];
     },
   });
 }

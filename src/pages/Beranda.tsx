@@ -150,7 +150,7 @@ function Spanduk() {
     }));
     for (const f of (fokus.data ?? []).slice(0, 2)) d.push({
       id: "fokus-" + f.id, tanggal: "Fokus penguatan sekolah", judul: f.indikator, ikon: "mutu", ke: "/rapor-pendidikan",
-      isi: (f.langkah_guru || f.kegiatan || "Lihat langkah yang bisa dilakukan di kelas.").replace(/\s+/g, " ").slice(0, 160),
+      isi: (f.langkah_guru || f.inspirasi || f.kegiatan || "Lihat langkah yang bisa dilakukan di kelas.").replace(/\s+/g, " ").slice(0, 160),
     });
     const tr = semester?.tanggal_rapor;
     if (tr && tr >= hariIni()) {

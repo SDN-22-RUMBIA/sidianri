@@ -135,10 +135,11 @@ export default function RaporPendidikanHal() {
                 <span className="kecil-teks tebal" style={{ color: "#8A4B00", display: "flex", alignItems: "center", gap: 6 }}><Flag size={16} /> FOKUS PENGUATAN SEKOLAH</span>
                 <h2 style={{ fontSize: 19 }}>{f.indikator}</h2>
                 {f.capaian && <span className={"lencana " + kelasCapaian(f.capaian)} style={{ alignSelf: "flex-start" }}>{f.capaian}</span>}
-                {f.akar_masalah && <p className="kecil-teks"><strong>Akar masalah:</strong> {ringkas(f.akar_masalah, 260)}</p>}
+                {f.akar_masalah && <p className="kecil-teks"><strong>Akar masalah:</strong> {f.akar_masalah}</p>}
+                {f.kegiatan && <p className="kecil-teks">{ringkas(f.kegiatan, 300)}</p>}
                 <div>
                   <strong>Yang bisa Bapak/Ibu lakukan</strong>
-                  <p style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{f.langkah_guru || ringkas(f.kegiatan, 420) || "-"}</p>
+                  <p style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{f.langkah_guru || f.inspirasi || ringkas(f.kegiatan, 420) || "-"}</p>
                 </div>
                 <Link to="/jurnal" className="tombol kedua kecil" style={{ alignSelf: "flex-start" }}>Isi refleksi di jurnal hari ini</Link>
               </div>
@@ -170,7 +171,7 @@ export default function RaporPendidikanHal() {
                   <details key={r.id} className="kartu" style={{ gap: 6 }}>
                     <summary style={{ cursor: "pointer", display: "flex", gap: 8, alignItems: "center", minHeight: 40 }}>
                       <span className="lencana biru">{r.urutan}</span>
-                      <strong style={{ flex: 1 }}>{r.indikator}</strong>
+                      <span style={{ flex: 1 }}><strong>{r.indikator}</strong>{r.akar_masalah && <><br /><span className="kecil-teks redup">Akar: {ringkas(r.akar_masalah.split("→").pop()!.trim(), 80)}</span></>}</span>
                       {r.fokus && <Flag size={16} color="#C78300" />}
                     </summary>
                     {r.akar_masalah && <p className="kecil-teks" style={{ whiteSpace: "pre-wrap" }}><strong>Akar masalah:</strong> {r.akar_masalah}</p>}
