@@ -49,6 +49,19 @@ export default function Kenaikan() {
     },
   });
 
+  // keputusan pada rapor semester 2 yang sudah disetujui kepala sekolah menjadi usulan awal
+  const keputusanRapor = useQuery({
+    enabled: rLama.length > 0,
+    queryKey: ["rapor", "keputusan", lamaId],
+    queryFn: async () => {
+      const { data: sm } = await supabase.from("semester").select("id").eq("tahun_ajaran_id", lamaId).eq("nomor", 2).maybeSingle();
+      if (!sm) return new Map<string, Keputusan>();
+      const { data, error } = await supabase.from("rapor").select("siswa_id, keputusan").eq("semester_id", sm.id).eq("status", "final").not("keputusan", "is", null).limit(5000);
+      if (error) throw error;
+      return new Map((data ?? []).map((x) => [x.siswa_id as string, x.keputusan as Keputusan]));
+    },
+  });
+
   const tujuanOtomatis = (r: Rombel, k: Keputusan) => {
     if (k === "lulus") return "";
     const t = k === "naik" ? r.tingkat + 1 : r.tingkat;
@@ -65,11 +78,11 @@ export default function Kenaikan() {
         .filter((x) => x.s && (x.s.status === "aktif" || x.s.status === "lulus"))
         .sort((x, y) => (x.a.no_absen ?? 999) - (y.a.no_absen ?? 999) || urutNama(x.s!, y.s!))
         .map(({ a, s }) => {
-          const k: Keputusan = (ubah[s!.id]?.keputusan as Keputusan) ?? a.keputusan ?? (r.tingkat === 6 ? "lulus" : "naik");
+          const k: Keputusan = (ubah[s!.id]?.keputusan as Keputusan) ?? a.keputusan ?? keputusanRapor.data?.get(s!.id) ?? (r.tingkat === 6 ? "lulus" : "naik");
           return { s: s!, keputusan: k, tujuan: ubah[s!.id]?.rombel_baru ?? tujuanOtomatis(r, k) };
         }),
     }));
-  }, [rLama, anggota.data, siswa.data, ubah, rBaru]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rLama, anggota.data, siswa.data, ubah, rBaru, keputusanRapor.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const semua = daftar.flatMap((d) => d.murid);
   const kurang = semua.filter((m) => m.keputusan !== "lulus" && !m.tujuan).length;

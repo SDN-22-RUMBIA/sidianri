@@ -201,6 +201,7 @@ export interface Rapor {
   kepsek_nip: string | null;
   tanggal_rapor: string | null;
   difinalkan_pada: string | null;
+  keputusan: "naik" | "tinggal" | "lulus" | null;
 }
 
 export interface Ekskul {

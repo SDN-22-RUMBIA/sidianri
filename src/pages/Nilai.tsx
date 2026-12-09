@@ -11,6 +11,7 @@ import type { NilaiAkhir } from "../lib/types";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 import { SINGKAT_JENIS, URUT_JENIS, cekKelengkapan, deskripsiTP, hitungMurid, useKehadiranPersen, useKelengkapanKelas, usePenilaian, useRemediKelas, usulCentang } from "../lib/penilaian";
 import { KartuBobot, TabCentang, TabInput, TabRemedi, TabTP } from "./nilai/Penilaian";
+import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
 
 type Tab = "akhir" | "tp" | "input" | "centang" | "remedi";
 
@@ -121,7 +122,8 @@ export default function Nilai() {
   const boleh = Boolean(m && mapelBoleh.some((x) => x.id === m.id));
   const nilaiMapel = (nilai.data ?? []).filter((n) => n.mapel_id === mid);
   const d = usePenilaian(rid || undefined, mid || undefined, semester?.id);
-  const terkunci = (s: MuridKelas) => !isAdmin && (rapor.data?.find((x) => x.siswa_id === s.id)?.status ?? "draf") !== "draf";
+  const kunciSemester = useKunciKelas(r, semester);
+  const terkunci = (s: MuridKelas) => kunciSemester || (!isAdmin && (rapor.data?.find((x) => x.siswa_id === s.id)?.status ?? "draf") !== "draf");
   const komponen = d.komponen.data ?? [];
   const rincian = useMemo(() => new Map(isi.murid.map((s) => [s.id, hitungMurid(s.id, komponen, d.nilai.data ?? [], d.bobot, hadir.data?.get(s.id))])),
     [isi.murid, komponen, d.nilai.data, d.bobot, hadir.data]);
@@ -271,6 +273,7 @@ export default function Nilai() {
               <Pilihan label="Mata pelajaran" nilai={mid} ubah={setMid}
                 pilihan={mapelLihat.map((x) => ({ nilai: x.id, label: (mapelKurang.has(x.id) ? "🔴 " : "") + x.nama + (mapelBoleh.some((y) => y.id === x.id) ? "" : " (lihat saja)") }))} />
             </div>
+            <KartuBukaKunci r={r} semester={semester} bisaIsi={mapelBoleh.length > 0} />
             {m && r && semester && (
               <div className="pilih-chip">
                 {([["akhir", "Nilai akhir"], ["tp", "Daftar TP"], ["input", "Input nilai"], ["centang", "Centang TP"], ["remedi", "Remedi"]] as [Tab, string][]).map(([k, l]) => (

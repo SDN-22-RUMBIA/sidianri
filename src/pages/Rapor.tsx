@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
+import { useCatatanSikap, useTemplatSikap, rekapSikap } from "../lib/sikap";
+import { kemiripan, susunDrafCatatan } from "../lib/catatanWali";
+import { pilihanKeputusan, teksKeputusan, type Keputusan } from "../lib/keputusan";
+import { panggilan } from "./Nilai";
+import type { Dimensi } from "../lib/types";
 import { useAuth } from "../lib/auth";
 import { useEkskul, useNilai, useNilaiEkskul, useRaporKelas, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MuridKelas } from "../lib/kelas";
@@ -12,7 +19,7 @@ import type { Rapor as DataRapor } from "../lib/types";
 import { cekKelengkapan, teksKurang, useKelengkapanKelas } from "../lib/penilaian";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
-type Tab = "kehadiran" | "ekskul" | "kokurikuler" | "catatan" | "selesai";
+type Tab = "kehadiran" | "ekskul" | "kokurikuler" | "catatan" | "keputusan" | "selesai";
 const PREDIKAT = ["Sangat Baik", "Baik", "Cukup", "Perlu Bimbingan"];
 
 function Teks({ awal, simpan, label, baris = 3, mati }: { awal: string; simpan: (v: string) => void; label: string; baris?: number; mati?: boolean }) {
@@ -68,7 +75,8 @@ export default function Rapor() {
   const petaRapor = useMemo(() => new Map((rapor.data ?? []).map((x) => [x.siswa_id, x])), [rapor.data]);
   const final = (rapor.data ?? []).length > 0 && isi.murid.every((s) => petaRapor.get(s.id)?.status === "final");
   const diajukan = (rapor.data ?? []).length > 0 && isi.murid.every((s) => petaRapor.get(s.id)?.status === "diajukan");
-  const terkunci = (final || diajukan) && !isAdmin;
+  const kunciSemester = useKunciKelas(r, semester);
+  const terkunci = ((final || diajukan) && !isAdmin) || kunciSemester;
   const contoh = rapor.data?.find((x) => x.status !== "draf") ?? rapor.data?.find((x) => x.catatan_kembali);
   const [cara, setCara] = useState<"akun" | "lisan">("lisan");
   const [tglLisan, setTglLisan] = useState(new Date().toISOString().slice(0, 10));
@@ -185,13 +193,91 @@ export default function Rapor() {
   const namaMapel = (id: string) => { const m = isi.mapel.find((x) => x.id === id); return m?.singkatan || m?.nama || "Mapel"; };
   const kurang = useMemo(() => isi.murid.map((s) => ({
     s, mapel: cekKelengkapan(s.id, isi.mapel.map((m) => m.id), lengkap, nilai.data ?? []), catatan: Boolean(petaRapor.get(s.id)?.catatan_wali),
-  })).filter((x) => x.mapel.length || !x.catatan), [isi.murid, isi.mapel, lengkap, nilai.data, petaRapor]);
+    keputusan: semester?.nomor !== 2 || Boolean(petaRapor.get(s.id)?.keputusan),
+  })).filter((x) => x.mapel.length || !x.catatan || !x.keputusan), [isi.murid, isi.mapel, lengkap, nilai.data, petaRapor, semester?.nomor]);
   const mapelKurang = useMemo(() => {
     const per = new Map<string, number>();
     for (const x of kurang) for (const k of x.mapel) per.set(k.mapelId, (per.get(k.mapelId) ?? 0) + 1);
     return [...per.entries()];
   }, [kurang]);
   const belumSiap = !lengkap.memuat && kurang.length > 0;
+
+  // ── bahan draf catatan wali kelas ──
+  const semester2 = semester?.nomor === 2;
+  const templatSikap = useTemplatSikap(rid || undefined);
+  const sikap = useCatatanSikap(rid || undefined, semester?.id);
+  const bahanLain = useQuery({
+    enabled: Boolean(rid && semester && tab === "catatan" && isi.murid.length),
+    queryKey: ["bahan-catatan", rid, semester?.id],
+    queryFn: async () => {
+      const ids = isi.murid.map((s) => s.id);
+      let pq = supabase.from("prestasi").select("siswa_id, nama_kegiatan, peringkat, tingkat, tanggal").in("siswa_id", ids);
+      if (semester?.tanggal_mulai) pq = pq.gte("tanggal", semester.tanggal_mulai);
+      if (semester?.tanggal_selesai) pq = pq.lte("tanggal", semester.tanggal_selesai);
+      const [pr, kk] = await Promise.all([
+        pq.order("tanggal", { ascending: false }).limit(2000),
+        supabase.from("nilai_kokurikuler").select("siswa_id, dimensi, capaian").eq("rombel_id", rid).eq("semester_id", semester!.id).limit(5000),
+      ]);
+      if (pr.error) throw pr.error;
+      if (kk.error) throw kk.error;
+      return { prestasi: pr.data ?? [], kokurikuler: kk.data ?? [] };
+    },
+  });
+  function drafUntuk(s: MuridKelas) {
+    const namaM = (id: string) => isi.mapel.find((m) => m.id === id)?.nama ?? "";
+    const nilaiS = (nilai.data ?? []).filter((n) => n.siswa_id === s.id && n.nilai !== null && isi.mapel.some((m) => m.id === n.mapel_id));
+    const urutMapel = [...nilaiS].sort((a, b) => (b.nilai ?? 0) - (a.nilai ?? 0)).map((n) => n.mapel_id);
+    const tpLabel = (id: string) => { const t = lengkap.tp.find((x) => x.id === id); return t ? (t.ringkas || t.rumusan) : ""; };
+    const cap = lengkap.capaian.filter((c) => c.siswa_id === s.id);
+    const tpDari = (ya: boolean) => cap.filter((c) => c.tercapai === ya)
+      .map((c) => ({ c, t: lengkap.tp.find((x) => x.id === c.tp_id) })).filter((x) => x.t)
+      .sort((a, b) => (ya ? 1 : -1) * (urutMapel.indexOf(a.t!.mapel_id) - urutMapel.indexOf(b.t!.mapel_id)))
+      .map(({ t }) => ({ mapel: namaM(t!.mapel_id), tp: tpLabel(t!.id) }));
+    const rk = rekapSikap(s.id, sikap.data ?? [], templatSikap.data ?? []);
+    const skor = { sangat_baik: 2, baik: 1, perlu_penguatan: 0 } as Record<string, number>;
+    const dim = new Map<string, number>();
+    for (const k of (bahanLain.data?.kokurikuler ?? []).filter((x) => x.siswa_id === s.id)) dim.set(k.dimensi, (dim.get(k.dimensi) ?? 0) + (skor[k.capaian] ?? 0));
+    const rp = petaRapor.get(s.id);
+    return susunDrafCatatan({
+      pgl: panggilan(s),
+      nilai: nilaiS.map((n) => ({ mapel: namaM(n.mapel_id), nilai: n.nilai as number })),
+      tpTercapai: tpDari(true), tpBelum: tpDari(false),
+      sikapMenonjol: rk.menonjol.map((x) => x.teks), sikapDibina: rk.dibina.map((x) => x.teks),
+      kokurikuler: [...dim.entries()].filter(([, v]) => v > 0).map(([d, v]) => ({ dimensi: d as Dimensi, skor: v })),
+      prestasi: (bahanLain.data?.prestasi ?? []).filter((x) => x.siswa_id === s.id).map((x) => ({ nama: x.nama_kegiatan, peringkat: x.peringkat, tingkat: x.tingkat })),
+      ekskul: (nilaiEkskul.data ?? []).filter((n) => n.siswa_id === s.id).map((n) => ({ nama: ekskul.data?.find((e) => e.id === n.ekskul_id)?.nama ?? "", predikat: n.predikat ?? "" })),
+      absen: rp ? (rp.sakit ?? 0) + (rp.izin ?? 0) + (rp.alpa ?? 0) : null,
+    });
+  }
+  async function susunDraf(semua: boolean, hanya?: MuridKelas) {
+    if (bahanLain.isLoading || sikap.isLoading || lengkap.memuat) return kabar("Data masih dimuat, coba lagi sebentar", "info");
+    const sasaran = hanya ? [hanya] : isi.murid.filter((s) => semua || !petaRapor.get(s.id)?.catatan_wali);
+    if (!sasaran.length) return kabar("Semua murid sudah punya catatan. Pakai tombol draf pada murid tertentu untuk menyusun ulang.", "info");
+    if (hanya && petaRapor.get(hanya.id)?.catatan_wali && !(await tanya({ judul: "Ganti catatan?", isi: "Catatan yang sudah ditulis diganti draf baru.", ya: "Ganti" }))) return;
+    const baris = sasaran.map((s) => {
+      const lama = petaRapor.get(s.id);
+      return { siswa_id: s.id, rombel_id: rid, semester_id: semester!.id, sakit: lama?.sakit ?? 0, izin: lama?.izin ?? 0, alpa: lama?.alpa ?? 0,
+        kokurikuler: lama?.kokurikuler ?? null, catatan_wali: drafUntuk(s) };
+    });
+    const { error } = await supabase.from("rapor").upsert(baris, { onConflict: "siswa_id,semester_id" });
+    if (error) return kabar(pesanGalat(error), "salah");
+    segarkan();
+    kabar(hanya ? "Draf tersusun. Baca dan sunting." : `Draf ${baris.length} murid tersusun. Baca dan sunting supaya sesuai tiap anak.`);
+  }
+  /** Peringatan catatan: sangat mirip dengan murid lain, atau tidak menyebut nama anak. */
+  function peringatanCatatan(s: MuridKelas): string | null {
+    const c = petaRapor.get(s.id)?.catatan_wali?.trim();
+    if (!c) return null;
+    const pgl = panggilan(s);
+    if (!c.toLowerCase().includes(pgl.toLowerCase()) && !c.toLowerCase().includes(s.nama.split(" ")[0].toLowerCase())) return "Catatan belum menyebut nama anak ini. Pastikan isinya khusus tentang dia.";
+    const namaSemua = isi.murid.flatMap((x) => [x.nama, panggilan(x)]);
+    for (const o of isi.murid) {
+      if (o.id === s.id) continue;
+      const c2 = petaRapor.get(o.id)?.catatan_wali?.trim();
+      if (c2 && kemiripan(c, c2, namaSemua) >= 0.6) return `Catatan ini sangat mirip dengan catatan ${o.nama}. Tambahkan hal khusus tentang ${pgl}.`;
+    }
+    return null;
+  }
 
   const teksPakta = `Saya, ${profil?.nama ?? ""}, wali kelas ${r?.nama ?? ""}, menyatakan bahwa nilai dan rapor semester ini telah saya laporkan dan disetujui secara lisan oleh Kepala Sekolah pada ${tanggalPanjang(tglLisan, true)}. Saya bertanggung jawab penuh atas kebenaran pernyataan ini.`;
 
@@ -208,7 +294,7 @@ export default function Rapor() {
       const lama = petaRapor.get(m.id);
       return {
         siswa_id: m.id, rombel_id: rid, semester_id: semester!.id, sakit: lama?.sakit ?? 0, izin: lama?.izin ?? 0, alpa: lama?.alpa ?? 0,
-        kokurikuler: lama?.kokurikuler ?? null, catatan_wali: lama?.catatan_wali ?? null,
+        kokurikuler: lama?.kokurikuler ?? null, catatan_wali: lama?.catatan_wali ?? null, keputusan: lama?.keputusan ?? null,
         status: cara === "lisan" ? "final" : "diajukan", cara_setuju: cara === "lisan" ? "lisan" : null,
         pakta: cara === "lisan" ? teksPakta : null, tanggal_lisan: cara === "lisan" ? tglLisan : null, catatan_kembali: null,
         wali_nama: isi.wali?.nama ?? null, wali_nip: isi.wali?.nip ?? null,
@@ -235,7 +321,7 @@ export default function Rapor() {
 
   const TAB: { k: Tab; l: string }[] = [
     { k: "kehadiran", l: "Kehadiran" }, { k: "ekskul", l: "Ekskul" }, { k: "kokurikuler", l: "Kokurikuler" },
-    { k: "catatan", l: "Catatan wali" }, { k: "selesai", l: "Ajukan & cetak" },
+    { k: "catatan", l: "Catatan wali" }, ...(semester2 ? [{ k: "keputusan" as Tab, l: "Keputusan" }] : []), { k: "selesai", l: "Ajukan & cetak" },
   ];
 
   return (
@@ -250,6 +336,7 @@ export default function Rapor() {
             {pilihan.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={pilihan.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
             {(final || diajukan) && tab !== "selesai" && <Pesan jenis={final ? "berhasil" : "info"}>Rapor kelas {r?.nama} {final ? "sudah disetujui" : "menunggu persetujuan kepala sekolah"} dan terkunci{isAdmin ? " (operator tetap bisa mengubah)" : ""}.</Pesan>}
             {!boleh && <Pesan>Anda bukan wali kelas ini; data hanya bisa dilihat.</Pesan>}
+            <KartuBukaKunci r={r} semester={semester} bisaIsi={boleh} />
             <div className="pilih-chip" role="tablist" style={{ overflowX: "auto", flexWrap: "nowrap", paddingBottom: 4 }}>
               {TAB.map((t) => (
                 <button key={t.k} role="tab" aria-selected={tab === t.k} className={"chip" + (tab === t.k ? " terpilih" : "")} onClick={() => setTab(t.k)} style={{ flex: "none" }}>{t.l}</button>
@@ -325,20 +412,59 @@ export default function Rapor() {
                     {boleh && !terkunci && tab === "kokurikuler" && (
                       <Link className="tombol utama" to="/kokurikuler"><Wand2 size={20} /> Nilai kegiatan kokurikuler dan susun otomatis</Link>
                     )}
-                    {boleh && !terkunci && (
-                      <button className="tombol kedua" onClick={() => setTemplat(tab === "kokurikuler" ? "kokurikuler" : "catatan")}><Wand2 size={20} /> Isi yang kosong dengan templat</button>
+                    {boleh && !terkunci && tab === "catatan" && (
+                      <button className="tombol utama" onClick={() => susunDraf(false)}><Wand2 size={20} /> Susun draf dari data anak (yang masih kosong)</button>
                     )}
+                    {boleh && !terkunci && tab === "kokurikuler" && (
+                      <button className="tombol kedua" onClick={() => setTemplat("kokurikuler")}><Wand2 size={20} /> Isi yang kosong dengan templat</button>
+                    )}
+                    {tab === "catatan" && <p className="kecil-teks redup">Draf disusun dari nilai dan TP terkuat, sikap menonjol, kokurikuler, prestasi, ekskul, dan kehadiran tiap anak: kekuatan + bukti + satu harapan. Wajib dibaca dan disunting.</p>}
                     <div className="daftar-menu">
                       {isi.murid.map((s) => {
                         const x = petaRapor.get(s.id);
                         const kolom = tab === "kokurikuler" ? "kokurikuler" : "catatan_wali";
-                        const sama = tab === "catatan" && x?.catatan_wali && (rapor.data ?? []).filter((y) => y.catatan_wali === x.catatan_wali).length > 1;
+                        const peringatan = tab === "catatan" ? peringatanCatatan(s) : null;
                         return (
                           <div key={s.id} className="kartu" style={{ gap: 8, padding: 12 }}>
                             <div className="tebal">{s.no_absen ? `${s.no_absen}. ` : ""}{s.nama}</div>
                             <Teks label={`${tab} ${s.nama}`} awal={(x?.[kolom] as string) ?? ""} baris={4} mati={!boleh || terkunci}
                               simpan={(v) => ubahRapor(s.id, { [kolom]: v.trim() || null })} />
-                            {sama && <span className="lencana oranye">Catatan ini sama dengan murid lain</span>}
+                            {peringatan && <span className="lencana oranye" style={{ whiteSpace: "normal" }}>{peringatan}</span>}
+                            {tab === "catatan" && boleh && !terkunci && (
+                              <button className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => susunDraf(true, s)}><Wand2 size={16} /> {x?.catatan_wali ? "Susun ulang draf" : "Susun draf"}</button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {tab === "keputusan" && r && (
+                  <>
+                    <Pesan>Keputusan tercetak di rapor semester 2 setelah catatan wali kelas, ikut disetujui kepala sekolah bersama rapor, dan menjadi dasar Proses Kenaikan kelas.</Pesan>
+                    {boleh && !terkunci && (
+                      <button className="tombol kedua" onClick={async () => {
+                        const k: Keputusan = r.tingkat >= 6 ? "lulus" : "naik";
+                        const kosong = isi.murid.filter((s) => !petaRapor.get(s.id)?.keputusan);
+                        if (!kosong.length) return kabar("Semua murid sudah punya keputusan", "info");
+                        for (const s of kosong) await ubahRapor(s.id, { keputusan: k });
+                        kabar(`${kosong.length} murid diisi "${teksKeputusan(k, r.tingkat)}"`);
+                      }}><Wand2 size={20} /> Isi "{teksKeputusan(r.tingkat >= 6 ? "lulus" : "naik", r.tingkat)}" untuk yang kosong</button>
+                    )}
+                    <div className="daftar-menu">
+                      {isi.murid.map((s) => {
+                        const kp = petaRapor.get(s.id)?.keputusan ?? null;
+                        return (
+                          <div key={s.id} className="kartu" style={{ gap: 8, padding: 12 }}>
+                            <div className="tebal">{s.no_absen ? `${s.no_absen}. ` : ""}{s.nama}</div>
+                            <div className="pilih-chip">
+                              {pilihanKeputusan(r.tingkat).map((k) => (
+                                <button key={k} className={"chip" + (kp === k ? " terpilih" : "")} disabled={!boleh || terkunci}
+                                  onClick={() => ubahRapor(s.id, { keputusan: kp === k ? null : k })}>{teksKeputusan(k, r.tingkat)}</button>
+                              ))}
+                            </div>
+                            {!kp && <span className="kecil-teks" style={{ color: "var(--merah)", fontWeight: 600 }}>Belum diisi</span>}
                           </div>
                         );
                       })}
@@ -367,13 +493,14 @@ export default function Rapor() {
                           )}
                           <div className="bungkus-tabel">
                             <table className="tabel">
-                              <thead><tr><th>Murid</th><th>Yang masih kosong</th><th>Catatan wali</th></tr></thead>
+                              <thead><tr><th>Murid</th><th>Yang masih kosong</th><th>Catatan wali</th>{semester?.nomor === 2 && <th>Keputusan</th>}</tr></thead>
                               <tbody>
-                                {kurang.map(({ s, mapel, catatan }) => (
+                                {kurang.map(({ s, mapel, catatan, keputusan }) => (
                                   <tr key={s.id}>
                                     <td>{s.nama}</td>
                                     <td style={{ color: "var(--merah)" }}>{mapel.length ? mapel.map((k) => `${namaMapel(k.mapelId)}: ${teksKurang(k)}`).join("; ") : "-"}</td>
                                     <td style={{ color: catatan ? undefined : "var(--merah)", fontWeight: catatan ? 400 : 700 }}>{catatan ? "Ada" : "Belum"}</td>
+                                    {semester?.nomor === 2 && <td style={{ color: keputusan ? undefined : "var(--merah)", fontWeight: keputusan ? 400 : 700 }}>{keputusan ? "Ada" : "Belum"}</td>}
                                   </tr>
                                 ))}
                               </tbody>

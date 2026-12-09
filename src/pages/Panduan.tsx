@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardCheck, FileText, KeyRound, PencilLine, Printer, Smartphone, WifiOff } from "lucide-react";
+import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { KepalaHalaman } from "../components/ui";
@@ -34,7 +34,8 @@ const BAGIAN: Bagian[] = [
     ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Jurnal mengajar", untuk: "Wali kelas dan guru mapel",
     langkah: [
       "Di Beranda tekan Jurnal.",
-      "Pilih jam ke, mata pelajaran, lalu tulis TP atau materi dan kegiatan pembelajaran.",
+      "Pilih jam ke dan mata pelajaran, lalu ketuk TP yang diajarkan dari Daftar TP (atau tulis materi sendiri) dan isi kegiatan pembelajaran.",
+      "TP yang dipilih tercatat sudah diajarkan dan muncul sebagai Siap dinilai di menu Nilai.",
       "Murid yang tidak hadir muncul sendiri dari absensi.",
       "Tekan Simpan jurnal. Pilihan jam berikutnya langsung siap diisi.",
     ],
@@ -78,6 +79,51 @@ const BAGIAN: Bagian[] = [
       "Tulisan di pojok kanan atas Beranda menunjukkan berapa data yang menunggu dikirim.",
       "Saat sinyal kembali, data terkirim sendiri. Bisa juga ketuk tulisan itu untuk mengirim sekarang.",
       "Jangan keluar dari akun atau menghapus data browser sebelum semua data terkirim.",
+    ],
+  },
+  {
+    ikon: Heart, warna: "#E0488C", latar: "#FCE7F1", judul: "Sikap dan perilaku", untuk: "Wali kelas",
+    langkah: [
+      "Di Beranda tekan Sikap.",
+      "Pilih sikap, misalnya Peduli dan suka menolong.",
+      "Ketuk nama murid sekali bila sikapnya menonjol (hijau), dua kali bila perlu dibina (oranye), ketuk lagi untuk menghapus.",
+      "Rekap per murid menunjukkan sikap yang paling sering. Tidak dicetak di rapor.",
+    ],
+    tips: "Dua sikap menonjol teratas dipakai saat menyusun draf catatan wali kelas.",
+  },
+  {
+    ikon: AlertCircle, warna: "#C62828", latar: "#FDE3E3", judul: "Tanda merah dan syarat mengajukan rapor", untuk: "Wali kelas dan guru mapel",
+    langkah: [
+      "Di menu Nilai, angka merah pada tab menunjukkan isian yang masih kosong; kotak nilai merah berarti belum diisi.",
+      "TP bergaris merah putus-putus berarti belum dicentang. Tekan Isi centang dari nilai, lalu periksa.",
+      "Rapor baru bisa diajukan bila semua penilaian, centang TP, nilai akhir, dan catatan wali kelas terisi (semester 2: juga keputusan naik/tinggal/lulus).",
+      "Di Rapor → Ajukan & cetak terlihat daftar murid dan mapel yang masih kosong.",
+    ],
+  },
+  {
+    ikon: Wand2, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Catatan wali kelas", untuk: "Wali kelas",
+    langkah: [
+      "Di Rapor buka tab Catatan wali.",
+      "Tekan Susun draf dari data anak. Draf berisi kekuatan anak, buktinya, dan satu harapan.",
+      "Baca dan sunting setiap catatan supaya sesuai anaknya.",
+      "Tanda oranye muncul bila catatan sangat mirip dengan murid lain atau belum menyebut nama anak.",
+    ],
+  },
+  {
+    ikon: Unlock, warna: "#E08A00", latar: "#FFF3E0", judul: "Semester terkunci", untuk: "Semua guru dan kepala sekolah",
+    langkah: [
+      "Setelah tanggal kunci otomatis, nilai dan rapor hanya bisa dilihat dan dicetak.",
+      "Perlu mengubah? Tekan Minta buka kunci di menu Nilai atau Rapor, tulis alasan, pilih lama izin.",
+      "Kepala sekolah memutuskan di menu Pantauan: Izinkan (beberapa hari) atau Tolak. Izin bisa dicabut kapan saja.",
+      "Semua permintaan dan keputusan tercatat di log.",
+    ],
+  },
+  {
+    ikon: BarChart3, warna: "#0E8FA0", latar: "#E0F6F7", judul: "Grafik capaian", untuk: "Semua guru",
+    langkah: [
+      "Di Beranda tekan Grafik capaian.",
+      "Lihat rata-rata nilai per mapel dibanding KKTP, sebaran nilai, dan persentase murid yang mencapai tiap TP.",
+      "TP berbatang oranye (di bawah 75% murid) perlu diulang atau diperkuat.",
     ],
   },
 ];

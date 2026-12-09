@@ -162,7 +162,7 @@ export function useKelengkapanKelas(rid?: string, sid?: string) {
   });
   const komponen = ambil<Pick<Komponen, "id" | "mapel_id">>("komponen_nilai", "id, mapel_id");
   const nilai = ambil<NilaiKomponen>("nilai_komponen", "id, komponen_id, siswa_id, nilai");
-  const tp = ambil<Pick<TP, "id" | "mapel_id" | "kode" | "urutan">>("tujuan_pembelajaran", "id, mapel_id, kode, urutan");
+  const tp = ambil<Pick<TP, "id" | "mapel_id" | "kode" | "urutan" | "ringkas" | "rumusan">>("tujuan_pembelajaran", "id, mapel_id, kode, urutan, ringkas, rumusan");
   const capaian = ambil<CapaianTP>("capaian_tp", "id, tp_id, siswa_id, tercapai");
   return {
     memuat: komponen.isLoading || nilai.isLoading || tp.isLoading || capaian.isLoading,

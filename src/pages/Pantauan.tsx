@@ -11,6 +11,7 @@ import { tanggalPanjang } from "../lib/format";
 import type { NilaiAkhir, Rapor } from "../lib/types";
 import { Isian, KepalaHalaman, Lembar, Memuat, Pesan, useToast } from "../components/ui";
 import { pesanGalat } from "../lib/supabase";
+import { PermintaanKunciPimpinan } from "../components/PermintaanKunciPimpinan";
 
 async function semua<T>(buat: (dari: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const hasil: T[] = [];
@@ -182,6 +183,7 @@ export default function Pantauan() {
             <strong>Terkunci otomatis {tanggalPanjang(semester!.kunci_otomatis)}</strong> · {sisaHari > 0 ? `${sisaHari} hari lagi` : "sudah terkunci"}
           </Pesan>
         )}
+        <PermintaanKunciPimpinan semester={semester} />
         {data.isLoading || rombel.isLoading ? <Memuat /> : (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>

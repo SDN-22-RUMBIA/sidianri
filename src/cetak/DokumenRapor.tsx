@@ -1,5 +1,6 @@
 // Rapor Kurikulum Merdeka: Sampul, Identitas Murid, Laporan Hasil Belajar (A–F), Grafik Capaian Belajar.
 import type { ReactNode } from "react";
+import { teksKeputusan } from "../lib/keputusan";
 import { useGambar } from "../lib/gambar";
 import { romawi, tanggalPanjang } from "../lib/format";
 import type { MapelKelas, MuridKelas } from "../lib/kelas";
@@ -222,6 +223,16 @@ export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
           <div className="kotak-teks" style={{ minHeight: "22mm" }}>{r?.catatan_wali || ""}</div>
         </div>
       </div>
+
+      {k.semester.nomor === 2 && (
+        <div className="tanpa-pecah">
+          <div className="judul-bagian">Keputusan</div>
+          <div className="kotak-teks">
+            Berdasarkan pencapaian seluruh kompetensi, peserta didik dinyatakan:{" "}
+            <strong>{teksKeputusan(r?.keputusan ?? null, k.rombel.tingkat) ?? "…………………………"}</strong>
+          </div>
+        </div>
+      )}
 
       <div className="tanpa-pecah">
         <div className="judul-bagian">F. Tanggapan Orang Tua/Wali Murid</div>

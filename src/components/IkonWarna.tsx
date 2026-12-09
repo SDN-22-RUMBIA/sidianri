@@ -17,7 +17,7 @@ type Warna = keyof typeof W;
 
 export type NamaIkon =
   | "absensi" | "jurnal" | "nilai" | "rapor" | "murid" | "catatan" | "kokurikuler" | "prestasi" | "pembinaan"
-  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu";
+  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu" | "sikap" | "grafik";
 
 function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w: Warna) => string }): ReactNode {
   switch (nama) {
@@ -105,6 +105,25 @@ function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w
         <rect x="17" y="40" width="30" height="7" rx="3.5" fill={g("emas")} />
         <path d="M13 8l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill={g("emas")} />
         <path d="M52 30l1.1 2.8 2.8 1.1-2.8 1.1-1.1 2.8-1.1-2.8-2.8-1.1 2.8-1.1z" fill={g("emas")} />
+      </>;
+    case "sikap":
+      return <>
+        <path d="M32 55C18 45 7 36 7 23C7 15 13 9 20.5 9C25.5 9 29.5 12 32 16C34.5 12 38.5 9 43.5 9C51 9 57 15 57 23C57 36 46 45 32 55Z" fill={d("pink")} />
+        <path d="M32 52C18 42 7 33 7 20C7 12 13 6 20.5 6C25.5 6 29.5 9 32 13C34.5 9 38.5 6 43.5 6C51 6 57 12 57 20C57 33 46 42 32 52Z" fill={g("pink")} />
+        <path d="M15 15Q17 11 22 11" stroke="#fff" strokeOpacity=".6" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+        <circle cx="45" cy="45" r="12" fill={d("hijau")} />
+        <circle cx="45" cy="43" r="12" fill={g("hijau")} />
+        <path d="M39.5 43l4 4 7.5-8" stroke="#fff" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </>;
+    case "grafik":
+      return <>
+        <rect x="8" y="12" width="48" height="44" rx="9" fill={d("teal")} />
+        <rect x="8" y="9" width="48" height="44" rx="9" fill={g("teal")} />
+        <rect x="14" y="15" width="36" height="32" rx="5" fill="#fff" />
+        <rect x="18" y="31" width="6" height="12" rx="2" fill={g("biru")} />
+        <rect x="27" y="23" width="6" height="20" rx="2" fill={g("hijau")} />
+        <rect x="36" y="27" width="6" height="16" rx="2" fill={g("oranye")} />
+        <path d="M16 26H48" stroke="#E0488C" strokeWidth="2" strokeDasharray="3 2.5" />
       </>;
     case "prestasi":
       return <>

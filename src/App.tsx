@@ -13,6 +13,8 @@ import Nonaktif from "./pages/Nonaktif";
 const Kelas = lazy(() => import("./pages/Kelas"));
 const Nilai = lazy(() => import("./pages/Nilai"));
 const Rapor = lazy(() => import("./pages/Rapor"));
+const Sikap = lazy(() => import("./pages/Sikap"));
+const Grafik = lazy(() => import("./pages/Grafik"));
 const Cetak = lazy(() => import("./pages/Cetak"));
 const Absensi = lazy(() => import("./pages/Absensi"));
 const Jurnal = lazy(() => import("./pages/Jurnal"));
@@ -94,6 +96,8 @@ export default function App() {
           <Route path="catatan" element={<Catatan />} />
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
+          <Route path="sikap" element={<Sikap />} />
+          <Route path="grafik" element={<Grafik />} />
           <Route path="prestasi" element={<Prestasi />} />
           <Route path="sertifikat/cetak" element={<CetakSertifikat />} />
           <Route path="pembinaan" element={<Pembinaan />} />

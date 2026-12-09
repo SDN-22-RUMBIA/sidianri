@@ -179,6 +179,27 @@ function PengingatKunci() {
   );
 }
 
+/** Kepala sekolah/operator: jumlah permintaan buka kunci yang menunggu keputusan. */
+function PermintaanMenunggu() {
+  const { isPimpinan } = useAuth();
+  const { semester } = usePeriodeAktif();
+  const n = useQuery({
+    enabled: isPimpinan && Boolean(semester),
+    queryKey: ["permintaan_buka_kunci", "jumlah", semester?.id],
+    queryFn: async () => {
+      const { count } = await supabase.from("permintaan_buka_kunci").select("*", { count: "exact", head: true }).eq("semester_id", semester!.id).eq("status", "menunggu");
+      return count ?? 0;
+    },
+  });
+  if (!n.data) return null;
+  return (
+    <Link to="/pantauan" className="pesan salah" style={{ textDecoration: "none", alignItems: "center" }}>
+      <span style={{ flex: 1 }}><strong>{n.data} permintaan buka kunci</strong> menunggu keputusan Anda.</span>
+      <ChevronRight size={20} />
+    </Link>
+  );
+}
+
 type Slide = { id: string; tanggal: string; judul: string; isi: string; ikon: NamaIkon; ke?: string; detail?: string };
 
 /** Spanduk geser: pengumuman aktif dan pengingat jadwal rapor. */
@@ -340,6 +361,7 @@ export default function Beranda() {
       <main className="isi angkat">
         {q.trim() ? <HasilCari q={q} menu={menu} /> : (
           <>
+            <PermintaanMenunggu />
             <PengingatKunci />
             <Spanduk />
             <div className="kartu menonjol">

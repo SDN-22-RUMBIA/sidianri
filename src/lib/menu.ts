@@ -11,6 +11,8 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
     { ke: "/jurnal", label: "Jurnal", ikon: "jurnal", kata: "jurnal mengajar materi tp" },
     { ke: "/nilai", label: "Nilai", ikon: "nilai", kata: "nilai akhir deskripsi capaian" },
     { ke: "/rapor", label: "Rapor", ikon: "rapor", kata: "rapor catatan wali ekskul ajukan" },
+    ...(o.wali || o.isPimpinan ? [{ ke: "/sikap", label: "Sikap", ikon: "sikap" as const, kata: "sikap perilaku karakter menonjol dibina teladan" }] : []),
+    { ke: "/grafik", label: "Grafik capaian", ikon: "grafik", kata: "grafik capaian rata-rata kelas mapel tp analisis" },
     { ke: "/kelas", label: "Murid", ikon: "murid", kata: "murid siswa kelas data" },
     ...(o.wali || o.isAdmin ? [{ ke: "/kokurikuler", label: "Kokurikuler", ikon: "kokurikuler" as const, kata: "profil lulusan dimensi" }] : []),
     ...(o.p5 ? [{ ke: "/p5", label: "Rapor P5", ikon: "projek" as const, kata: "projek profil pelajar pancasila p5" }] : []),
