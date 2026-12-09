@@ -24,6 +24,9 @@ const Prestasi = lazy(() => import("./pages/Prestasi"));
 const CetakSertifikat = lazy(() => import("./pages/CetakSertifikat"));
 const Pembinaan = lazy(() => import("./pages/Pembinaan"));
 const Verifikasi = lazy(() => import("./pages/Verifikasi"));
+const BukuInduk = lazy(() => import("./pages/BukuInduk"));
+const CetakBukuInduk = lazy(() => import("./pages/CetakBukuInduk"));
+const Kenaikan = lazy(() => import("./pages/pengaturan/Kenaikan"));
 const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -90,6 +93,9 @@ export default function App() {
           <Route path="prestasi" element={<Prestasi />} />
           <Route path="sertifikat/cetak" element={<CetakSertifikat />} />
           <Route path="pembinaan" element={<Pembinaan />} />
+          <Route path="buku-induk/:id" element={<BukuInduk />} />
+          <Route path="buku-induk/:id/cetak" element={<CetakBukuInduk />} />
+          <Route path="pengaturan/kenaikan" element={<KhususAdmin><Kenaikan /></KhususAdmin>} />
           <Route path="cetak" element={<Cetak />} />
           <Route path="pengaturan/drive" element={<KhususAdmin><DriveHal /></KhususAdmin>} />
           <Route path="pengaturan" element={<KhususAdmin><Pengaturan /></KhususAdmin>} />

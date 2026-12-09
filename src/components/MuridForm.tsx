@@ -1,5 +1,6 @@
+import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
-import { Camera, LogOut as Keluar } from "lucide-react";
+import { Camera, LogOut as Keluar, BookUser } from "lucide-react";
 import { hariIni } from "../lib/tanggal";
 import { perkecilGambar, unggahDrive, useGambar } from "../lib/gambar";
 import { useQueryClient } from "@tanstack/react-query";
@@ -154,6 +155,11 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
       )}
     >
       {siswa && <FotoMurid siswa={siswa} boleh={bolehUbah} />}
+      {siswa && (
+        <Link to={`/buku-induk/${siswa.id}`} className="tombol kedua kecil" style={{ alignSelf: "flex-start" }}>
+          <BookUser size={18} /> Buku induk dan riwayat
+        </Link>
+      )}
       {siswa && bolehUbah && siswa.status === "aktif" && !keluar && (
         <button type="button" className="tombol bahaya kecil" style={{ alignSelf: "flex-start" }}
           onClick={() => setKeluar({ jenis: "pindah", tanggal: hariIni(), sekolah: "", alasan: "", nomor: "" })}>

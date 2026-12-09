@@ -1,8 +1,9 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, HeartHandshake, MessageCircle, Plus, Save, UserCheck } from "lucide-react";
+import { BookUser, Camera, HeartHandshake, Plus, Save, UserCheck } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { usePengguna, usePeriodeAktif, useSekolah } from "../lib/data";
+import { usePengguna, usePeriodeAktif } from "../lib/data";
 import { useMuridTerlihat, type MuridTerlihat } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
@@ -10,27 +11,6 @@ import { hariIni } from "../lib/tanggal";
 import { perkecilGambar, unggahDrive, useGambar } from "../lib/gambar";
 import { LABEL_PEMBINAAN, type JenisPembinaan, type Pembinaan as DataPembinaan, type SiswaAsuh } from "../lib/types";
 import { Cari, Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
-
-/** 0812… → 62812… untuk tautan WhatsApp */
-export function nomorWa(no?: string | null): string | null {
-  const d = (no ?? "").replace(/\D/g, "");
-  if (d.length < 9) return null;
-  return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("8") ? "62" + d : d;
-}
-
-function teksWa(p: DataPembinaan, m: MuridTerlihat | undefined, guru: string, sekolah: string) {
-  return [
-    `*${LABEL_PEMBINAAN[p.jenis]}*`,
-    `Murid: ${m?.nama ?? "-"}${m?.rombel ? ` (Kelas ${m.rombel.nama})` : ""}`,
-    `Tanggal: ${tanggalPanjang(p.tanggal, true)}`,
-    p.bertemu_dengan ? `Bertemu dengan: ${p.bertemu_dengan}` : "",
-    `Topik: ${p.topik}`,
-    p.uraian ? `Hasil: ${p.uraian}` : "",
-    p.tindak_lanjut ? `Tindak lanjut: ${p.tindak_lanjut}` : "",
-    "",
-    `— ${guru}, ${sekolah}`,
-  ].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
-}
 
 function Foto({ path }: { path: string }) {
   const url = useGambar(path);
@@ -43,7 +23,6 @@ export default function Pembinaan() {
   const { profil, isPimpinan, akses } = useAuth();
   const qc = useQueryClient();
   const { kabar, tanya } = useToast();
-  const sekolah = useSekolah();
   const guru = usePengguna();
   const { tahunAjaran } = usePeriodeAktif();
   const { murid, memuat } = useMuridTerlihat();
@@ -131,12 +110,6 @@ export default function Pembinaan() {
     }
   }
 
-  function bagikan(p: DataPembinaan, keOrtu: boolean) {
-    const teks = encodeURIComponent(teksWa(p, murid.find((m) => m.id === p.siswa_id), namaGuru(p.guru_id), sekolah.data?.nama ?? ""));
-    const no = keOrtu ? nomorWa(mBuka?.telp_ortu || mBuka?.telp_wali || mBuka?.hp) : null;
-    window.open(no ? `https://wa.me/${no}?text=${teks}` : `https://wa.me/?text=${teks}`, "_blank");
-  }
-
   if (memuat) return <><KepalaHalaman judul="Pembinaan murid" /><Memuat /></>;
 
   return (
@@ -152,7 +125,7 @@ export default function Pembinaan() {
         {tab === "atur" && isPimpinan ? <AturGuruAsuh murid={murid} asuh={asuh.data ?? []} /> : (
           <>
             <Pesan>
-              Catat pertemuan, kunjungan rumah, dan komunikasi dengan orang tua. Hanya Anda, wali kelas murid, guru asuhnya, dan kepala sekolah yang dapat membaca.
+              Catat pertemuan, kunjungan rumah, dan komunikasi dengan orang tua. Bersifat rahasia: hanya Anda, wali kelas murid, guru asuhnya, dan kepala sekolah yang dapat membaca; tidak dicetak di rapor dan tidak dikirim lewat WhatsApp.
             </Pesan>
             <div className="pilih-chip">
               {asuhSaya.size > 0 && <button className={"chip" + (saring === "asuh" ? " terpilih" : "")} onClick={() => setSaring("asuh")}>Asuhan saya ({asuhSaya.size})</button>}
@@ -195,6 +168,7 @@ export default function Pembinaan() {
             <div className="kecil-teks">Ayah: {mBuka.nama_ayah || "-"} · Ibu: {mBuka.nama_ibu || "-"}{mBuka.nama_wali ? ` · Wali: ${mBuka.nama_wali}` : ""}</div>
             <div className="kecil-teks">Telepon orang tua: {mBuka.telp_ortu || mBuka.telp_wali || "-"}</div>
             <div className="kecil-teks">Alamat: {[mBuka.alamat, mBuka.dusun, mBuka.desa].filter(Boolean).join(", ") || "-"}</div>
+            <Link to={`/buku-induk/${mBuka.id}`} className="tombol tipis" style={{ alignSelf: "flex-start", minHeight: 36, padding: 0 }}><BookUser size={16} /> Buku induk</Link>
           </div>
           {(perMurid.get(mBuka.id) ?? []).length === 0 ? <p className="redup">Belum ada catatan pembinaan.</p> : (perMurid.get(mBuka.id) ?? []).map((p) => (
             <div key={p.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
@@ -208,8 +182,6 @@ export default function Pembinaan() {
               {p.tindak_lanjut && <div className="kecil-teks"><strong>Tindak lanjut:</strong> {p.tindak_lanjut}</div>}
               {p.foto_path && <Foto path={p.foto_path} />}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button className="tombol kedua kecil" onClick={() => bagikan(p, true)}><MessageCircle size={16} /> Kirim ke orang tua</button>
-                <button className="tombol kedua kecil" onClick={() => bagikan(p, false)}><MessageCircle size={16} /> Bagikan WA</button>
                 {(p.guru_id === profil?.id || isPimpinan) && <button className="tombol kedua kecil" onClick={() => setForm(p)}>Ubah</button>}
               </div>
             </div>

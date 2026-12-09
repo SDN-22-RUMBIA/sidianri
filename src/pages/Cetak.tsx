@@ -27,7 +27,7 @@ export default function Cetak() {
   const [bulan, setBulan] = useState(cari.get("bulan") ?? hariIni().slice(0, 7));
   const [kertas, setKertas] = useState<"F4" | "A4">("F4");
   const [bagian, setBagian] = useState<Bagian[]>(["sampul", "identitas", "hasil", "grafik"]);
-  const [muridId, setMuridId] = useState("semua");
+  const [muridId, setMuridId] = useState(cari.get("murid") ?? "semua");
   const [kop, setKop] = useState(false);
   const [tempat, setTempat] = useState("");
   const [tanggal, setTanggal] = useState("");
