@@ -9,6 +9,7 @@ import { supabase, pesanGalat } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
 import { simpanAtauAntre } from "../lib/antrean";
 import type { Rapor as DataRapor } from "../lib/types";
+import { cekKelengkapan, teksKurang, useKelengkapanKelas } from "../lib/penilaian";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
 type Tab = "kehadiran" | "ekskul" | "kokurikuler" | "catatan" | "selesai";
@@ -178,15 +179,29 @@ export default function Rapor() {
     kabar("Kehadiran rapor diisi dari absensi harian");
   }
 
-  // kelengkapan
+  // kelengkapan: nilai akhir, penilaian (komponen), centang TP, catatan wali
   const jmlMapel = isi.mapel.length;
-  const nilaiLengkap = (s: MuridKelas) => isi.mapel.filter((m) => nilai.data?.some((n) => n.siswa_id === s.id && n.mapel_id === m.id && n.nilai !== null)).length;
-  const kurang = isi.murid.filter((s) => nilaiLengkap(s) < jmlMapel || !petaRapor.get(s.id)?.catatan_wali);
+  const lengkap = useKelengkapanKelas(rid || undefined, semester?.id);
+  const namaMapel = (id: string) => { const m = isi.mapel.find((x) => x.id === id); return m?.singkatan || m?.nama || "Mapel"; };
+  const kurang = useMemo(() => isi.murid.map((s) => ({
+    s, mapel: cekKelengkapan(s.id, isi.mapel.map((m) => m.id), lengkap, nilai.data ?? []), catatan: Boolean(petaRapor.get(s.id)?.catatan_wali),
+  })).filter((x) => x.mapel.length || !x.catatan), [isi.murid, isi.mapel, lengkap, nilai.data, petaRapor]);
+  const mapelKurang = useMemo(() => {
+    const per = new Map<string, number>();
+    for (const x of kurang) for (const k of x.mapel) per.set(k.mapelId, (per.get(k.mapelId) ?? 0) + 1);
+    return [...per.entries()];
+  }, [kurang]);
+  const belumSiap = !lengkap.memuat && kurang.length > 0;
 
   const teksPakta = `Saya, ${profil?.nama ?? ""}, wali kelas ${r?.nama ?? ""}, menyatakan bahwa nilai dan rapor semester ini telah saya laporkan dan disetujui secara lisan oleh Kepala Sekolah pada ${tanggalPanjang(tglLisan, true)}. Saya bertanggung jawab penuh atas kebenaran pernyataan ini.`;
 
   async function ajukan() {
     if (cara === "lisan" && !pakta) return kabar("Centang pernyataan terlebih dahulu", "salah");
+    if (lengkap.memuat) return kabar("Tunggu, kelengkapan nilai sedang diperiksa", "info");
+    if (belumSiap) {
+      if (!isAdmin) return kabar("Masih ada nilai, centang TP, atau catatan yang kosong. Lengkapi dulu (lihat daftar merah).", "salah");
+      if (!(await tanya({ judul: "Data belum lengkap", isi: `${kurang.length} murid masih punya isian kosong. Operator tetap bisa mengajukan; yakin lanjut?`, ya: "Tetap ajukan", bahaya: true }))) return;
+    }
     const s = sekolah.data;
     const tgl = semester?.tanggal_rapor ?? new Date().toISOString().slice(0, 10);
     const isiBaru = isi.murid.map((m) => {
@@ -337,19 +352,34 @@ export default function Rapor() {
                       <h2>Kelengkapan kelas {r?.nama}</h2>
                       <p>{isi.murid.length} murid · {jmlMapel} mapel · tanggal rapor {tanggalPanjang(semester?.tanggal_rapor)}</p>
                       {!semester?.tanggal_rapor && <Pesan jenis="peringatan">Tanggal rapor belum diatur operator (Pengaturan → Tahun ajaran). Bila tetap diselesaikan, tanggal hari ini yang dipakai.</Pesan>}
-                      {kurang.length === 0 ? (
-                        <Pesan jenis="berhasil">Semua nilai dan catatan wali kelas sudah terisi.</Pesan>
+                      {lengkap.memuat ? <Memuat /> : kurang.length === 0 ? (
+                        <Pesan jenis="berhasil">Semua nilai akhir, penilaian, centang TP, dan catatan wali kelas sudah terisi. Rapor siap diajukan.</Pesan>
                       ) : (
-                        <div className="bungkus-tabel">
-                          <table className="tabel">
-                            <thead><tr><th>Murid</th><th>Nilai terisi</th><th>Catatan</th></tr></thead>
-                            <tbody>
-                              {kurang.map((s) => (
-                                <tr key={s.id}><td>{s.nama}</td><td>{nilaiLengkap(s)} / {jmlMapel}</td><td>{petaRapor.get(s.id)?.catatan_wali ? "Ada" : "Belum"}</td></tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                        <>
+                          <Pesan jenis="salah">
+                            Rapor belum bisa diajukan: {kurang.length} murid masih punya isian kosong{mapelKurang.length ? ` di ${mapelKurang.length} mapel` : ""}.
+                            Minta guru mapel melengkapi di menu Nilai (tab Input nilai dan Centang TP).
+                          </Pesan>
+                          {mapelKurang.length > 0 && (
+                            <div className="pilih-chip">
+                              {mapelKurang.map(([mid, n]) => <span key={mid} className="lencana merah">{namaMapel(mid)} · {n} murid</span>)}
+                            </div>
+                          )}
+                          <div className="bungkus-tabel">
+                            <table className="tabel">
+                              <thead><tr><th>Murid</th><th>Yang masih kosong</th><th>Catatan wali</th></tr></thead>
+                              <tbody>
+                                {kurang.map(({ s, mapel, catatan }) => (
+                                  <tr key={s.id}>
+                                    <td>{s.nama}</td>
+                                    <td style={{ color: "var(--merah)" }}>{mapel.length ? mapel.map((k) => `${namaMapel(k.mapelId)}: ${teksKurang(k)}`).join("; ") : "-"}</td>
+                                    <td style={{ color: catatan ? undefined : "var(--merah)", fontWeight: catatan ? 400 : 700 }}>{catatan ? "Ada" : "Belum"}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
                       )}
                     </div>
                     <Link className="tombol pelita" to={`/cetak?kelas=${rid}`}><Printer size={20} /> Pratinjau dan cetak rapor</Link>
@@ -384,7 +414,8 @@ export default function Rapor() {
                             <span className="kecil-teks redup">Pemberitahuan otomatis masuk ke akun kepala sekolah, dan tercatat di log.</span>
                           </div>
                         )}
-                        <button className="tombol utama" onClick={ajukan} disabled={cara === "lisan" && !pakta}>
+                        {belumSiap && <Pesan jenis="salah">Tombol terkunci sampai semua isian di atas lengkap{isAdmin ? " (operator tetap bisa mengajukan)" : ""}.</Pesan>}
+                        <button className="tombol utama" onClick={ajukan} disabled={(cara === "lisan" && !pakta) || lengkap.memuat || (belumSiap && !isAdmin)}>
                           <Lock size={20} /> {cara === "akun" ? "Kirim ke Kepala Sekolah" : "Setujui dengan Pakta Integritas"}
                         </button>
                       </div>

@@ -39,11 +39,31 @@ export function usePenilaian(rid?: string, mid?: string, sid?: string) {
   const capaian = useQuery(q<CapaianTP>("capaian_tp", k, f, "id, tp_id, siswa_id, tercapai"));
   const bobotQ = useQuery(q<Bobot & { id: string }>("bobot_nilai", k, f));
   const bobot: Bobot = bobotQ.data?.[0] ?? BOBOT_BAWAAN;
-  return { tp, komponen, nilai, capaian, bobotQ, bobot, kunci: k };
+  const diajarkanQ = useQuery(q<{ tp_id: string; tanggal: string }>("jurnal_mengajar", [...k, "tp"], f, "tp_id, tanggal"));
+  /** TP yang tercatat diajarkan di jurnal: jumlah pertemuan dan tanggal terakhir. */
+  const diajarkan = new Map<string, { kali: number; terakhir: string }>();
+  for (const j of diajarkanQ.data ?? []) {
+    if (!j.tp_id) continue;
+    const a = diajarkan.get(j.tp_id) ?? { kali: 0, terakhir: "" };
+    diajarkan.set(j.tp_id, { kali: a.kali + 1, terakhir: j.tanggal > a.terakhir ? j.tanggal : a.terakhir });
+  }
+  return { tp, komponen, nilai, capaian, bobotQ, bobot, diajarkan, kunci: k };
 }
 
 export function useRemediKelas(rid?: string, sid?: string) {
   return useQuery(q<Remedi>("nilai_remedi", [rid, sid], { rombel_id: rid, semester_id: sid }, "id, siswa_id, mapel_id, nilai_perbaikan, catatan, tanggal"));
+}
+
+/** Daftar TP satu kelas-mapel-semester (berbagi cache dengan menu Nilai). */
+export function useDaftarTP(rid?: string, mid?: string, sid?: string) {
+  return useQuery(q<TP>("tujuan_pembelajaran", [rid, mid, sid], { rombel_id: rid, mapel_id: mid, semester_id: sid }, "*", true, "urutan"));
+}
+
+/** Status TP: siap dinilai bila sudah diajarkan (jurnal) tetapi belum ada penilaian yang dikaitkan. */
+export function statusTP(tpId: string, diajarkan: Map<string, { kali: number }>, komponen: Komponen[]) {
+  const dinilai = komponen.some((k) => k.tp_id === tpId);
+  if (dinilai) return "dinilai" as const;
+  return diajarkan.has(tpId) ? ("siap" as const) : ("belum" as const);
 }
 
 /** Persentase hadir per murid dari absensi harian semester ini (H dibagi semua hari tercatat). */
@@ -119,4 +139,59 @@ export function deskripsiTP(pgl: string, akhir: number | null, kktp: number, tp:
   const k1 = `Ananda ${pgl} menunjukkan penguasaan yang ${n >= 90 ? "sangat baik" : "baik"} dalam ${gabung(ya.slice(0, maks).map(label))}.`;
   if (!tidak.length) return `${k1} Ananda siap mengembangkan materi ini ke tingkat yang lebih menantang.`;
   return `${k1} Perlu ${n < kktp ? "bimbingan" : "peningkatan"} dalam ${gabung(tidak.slice(0, maks).map(label))}.`;
+}
+
+/* ── Kelengkapan penilaian satu kelas (semua mapel) ─────────────────────────── */
+export type Kekurangan = { mapelId: string; nilaiKosong: number; tpKosong: string[]; akhirKosong: boolean };
+
+/** Komponen, nilai, TP, dan centang seluruh mapel satu kelas pada satu semester. */
+export function useKelengkapanKelas(rid?: string, sid?: string) {
+  const ambil = <T,>(tabel: string, kolom: string) => useQuery({
+    enabled: Boolean(rid && sid),
+    queryKey: [tabel, rid, sid, "kelas"],
+    staleTime: 0,
+    queryFn: async () => {
+      const semua: T[] = [];
+      for (let dari = 0; ; dari += 1000) {
+        const { data, error } = await supabase.from(tabel).select(kolom).eq("rombel_id", rid!).eq("semester_id", sid!).order("id").range(dari, dari + 999);
+        if (error) throw error;
+        semua.push(...((data ?? []) as T[]));
+        if (!data || data.length < 1000) return semua;
+      }
+    },
+  });
+  const komponen = ambil<Pick<Komponen, "id" | "mapel_id">>("komponen_nilai", "id, mapel_id");
+  const nilai = ambil<NilaiKomponen>("nilai_komponen", "id, komponen_id, siswa_id, nilai");
+  const tp = ambil<Pick<TP, "id" | "mapel_id" | "kode" | "urutan">>("tujuan_pembelajaran", "id, mapel_id, kode, urutan");
+  const capaian = ambil<CapaianTP>("capaian_tp", "id, tp_id, siswa_id, tercapai");
+  return {
+    memuat: komponen.isLoading || nilai.isLoading || tp.isLoading || capaian.isLoading,
+    komponen: komponen.data ?? [], nilai: nilai.data ?? [], capaian: capaian.data ?? [],
+    tp: [...(tp.data ?? [])].sort((a, b) => a.urutan - b.urutan),
+  };
+}
+
+/** Daftar kekurangan per murid per mapel: penilaian kosong, TP belum dicentang, nilai akhir kosong. */
+export function cekKelengkapan(
+  siswaId: string, mapelIds: string[], d: ReturnType<typeof useKelengkapanKelas>, nilaiAkhir: { siswa_id: string; mapel_id: string; nilai: number | null }[],
+): Kekurangan[] {
+  const terisi = new Set(d.nilai.filter((n) => n.siswa_id === siswaId && n.nilai !== null).map((n) => n.komponen_id));
+  const dicentang = new Set(d.capaian.filter((c) => c.siswa_id === siswaId).map((c) => c.tp_id));
+  const hasil: Kekurangan[] = [];
+  for (const mid of mapelIds) {
+    const nilaiKosong = d.komponen.filter((k) => k.mapel_id === mid && !terisi.has(k.id)).length;
+    const tpKosong = d.tp.filter((t) => t.mapel_id === mid && !dicentang.has(t.id)).map((t) => t.kode);
+    const akhirKosong = !nilaiAkhir.some((n) => n.siswa_id === siswaId && n.mapel_id === mid && n.nilai !== null);
+    if (nilaiKosong || tpKosong.length || akhirKosong) hasil.push({ mapelId: mid, nilaiKosong, tpKosong, akhirKosong });
+  }
+  return hasil;
+}
+
+/** Kalimat singkat satu kekurangan, mis. "2 penilaian kosong, centang TP1, TP3 belum". */
+export function teksKurang(k: Kekurangan) {
+  const b: string[] = [];
+  if (k.akhirKosong) b.push("nilai akhir kosong");
+  if (k.nilaiKosong) b.push(`${k.nilaiKosong} penilaian kosong`);
+  if (k.tpKosong.length) b.push(`centang ${k.tpKosong.join(", ")} belum`);
+  return b.join(", ");
 }

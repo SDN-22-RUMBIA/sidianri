@@ -13,6 +13,7 @@ import { supabase, pesanGalat } from "../lib/supabase";
 import { unduhExcel } from "../lib/excel";
 import type { AbsensiMapel, Jurnal as DataJurnal, StatusHadir } from "../lib/types";
 import { useQuery } from "@tanstack/react-query";
+import { useDaftarTP } from "../lib/penilaian";
 import { KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
 const JAM = ["1–2", "3–4", "5–6", "7–8"];
@@ -27,8 +28,8 @@ function Area({ label, nilai, ubah, baris = 3, placeholder }: { label: string; n
   );
 }
 
-type Isian = { id?: string; jam_ke: string; mapel_id: string; tp: string; kegiatan: string; refleksi: string; kendala: string; tindak_lanjut: string };
-const KOSONG: Isian = { jam_ke: "1–2", mapel_id: "", tp: "", kegiatan: "", refleksi: "", kendala: "", tindak_lanjut: "" };
+type Isian = { id?: string; jam_ke: string; mapel_id: string; tp_id: string; tp: string; kegiatan: string; refleksi: string; kendala: string; tindak_lanjut: string };
+const KOSONG: Isian = { jam_ke: "1–2", mapel_id: "", tp_id: "", tp: "", kegiatan: "", refleksi: "", kendala: "", tindak_lanjut: "" };
 
 /** Layar kepala sekolah: semua jurnal per tanggal, beri catatan. */
 function SemuaJurnal() {
@@ -149,8 +150,16 @@ export default function Jurnal() {
   }, [isi.murid, absenJam.data, absen.data, d.jam_ke]);
   const tampilAbsenJam = wajibAbsenJam || absenJamBuka;
 
+  const daftarTP = useDaftarTP(rid || undefined, d.mapel_id || undefined, semester?.id);
+  const tpTerpilih = (daftarTP.data ?? []).find((t) => t.id === d.tp_id);
+  const labelTP = (t: { kode: string; ringkas: string | null; rumusan: string }) => `${t.kode} ${t.ringkas?.trim() || t.rumusan.trim()}`;
+  const kaliDiajar = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const x of jurnalKelas.data ?? []) if (x.tp_id && x.id !== d.id) n.set(x.tp_id, (n.get(x.tp_id) ?? 0) + 1);
+    return n;
+  }, [jurnalKelas.data, d.id]);
   const saranTp = useMemo(
-    () => [...new Set((jurnalKelas.data ?? []).filter((x) => x.mapel_id === d.mapel_id && x.tp).map((x) => x.tp as string))],
+    () => [...new Set((jurnalKelas.data ?? []).filter((x) => x.mapel_id === d.mapel_id && x.tp && !x.tp_id).map((x) => x.tp as string))],
     [jurnalKelas.data, d.mapel_id],
   );
 
@@ -160,7 +169,7 @@ export default function Jurnal() {
 
   function ubahIsian(x: DataJurnal) {
     setD({
-      id: x.id, jam_ke: x.jam_ke, mapel_id: x.mapel_id ?? "", tp: x.tp ?? "", kegiatan: x.kegiatan ?? "",
+      id: x.id, jam_ke: x.jam_ke, mapel_id: x.mapel_id ?? "", tp_id: x.tp_id ?? "", tp: x.tp_id ? (x.tp ?? "").split(" — ").slice(1).join(" — ") : x.tp ?? "", kegiatan: x.kegiatan ?? "",
       refleksi: x.refleksi ?? "", kendala: x.kendala ?? "", tindak_lanjut: x.tindak_lanjut ?? "",
     });
     setLebih(Boolean(x.refleksi || x.kendala || x.tindak_lanjut));
@@ -170,7 +179,8 @@ export default function Jurnal() {
   async function simpan() {
     if (!r || !semester) return;
     if (!d.mapel_id) return kabar("Pilih mata pelajaran", "salah");
-    if (!d.tp.trim() && !d.kegiatan.trim()) return kabar("Isi TP/materi atau kegiatan pembelajaran", "salah");
+    if (!d.tp_id && !d.tp.trim() && !d.kegiatan.trim()) return kabar("Pilih TP atau isi materi/kegiatan pembelajaran", "salah");
+    const teksTp = tpTerpilih ? labelTP(tpTerpilih) + (d.tp.trim() ? ` — ${d.tp.trim()}` : "") : d.tp.trim();
     const lain = hariItu.find((x) => x.jam_ke === d.jam_ke && x.id !== d.id);
     if (lain && lain.guru_id !== profil?.id && !isAdmin) return kabar(`Jam ${d.jam_ke} sudah diisi guru lain`, "salah");
     setProses(true);
@@ -178,7 +188,7 @@ export default function Jurnal() {
       const baris = {
         id: d.id ?? lain?.id ?? crypto.randomUUID(), rombel_id: r.id, semester_id: semester.id, mapel_id: d.mapel_id,
         guru_id: (lain ?? hariItu.find((x) => x.id === d.id))?.guru_id ?? profil!.id,
-        tanggal, jam_ke: d.jam_ke, tp: d.tp.trim() || null, kegiatan: d.kegiatan.trim() || null,
+        tanggal, jam_ke: d.jam_ke, tp: teksTp || null, tp_id: tpTerpilih?.id ?? null, kegiatan: d.kegiatan.trim() || null,
         refleksi: d.refleksi.trim() || null, kendala: d.kendala.trim() || null, tindak_lanjut: d.tindak_lanjut.trim() || null,
       };
       const hasil = await simpanAtauAntre("jurnal_mengajar", [baris], "rombel_id,tanggal,jam_ke", `Jurnal ${r.nama} ${tanggal}`);
@@ -191,7 +201,7 @@ export default function Jurnal() {
       if (hasil === "antre") kabar("Tersimpan di HP, terkirim otomatis saat ada sinyal", "info");
       else {
         qc.invalidateQueries({ queryKey: ["jurnal"] });
-        kabar("Jurnal tersimpan");
+        kabar(tpTerpilih ? `Jurnal tersimpan. ${tpTerpilih.kode} tercatat diajarkan dan siap dinilai di menu Nilai.` : "Jurnal tersimpan");
       }
       const berikut = JAM[JAM.indexOf(d.jam_ke) + 1] ?? d.jam_ke;
       setD({ ...KOSONG, jam_ke: berikut, mapel_id: d.mapel_id });
@@ -271,9 +281,32 @@ export default function Jurnal() {
                   })}
                 </div>
               </div>
-              <Pilihan label="Mata pelajaran" nilai={d.mapel_id} ubah={(v) => setD({ ...d, mapel_id: v })} pilihan={mapelBoleh.map((m) => ({ nilai: m.id, label: m.nama }))} />
+              <Pilihan label="Mata pelajaran" nilai={d.mapel_id} ubah={(v) => setD({ ...d, mapel_id: v, tp_id: "" })} pilihan={mapelBoleh.map((m) => ({ nilai: m.id, label: m.nama }))} />
+              {(daftarTP.data ?? []).length > 0 ? (
+                <div className="isian">
+                  <span>Tujuan pembelajaran (dari Daftar TP)</span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {(daftarTP.data ?? []).map((t) => {
+                      const pilih = d.tp_id === t.id;
+                      const kali = kaliDiajar.get(t.id) ?? 0;
+                      return (
+                        <button key={t.id} type="button" aria-pressed={pilih} onClick={() => setD({ ...d, tp_id: pilih ? "" : t.id })}
+                          style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "left", minHeight: 52, padding: "8px 12px", borderRadius: 14, cursor: "pointer",
+                            border: `2px solid ${pilih ? UNGU : "var(--garis)"}`, background: pilih ? "#F1EBFD" : "#fff", color: "var(--teks)", font: "inherit" }}>
+                          <span className="lencana biru" style={{ flex: "none" }}>{t.kode}</span>
+                          <span style={{ flex: 1, fontSize: 15, fontWeight: pilih ? 700 : 500 }}>{t.ringkas?.trim() || t.rumusan}</span>
+                          {kali > 0 && <span className="kecil-teks redup" style={{ flex: "none" }}>{kali}× bulan ini</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <small className="redup">TP yang dipilih tercatat sudah diajarkan dan muncul sebagai “siap dinilai” di menu Nilai.</small>
+                </div>
+              ) : (
+                <Pesan>Daftar TP mapel ini belum diisi. Isi di menu Nilai → Daftar TP supaya TP bisa dipilih di sini.</Pesan>
+              )}
               <label className="isian">
-                <span>Tujuan pembelajaran / materi</span>
+                <span>{(daftarTP.data ?? []).length ? (d.tp_id ? "Materi/sub-bahasan (boleh kosong)" : "Atau tulis materi sendiri") : "Tujuan pembelajaran / materi"}</span>
                 <input list="saran-tp" value={d.tp} onChange={(e) => setD({ ...d, tp: e.target.value })} placeholder="mis. Menentukan pecahan senilai dengan gambar" />
                 <datalist id="saran-tp">{saranTp.map((t) => <option key={t} value={t} />)}</datalist>
               </label>

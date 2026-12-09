@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
+import { AlarmClock, ArrowRight, Check, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
-import { hariIni } from "../lib/tanggal";
+import { hariIni, keDate } from "../lib/tanggal";
 import { daftarMenu, type ItemMenu } from "../lib/menu";
 import { useFokusSekolah } from "../lib/raporPendidikan";
 import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
 import { IkonWarna, type NamaIkon } from "../components/IkonWarna";
-import { Lembar, StatusSinkron } from "../components/ui";
+import { Lembar, Pesan, StatusSinkron } from "../components/ui";
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
   let q = supabase.from(tabel).select("*", { count: "exact", head: true });
@@ -128,6 +128,54 @@ function KelasSaya() {
         ))
       )}
     </div>
+  );
+}
+
+/** Sisa hari sampai data semester terkunci otomatis (null bila tidak diatur atau sudah lewat). */
+function useSisaKunci() {
+  const { semester } = usePeriodeAktif();
+  const k = semester?.kunci_otomatis;
+  if (!k) return { sisa: null, tanggal: null };
+  const sisa = Math.round((keDate(k).getTime() - keDate(hariIni()).getTime()) / 86400000);
+  return { sisa: sisa >= 0 ? sisa : null, tanggal: k };
+}
+
+const teksSisa = (sisa: number) => (sisa === 0 ? "Hari ini hari terakhir" : sisa === 1 ? "Besok hari terakhir" : `${sisa} hari lagi`);
+
+/** Pengingat batas input: tampil 7 hari terakhir; muncul sebagai jendela sekali pada H-7 dan H-1. */
+function PengingatKunci() {
+  const { sisa, tanggal } = useSisaKunci();
+  const { isPimpinan } = useAuth();
+  const kunciLokal = tanggal && (sisa === 7 || sisa === 1) ? `sidianri-pengingat-${tanggal}-${sisa}` : null;
+  const [jendela, setJendela] = useState(false);
+  useEffect(() => {
+    try { if (kunciLokal && !localStorage.getItem(kunciLokal)) setJendela(true); } catch { /* abaikan */ }
+  }, [kunciLokal]);
+  if (sisa === null || sisa > 7) return null;
+  const mendesak = sisa <= 1;
+  const tutup = () => { try { if (kunciLokal) localStorage.setItem(kunciLokal, "1"); } catch { /* abaikan */ } setJendela(false); };
+  const isi = isPimpinan
+    ? "Pastikan semua guru sudah melengkapi nilai, centang TP, dan rapor. Pantau progres di menu Pantauan."
+    : "Lengkapi nilai, centang TP, kokurikuler, dan catatan wali kelas. Setelah tanggal ini data semester terkunci dan hanya bisa dibuka kepala sekolah.";
+  return (
+    <>
+      <Link to={isPimpinan ? "/pantauan" : "/nilai"} className={"pesan " + (mendesak ? "salah" : "peringatan")}
+        style={{ textDecoration: "none", alignItems: "center", fontSize: 16 }}>
+        <AlarmClock size={26} style={{ flex: "none" }} />
+        <span style={{ flex: 1 }}>
+          <strong>Batas input: {teksSisa(sisa)}</strong> ({tanggalPanjang(tanggal)}).<br />
+          <span className="kecil-teks">{isi}</span>
+        </span>
+        <ChevronRight size={20} style={{ flex: "none" }} />
+      </Link>
+      {jendela && (
+        <Lembar judul={sisa === 1 ? "Besok data semester terkunci" : "Seminggu lagi data semester terkunci"} tutup={tutup}
+          kaki={<><button className="tombol kedua" onClick={tutup}>Nanti saja</button><Link className="tombol utama" to={isPimpinan ? "/pantauan" : "/nilai"} onClick={tutup}>{isPimpinan ? "Buka Pantauan" : "Buka Nilai"}</Link></>}>
+          <Pesan jenis={mendesak ? "salah" : "peringatan"}>Kunci otomatis: {tanggalPanjang(tanggal)}.</Pesan>
+          <p>{isi}</p>
+        </Lembar>
+      )}
+    </>
   );
 }
 
@@ -292,6 +340,7 @@ export default function Beranda() {
       <main className="isi angkat">
         {q.trim() ? <HasilCari q={q} menu={menu} /> : (
           <>
+            <PengingatKunci />
             <Spanduk />
             <div className="kartu menonjol">
               <div className="kartu-judul">

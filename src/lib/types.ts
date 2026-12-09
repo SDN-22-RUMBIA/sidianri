@@ -247,6 +247,7 @@ export interface Jurnal {
   tanggal: string;
   jam_ke: string;
   tp: string | null;
+  tp_id: string | null;
   kegiatan: string | null;
   refleksi: string | null;
   kendala: string | null;

@@ -9,7 +9,7 @@ import { simpanAtauAntre } from "../lib/antrean";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../lib/excel";
 import type { NilaiAkhir } from "../lib/types";
 import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
-import { SINGKAT_JENIS, URUT_JENIS, deskripsiTP, hitungMurid, useKehadiranPersen, usePenilaian, useRemediKelas, usulCentang } from "../lib/penilaian";
+import { SINGKAT_JENIS, URUT_JENIS, cekKelengkapan, deskripsiTP, hitungMurid, useKehadiranPersen, useKelengkapanKelas, usePenilaian, useRemediKelas, usulCentang } from "../lib/penilaian";
 import { KartuBobot, TabCentang, TabInput, TabRemedi, TabTP } from "./nilai/Penilaian";
 
 type Tab = "akhir" | "tp" | "input" | "centang" | "remedi";
@@ -71,7 +71,7 @@ function BarisNilai({
           onBlur={() => { if (!salah && angka !== (n?.nilai ?? null)) kirim({ nilai: angka }); }}
           style={{
             width: 84, minHeight: 56, fontSize: 24, fontWeight: 800, textAlign: "center", borderRadius: 14,
-            border: `2px solid ${salah ? "var(--merah)" : bawah ? "var(--oranye)" : "var(--garis)"}`, background: "#fff",
+            border: `2px solid ${salah || nilai === "" ? "var(--merah)" : bawah ? "var(--oranye)" : "var(--garis)"}`, background: nilai === "" ? "var(--merah-muda)" : "#fff",
           }}
         />
       </div>
@@ -134,6 +134,25 @@ export default function Nilai() {
     return `Hitungan: ${h.akhir ?? "-"}${bag.length ? ` (${bag.join(" · ")})` : ""}`;
   };
   const terisi = isi.murid.filter((s) => nilaiMapel.find((n) => n.siswa_id === s.id && n.nilai !== null)).length;
+
+  // tanda merah: mapel lain dari data sekelas; mapel terpilih dari data yang sedang disunting (lebih segar)
+  const lengkap = useKelengkapanKelas(rid || undefined, semester?.id);
+  useEffect(() => { qc.invalidateQueries({ queryKey: ["komponen_nilai", rid, semester?.id, "kelas"] }); qc.invalidateQueries({ queryKey: ["nilai_komponen", rid, semester?.id, "kelas"] });
+    qc.invalidateQueries({ queryKey: ["capaian_tp", rid, semester?.id, "kelas"] }); qc.invalidateQueries({ queryKey: ["tujuan_pembelajaran", rid, semester?.id, "kelas"] }); }, [mid, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapelKurang = useMemo(() => new Set(lengkap.memuat ? [] : isi.murid.flatMap((s) => cekKelengkapan(s.id, isi.mapel.map((x) => x.id), lengkap, nilai.data ?? []).map((k) => k.mapelId))),
+    [lengkap, isi.murid, isi.mapel, nilai.data]);
+  const tpKosong = (sid: string) => (d.tp.data ?? []).filter((t) => !d.capaian.data?.some((c) => c.siswa_id === sid && c.tp_id === t.id)).map((t) => t.kode);
+  const jmlNilaiKosong = isi.murid.reduce((a, s) => a + komponen.filter((k) => !(d.nilai.data ?? []).some((n) => n.komponen_id === k.id && n.siswa_id === s.id && n.nilai !== null)).length, 0);
+  const jmlTpKosong = isi.murid.reduce((a, s) => a + tpKosong(s.id).length, 0);
+  const merah: Partial<Record<Tab, number>> = { input: jmlNilaiKosong, centang: jmlTpKosong, akhir: isi.murid.length - terisi };
+  const kurangMurid = (sid: string) => {
+    const b: string[] = [];
+    const h = rincian.get(sid);
+    if (h?.kosong.length) b.push(`nilai ${h.kosong.map((j) => SINGKAT_JENIS[j]).join(", ")}`);
+    const t = tpKosong(sid);
+    if (t.length) b.push(`centang ${t.join(", ")}`);
+    return b.length ? b.join(" · ") : undefined;
+  };
 
   async function simpan(siswaId: string, ubah: { nilai?: number | null; capaian?: string | null }) {
     const ada = nilaiMapel.find((n) => n.siswa_id === siswaId);
@@ -250,12 +269,14 @@ export default function Nilai() {
             <div className="kisi-isian dua">
               <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={daftar.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />
               <Pilihan label="Mata pelajaran" nilai={mid} ubah={setMid}
-                pilihan={mapelLihat.map((x) => ({ nilai: x.id, label: x.nama + (mapelBoleh.some((y) => y.id === x.id) ? "" : " (lihat saja)") }))} />
+                pilihan={mapelLihat.map((x) => ({ nilai: x.id, label: (mapelKurang.has(x.id) ? "🔴 " : "") + x.nama + (mapelBoleh.some((y) => y.id === x.id) ? "" : " (lihat saja)") }))} />
             </div>
             {m && r && semester && (
               <div className="pilih-chip">
                 {([["akhir", "Nilai akhir"], ["tp", "Daftar TP"], ["input", "Input nilai"], ["centang", "Centang TP"], ["remedi", "Remedi"]] as [Tab, string][]).map(([k, l]) => (
-                  <button key={k} className={"chip" + (tab === k ? " terpilih" : "")} onClick={() => setTab(k)}>{l}</button>
+                  <button key={k} className={"chip" + (tab === k ? " terpilih" : "")} onClick={() => setTab(k)}>
+                    {l}{(merah[k] ?? 0) > 0 && <span className="titik-merah" aria-label={`${merah[k]} kosong`}>{merah[k]}</span>}
+                  </button>
                 ))}
               </div>
             )}
@@ -295,7 +316,7 @@ export default function Nilai() {
                 {isi.murid.map((s) => (
                   <BarisNilai key={s.id + mid} s={s} n={nilaiMapel.find((x) => x.siswa_id === s.id)} kktp={m?.kktpEfektif ?? 70} boleh={boleh}
                     simpan={(u) => simpan(s.id, u)} rincian={teksRincian(s.id)}
-                    kurang={rincian.get(s.id)?.kosong.length ? rincian.get(s.id)!.kosong.map((j) => SINGKAT_JENIS[j]).join(", ") : undefined} />
+                    kurang={kurangMurid(s.id)} />
                 ))}
               </div>
             )}

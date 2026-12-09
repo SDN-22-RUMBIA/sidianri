@@ -9,9 +9,10 @@ import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../../lib/excel";
 import type { MapelKelas, MuridKelas } from "../../lib/kelas";
 import type { NilaiAkhir, Rombel } from "../../lib/types";
 import {
-  LABEL_JENIS, SINGKAT_JENIS, URUT_JENIS, hitungMurid, usulCentang, type Bobot, type Komponen, type JenisKomponen, type Remedi, type TP, type usePenilaian,
+  LABEL_JENIS, SINGKAT_JENIS, URUT_JENIS, hitungMurid, statusTP, usulCentang, type Bobot, type Komponen, type JenisKomponen, type Remedi, type TP, type usePenilaian,
 } from "../../lib/penilaian";
 import { Isian, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../../components/ui";
+import { tanggalPanjang } from "../../lib/format";
 
 type Data = ReturnType<typeof usePenilaian>;
 type Dasar = { r: Rombel; m: MapelKelas; sid: string; boleh: boolean; murid: MuridKelas[]; terkunci: (s: MuridKelas) => boolean; d: Data };
@@ -65,6 +66,11 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
           <button className="tombol kedua kecil" onClick={() => setTempel("")}><ClipboardList size={18} /> Tempel banyak TP</button>
         </div>
       )}
+      {tp.some((t) => statusTP(t.id, d.diajarkan, d.komponen.data ?? []) === "siap") && (
+        <Pesan jenis="peringatan">
+          {tp.filter((t) => statusTP(t.id, d.diajarkan, d.komponen.data ?? []) === "siap").map((t) => t.kode).join(", ")} sudah diajarkan (tercatat di jurnal) tetapi belum punya penilaian. Buat penilaiannya di tab Input nilai.
+        </Pesan>
+      )}
       {d.tp.isLoading ? <Memuat /> : tp.length === 0 ? (
         <div className="kartu"><Kosong ikon={ClipboardList} judul="Belum ada TP" ket="Tambahkan tujuan pembelajaran semester ini. TP dipakai untuk menautkan penilaian, centang capaian, dan deskripsi rapor." /></div>
       ) : (
@@ -74,6 +80,18 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
               style={{ gap: 4, textAlign: "left", border: 0, cursor: boleh ? "pointer" : "default", color: "var(--teks)", padding: 14 }}>
               <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}><span className="lencana biru">{t.kode}</span><strong style={{ flex: 1 }}>{t.rumusan}</strong></div>
               <span className="kecil-teks redup">Di rapor: {t.ringkas || <em>(memakai rumusan lengkap)</em>}</span>
+              {(() => {
+                const st = statusTP(t.id, d.diajarkan, d.komponen.data ?? []);
+                const a = d.diajarkan.get(t.id);
+                return (
+                  <span style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                    <span className={"lencana " + (st === "dinilai" ? "hijau" : st === "siap" ? "oranye" : "abu")}>
+                      {st === "dinilai" ? "Sudah dinilai" : st === "siap" ? "Siap dinilai" : "Belum diajarkan"}
+                    </span>
+                    {a && <span className="kecil-teks redup">Diajarkan {a.kali}× · terakhir {tanggalPanjang(a.terakhir)}</span>}
+                  </span>
+                );
+              })()}
             </button>
           ))}
         </div>
@@ -210,11 +228,15 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
   }
 
   const terisi = k ? murid.filter((s) => nilaiK(s.id) !== null).length : 0;
+  const siap = (d.tp.data ?? []).filter((t) => statusTP(t.id, d.diajarkan, komponen) === "siap");
   return (
     <>
+      {boleh && siap.length > 0 && (
+        <Pesan jenis="peringatan">Siap dinilai (sudah diajarkan): {siap.map((t) => `${t.kode} ${t.ringkas || t.rumusan}`).join("; ")}. Tekan “Penilaian” untuk menilainya.</Pesan>
+      )}
       {boleh && (
         <div className="baris-tombol">
-          <button className="tombol utama kecil" onClick={() => setForm({ jenis: "uh", judul: `UH ${komponen.filter((x) => x.jenis === "uh").length + 1}` })}><Plus size={18} /> Penilaian</button>
+          <button className="tombol utama kecil" onClick={() => setForm({ jenis: "uh", judul: `UH ${komponen.filter((x) => x.jenis === "uh").length + 1}`, tp_id: siap[0]?.id ?? null })}><Plus size={18} /> Penilaian</button>
           <button className="tombol kedua kecil" onClick={unduh}><Download size={18} /> Unduh templat Excel</button>
           <button className="tombol kedua kecil" onClick={() => fileRef.current?.click()}><FileUp size={18} /> Unggah Excel</button>
           <input ref={fileRef} type="file" accept=".xlsx" hidden onChange={(e) => unggah(e.target.files?.[0])} />
@@ -228,9 +250,14 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
             <div key={j} className="isian">
               <span>{LABEL_JENIS[j]}</span>
               <div className="pilih-chip">
-                {komponen.filter((x) => x.jenis === j).map((x) => (
-                  <button key={x.id} className={"chip" + (x.id === k?.id ? " terpilih" : "")} onClick={() => setKid(x.id)}>{x.judul}</button>
-                ))}
+                {komponen.filter((x) => x.jenis === j).map((x) => {
+                  const kosong = murid.filter((s) => nilaiK(s.id, x) === null).length;
+                  return (
+                    <button key={x.id} className={"chip" + (x.id === k?.id ? " terpilih" : "")} onClick={() => setKid(x.id)}>
+                      {x.judul}{kosong > 0 && <span className="titik-merah" aria-label={`${kosong} kosong`}>{kosong}</span>}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -252,11 +279,12 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
                       data-urut={i} onBlur={(e) => simpanNilai(s, e.target.value.trim())}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (document.querySelector(`input[data-urut="${i + 1}"]`) as HTMLInputElement | null)?.focus(); } }}
                       onChange={(e) => { e.target.value = e.target.value.replace(/[^\d]/g, "").slice(0, 3); }}
-                      style={{ width: 76, minHeight: 48, fontSize: 20, fontWeight: 800, textAlign: "center", borderRadius: 12, border: `2px solid ${(nilaiK(s.id) ?? 100) < m.kktpEfektif ? "var(--oranye)" : "var(--garis)"}` }} />
+                      style={{ width: 76, minHeight: 48, fontSize: 20, fontWeight: 800, textAlign: "center", borderRadius: 12, border: `2px solid ${nilaiK(s.id) === null ? "var(--merah)" : nilaiK(s.id)! < m.kktpEfektif ? "var(--oranye)" : "var(--garis)"}`,
+                        background: nilaiK(s.id) === null ? "var(--merah-muda)" : "#fff" }} />
                   </label>
                 ))}
               </div>
-              <p className="kecil-teks redup">Tersimpan otomatis saat pindah kotak. Tekan Enter untuk lanjut ke murid berikutnya.</p>
+              <p className="kecil-teks redup">Tersimpan otomatis saat pindah kotak. Tekan Enter untuk lanjut ke murid berikutnya. Kotak merah = masih kosong; rapor tidak bisa diajukan sebelum terisi.</p>
             </div>
           )}
         </>
@@ -273,7 +301,10 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
           <Isian label="Judul" value={form.judul ?? ""} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="mis. UH 1 Pecahan, Praktik membaca" />
           <Isian label="Tanggal (boleh kosong)" type="date" value={form.tanggal ?? ""} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} />
           <Pilihan label="TP yang dinilai (boleh kosong)" nilai={form.tp_id ?? ""} ubah={(v) => setForm({ ...form, tp_id: v || null })} kosong="— Tanpa TP —"
-            pilihan={(d.tp.data ?? []).map((t) => ({ nilai: t.id, label: `${t.kode} · ${t.ringkas || t.rumusan}`.slice(0, 80) }))} />
+            pilihan={(d.tp.data ?? []).map((t) => {
+              const st = statusTP(t.id, d.diajarkan, komponen);
+              return { nilai: t.id, label: `${st === "siap" ? "★ " : ""}${t.kode} · ${t.ringkas || t.rumusan}`.slice(0, 80) + (st === "siap" ? " (siap dinilai)" : "") };
+            })} />
           {!(d.tp.data ?? []).length && <small className="redup">Isi Daftar TP dulu agar penilaian bisa dikaitkan ke TP dan centang capaian terisi otomatis.</small>}
         </Lembar>
       )}
@@ -338,6 +369,7 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir }: Dasa
                         background: tampil === true ? (v === undefined ? "#E7F6EE" : "var(--hijau)") : tampil === false ? (v === undefined ? "#FFF3E6" : "#FDE3E3") : "#fff",
                         color: tampil === true && v !== undefined ? "#fff" : "var(--teks)",
                         borderStyle: v === undefined ? "dashed" : "solid",
+                        borderColor: v === undefined ? "var(--merah)" : undefined,
                       }}>
                       {tampil === true ? <Check size={16} /> : tampil === false ? <X size={16} /> : null}{t.kode}
                     </button>
@@ -348,7 +380,7 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir }: Dasa
           ))}
         </div>
       )}
-      <p className="kecil-teks redup">Garis putus-putus = usulan dari nilai (belum disimpan). Ketuk untuk menyimpan atau membalik centang.</p>
+      <p className="kecil-teks redup">Garis merah putus-putus = belum disimpan (warna di dalamnya usulan dari nilai). Ketuk untuk menyimpan atau membalik centang. Rapor tidak bisa diajukan selama masih ada TP yang belum dicentang.</p>
     </>
   );
 }
