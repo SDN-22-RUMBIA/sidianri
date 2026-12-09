@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { MessageCircle } from "lucide-react";
+import { bukaWa, nomorOrtu, salamPembuka } from "../lib/wa";
 import { CalendarDays, Printer, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, WifiOff } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useAbsensi, useHariLibur, useSekolah } from "../lib/data";
@@ -42,6 +44,11 @@ export default function Absensi() {
 
   useEffect(() => { if (!rid && kelas.length) setRid(kelas[0].id); }, [kelas, rid]);
   const r = daftar.find((x) => x.id === rid);
+  const teksTidakHadir = (nama: string, st: StatusHadir) => {
+    const ket = st === "S" ? "sakit" : st === "I" ? "izin" : "tidak hadir tanpa keterangan";
+    const penutup = st === "S" ? "Semoga Ananda lekas sembuh dan bisa kembali belajar." : st === "A" ? "Mohon kabar dari Bapak/Ibu mengenai keadaan Ananda." : "Terima kasih atas pemberitahuannya.";
+    return `${salamPembuka()} Bapak/Ibu orang tua/wali Ananda ${nama}.\n\nKami sampaikan bahwa pada ${tanggalPanjang(tanggal, true)} Ananda tercatat *${ket}* di kelas ${r?.nama ?? ""}. ${penutup}\n\nTerima kasih.\nWali kelas ${r?.nama ?? ""}${sekolah.data ? `, ${sekolah.data.nama}` : ""}`;
+  };
   const boleh = Boolean(r && (isAdmin || isWali(r) || isPengganti(r)));
   const isi = useIsiKelas(r);
 
@@ -186,7 +193,12 @@ export default function Absensi() {
                       <div key={s.id} className="kartu" style={{ padding: 12, gap: 10 }}>
                         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                           <span className="inisial" style={{ width: 32, height: 32, fontSize: 14 }}>{s.no_absen ?? i + 1}</span>
-                          <span className="tebal" style={{ fontSize: 17 }}>{s.nama}</span>
+                          <span className="tebal" style={{ fontSize: 17, flex: 1 }}>{s.nama}</span>
+                          {sudahDiisi && !ubah && isian[s.id] && isian[s.id] !== "H" && (
+                            <button className="tombol-ikon" aria-label={`Kabari orang tua ${s.nama} lewat WhatsApp`} title={nomorOrtu(s) ? "Kabari orang tua" : "Nomor orang tua belum ada; pilih kontak di WhatsApp"}
+                              style={{ width: 40, height: 40, background: "#E7F6EE", color: "#127341" }}
+                              onClick={() => bukaWa(teksTidakHadir(s.nama_panggilan || s.nama, isian[s.id] as StatusHadir), nomorOrtu(s))}><MessageCircle size={18} /></button>
+                          )}
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 6, background: "var(--latar)", borderRadius: 12, padding: 4 }}>
                           {OPSI.map((o) => {

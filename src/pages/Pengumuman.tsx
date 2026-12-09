@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Plus, Trash2, Users } from "lucide-react";
+import { Megaphone, MessageCircle, Plus, Trash2, Users } from "lucide-react";
+import { bukaWa } from "../lib/wa";
 import { usePengguna } from "../lib/data";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
@@ -70,6 +71,7 @@ export default function Pengumuman() {
                   <p style={{ whiteSpace: "pre-wrap" }}>{p.isi.length > 200 ? p.isi.slice(0, 200) + "…" : p.isi}</p>
                   <div className="baris-tombol">
                     <button className="tombol kedua kecil" onClick={() => setLihat(p)}><Users size={18} /> Dibaca {p.pembaca.length} dari {target.length}</button>
+                    <button className="tombol kedua kecil" onClick={() => bukaWa(`*Pengumuman: ${p.judul}*\n${tanggalPanjang(p.mulai, true)}\n\n${p.isi.length > 600 ? p.isi.slice(0, 600) + "…\n(Selengkapnya di aplikasi SIDIANRI)" : p.isi}`)}><MessageCircle size={16} /> WA</button>
                     <button className="tombol tipis" onClick={() => setForm(p)}>Ubah</button>
                     <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Hapus" onClick={() => hapus(p)}><Trash2 size={18} /></button>
                   </div>

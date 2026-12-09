@@ -47,6 +47,8 @@ export interface Sekolah {
   margin_mm: number;
   modul: Record<string, boolean>;
   format_nomor_sertifikat: string;
+  format_nomor_surat: string;
+  kode_surat: Record<string, string>;
 }
 
 export interface Profil {
@@ -340,8 +342,15 @@ export const LABEL_PEMBINAAN: Record<JenisPembinaan, string> = {
   pertemuan: "Pertemuan / bimbingan",
   kunjungan_rumah: "Kunjungan rumah",
   komunikasi_ortu: "Komunikasi orang tua",
-  lainnya: "Lainnya",
+  lainnya: "Rujukan / lainnya",
 };
+
+export const LABEL_MASALAH: Record<string, string> = {
+  akademik: "Akademik", perilaku: "Perilaku", kehadiran: "Kehadiran", sosial_emosional: "Sosial-emosional", keluarga_ekonomi: "Keluarga/ekonomi", kesehatan: "Kesehatan",
+};
+export interface RencanaPembinaan {
+  id: string; siswa_id: string; tahun_ajaran_id: string; masalah: string[]; tujuan: string | null; rencana: string | null; status: "aktif" | "selesai";
+}
 
 export interface Pembinaan {
   id: string;
@@ -354,6 +363,7 @@ export interface Pembinaan {
   tindak_lanjut: string | null;
   bertemu_dengan: string | null;
   foto_path: string | null;
+  rujukan_ke: string | null;
 }
 
 export type TingkatPrestasi = "sekolah" | "gugus" | "kecamatan" | "kabupaten" | "provinsi" | "nasional" | "internasional";

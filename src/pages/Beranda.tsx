@@ -13,6 +13,7 @@ import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
 import { IkonWarna, type NamaIkon } from "../components/IkonWarna";
 import { Lembar, Pesan, StatusSinkron } from "../components/ui";
+import { MasukkanKodePengganti } from "../components/GuruPengganti";
 
 async function hitung(tabel: string, saring?: (q: any) => any) {
   let q = supabase.from(tabel).select("*", { count: "exact", head: true });
@@ -127,6 +128,7 @@ function KelasSaya() {
           </Link>
         ))
       )}
+      <MasukkanKodePengganti />
     </div>
   );
 }
@@ -333,7 +335,7 @@ export default function Beranda() {
   const wali = (akses?.rombel_wali?.length ?? 0) > 0;
   const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
   const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
-  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan });
+  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan, surat: sekolah.data?.modul?.surat });
   const tampil = semua ? menu : menu.slice(0, 8);
 
   return (

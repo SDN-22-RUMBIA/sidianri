@@ -15,7 +15,7 @@ const KALIMAT: Record<Sertifikat["jenis"], string> = {
   lainnya: "sebagai",
 };
 
-function Qr({ teks, ukuran }: { teks: string; ukuran: number }) {
+export function Qr({ teks, ukuran }: { teks: string; ukuran: number }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
     QRCode.toDataURL(teks, { margin: 0, width: 300, errorCorrectionLevel: "M" }).then(setSrc).catch(() => setSrc(""));

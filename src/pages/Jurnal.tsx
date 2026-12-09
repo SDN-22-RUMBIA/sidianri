@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Printer } from "lucide-react";
-import { BookOpen, ChevronLeft, ChevronRight, Download, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Download, MessageCircle, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { bukaWa } from "../lib/wa";
+import { useSekolah } from "../lib/data";
 import { useAuth } from "../lib/auth";
 import { useAbsensi, useJurnal, useMapel, usePengguna } from "../lib/data";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
@@ -213,6 +215,26 @@ export default function Jurnal() {
     }
   }
 
+  /** Laporan harian kelas (jurnal + kehadiran) untuk grup WhatsApp guru/kepala sekolah. */
+  function bagikanLaporan() {
+    const urut = [...hariItu].sort((a, b) => a.jam_ke.localeCompare(b.jam_ke));
+    const n = (st: string) => (absen.data ?? []).filter((a) => a.status === st).length;
+    const baris = [
+      `*Laporan harian kelas ${r?.nama ?? ""}*`,
+      tanggalPanjang(tanggal, true) + (sekolahQ.data ? ` · ${sekolahQ.data.nama}` : ""),
+      "",
+      "*Pembelajaran*",
+      ...urut.map((x) => `• Jam ${x.jam_ke} ${nama(x.mapel_id)}: ${x.tp ?? x.kegiatan ?? "-"}`),
+      "",
+      "*Kehadiran*",
+      absen.data?.length ? `Hadir ${n("H")} · Sakit ${n("S")} · Izin ${n("I")} · Alpa ${n("A")} (dari ${isi.murid.length} murid)` : "Absensi harian belum diisi wali kelas.",
+      ...(tidakHadir.length ? [`Tidak hadir: ${tidakHadir.join(", ")}`] : []),
+      "",
+      `— ${profil?.nama ?? ""}`,
+    ];
+    bukaWa(baris.join("\n"));
+  }
+
   async function hapus(x: DataJurnal) {
     if (!(await tanya({ judul: "Hapus jurnal ini?", isi: `Jurnal jam ${x.jam_ke} tanggal ${tanggalPanjang(x.tanggal)} dihapus.`, ya: "Hapus", bahaya: true }))) return;
     const { error } = await supabase.from("jurnal_mengajar").delete().eq("id", x.id);
@@ -221,6 +243,7 @@ export default function Jurnal() {
   }
 
   const semuaMapel = useMapel();
+  const sekolahQ = useSekolah();
   const nama = (id: string | null) => semuaMapel.data?.find((m) => m.id === id)?.nama ?? "–";
   const kelasNama = (id: string) => daftar.find((x) => x.id === id)?.nama ?? "";
   const rekap = milikku.data ?? [];
@@ -364,7 +387,10 @@ export default function Jurnal() {
 
             {hariItu.length > 0 && (
               <div className="kartu" style={{ gap: 10 }}>
-                <h2>Jurnal tanggal ini</h2>
+                <div className="kartu-judul">
+                  <h2>Jurnal tanggal ini</h2>
+                  <button className="tombol kedua kecil" onClick={bagikanLaporan}><MessageCircle size={16} /> Bagikan ke WA</button>
+                </div>
                 {hariItu.sort((a, b) => a.jam_ke.localeCompare(b.jam_ke)).map((x) => (
                   <div key={x.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 8, display: "flex", gap: 8, alignItems: "flex-start" }}>
                     <div style={{ flex: 1 }}>

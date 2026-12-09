@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookUser, Camera, HeartHandshake, Plus, Save, UserCheck } from "lucide-react";
+import { BookUser, Camera, HeartHandshake, Plus, Printer, Save, UserCheck } from "lucide-react";
+import { RencanaMurid } from "../components/RencanaPembinaan";
 import { useAuth } from "../lib/auth";
 import { usePengguna, usePeriodeAktif } from "../lib/data";
 import { useMuridTerlihat, type MuridTerlihat } from "../lib/kelas";
@@ -80,6 +81,7 @@ export default function Pembinaan() {
       siswa_id: form.siswa_id, jenis: form.jenis, tanggal: form.tanggal || hariIni(), topik: form.topik.trim(),
       uraian: form.uraian?.trim() || null, tindak_lanjut: form.tindak_lanjut?.trim() || null,
       bertemu_dengan: form.bertemu_dengan?.trim() || null, foto_path: form.foto_path ?? null,
+      rujukan_ke: form.jenis === "lainnya" ? form.rujukan_ke?.trim() || null : null,
     };
     const { error } = form.id ? await supabase.from("pembinaan").update(isi).eq("id", form.id) : await supabase.from("pembinaan").insert(isi);
     if (error) return kabar(pesanGalat(error), "salah");
@@ -168,8 +170,12 @@ export default function Pembinaan() {
             <div className="kecil-teks">Ayah: {mBuka.nama_ayah || "-"} · Ibu: {mBuka.nama_ibu || "-"}{mBuka.nama_wali ? ` · Wali: ${mBuka.nama_wali}` : ""}</div>
             <div className="kecil-teks">Telepon orang tua: {mBuka.telp_ortu || mBuka.telp_wali || "-"}</div>
             <div className="kecil-teks">Alamat: {[mBuka.alamat, mBuka.dusun, mBuka.desa].filter(Boolean).join(", ") || "-"}</div>
-            <Link to={`/buku-induk/${mBuka.id}`} className="tombol tipis" style={{ alignSelf: "flex-start", minHeight: 36, padding: 0 }}><BookUser size={16} /> Buku induk</Link>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Link to={`/buku-induk/${mBuka.id}`} className="tombol tipis" style={{ minHeight: 36, padding: 0 }}><BookUser size={16} /> Buku induk</Link>
+              <Link to={`/pembinaan/cetak?murid=${mBuka.id}`} className="tombol tipis" style={{ minHeight: 36, padding: 0 }}><Printer size={16} /> Cetak rekap pembinaan</Link>
+            </div>
           </div>
+          <RencanaMurid siswaId={mBuka.id} boleh={bolehTambah(mBuka)} />
           {(perMurid.get(mBuka.id) ?? []).length === 0 ? <p className="redup">Belum ada catatan pembinaan.</p> : (perMurid.get(mBuka.id) ?? []).map((p) => (
             <div key={p.id} style={{ borderTop: "1px solid var(--garis)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -178,11 +184,13 @@ export default function Pembinaan() {
               </div>
               <strong>{p.topik}</strong>
               {p.bertemu_dengan && <div className="kecil-teks">Bertemu dengan: {p.bertemu_dengan}</div>}
+              {p.rujukan_ke && <div className="kecil-teks"><strong>Dirujuk ke:</strong> {p.rujukan_ke}</div>}
               {p.uraian && <p style={{ whiteSpace: "pre-wrap" }}>{p.uraian}</p>}
               {p.tindak_lanjut && <div className="kecil-teks"><strong>Tindak lanjut:</strong> {p.tindak_lanjut}</div>}
               {p.foto_path && <Foto path={p.foto_path} />}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {(p.guru_id === profil?.id || isPimpinan) && <button className="tombol kedua kecil" onClick={() => setForm(p)}>Ubah</button>}
+                {p.jenis === "kunjungan_rumah" && <Link className="tombol kedua kecil" to={`/pembinaan/cetak?murid=${mBuka.id}&ba=${p.id}`}><Printer size={16} /> Berita acara</Link>}
               </div>
             </div>
           ))}
@@ -209,6 +217,10 @@ export default function Pembinaan() {
             placeholder={form.jenis === "kunjungan_rumah" ? "mis. Silaturahmi awal semester, murid sering tidak hadir" : "mis. Motivasi belajar membaca"} />
           {(form.jenis === "kunjungan_rumah" || form.jenis === "komunikasi_ortu") && (
             <Isian label="Bertemu / berbicara dengan" value={form.bertemu_dengan ?? ""} onChange={(e) => setForm({ ...form, bertemu_dengan: e.target.value })} placeholder="mis. Ibu kandung, nenek" />
+          )}
+          {form.jenis === "lainnya" && (
+            <Isian label="Dirujuk ke (bila rujukan)" value={form.rujukan_ke ?? ""} onChange={(e) => setForm({ ...form, rujukan_ke: e.target.value })}
+              placeholder="mis. Puskesmas Rumbia, psikolog, Dinas Sosial, pengawas" bantuan="Kosongkan bila bukan rujukan." />
           )}
           <label className="isian"><span>Hasil / uraian</span>
             <textarea rows={4} value={form.uraian ?? ""} onChange={(e) => setForm({ ...form, uraian: e.target.value })} placeholder="Apa yang dibicarakan dan diketahui." /></label>

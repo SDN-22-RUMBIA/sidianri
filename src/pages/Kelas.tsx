@@ -6,6 +6,7 @@ import { eksporSiswa } from "../lib/eksporSiswa";
 import { DaftarMurid, gabungMurid, type BarisMurid } from "../components/DaftarMurid";
 import { MuridForm } from "../components/MuridForm";
 import { GuruPengganti } from "../components/GuruPengganti";
+import { KabarOrtu } from "../components/KabarOrtu";
 import { KepalaHalaman, Kosong, Memuat, Pilihan } from "../components/ui";
 
 /** Daftar murid untuk guru: wali kelas dan guru mapel melihat kelasnya, pimpinan melihat semua kelas. */
@@ -49,6 +50,7 @@ export default function Kelas() {
             <div className="baris-tombol">
               {wali && <button className="tombol utama" onClick={() => setBuka("baru")}><UserPlus size={20} /> Tambah murid</button>}
               <button className="tombol kedua" disabled={!data.length} onClick={() => eksporSiswa(`Data murid kelas ${r?.nama ?? ""}`, data)}><Download size={20} /> Unduh Excel</button>
+              {wali && data.length > 0 && <KabarOrtu murid={data} kelas={r?.nama} />}
             </div>
             {r && (wali || isPimpinan) && <GuruPengganti r={r} />}
             <p className="redup">{data.length} murid · {data.filter((s) => s.jk === "L").length} laki-laki, {data.filter((s) => s.jk === "P").length} perempuan</p>

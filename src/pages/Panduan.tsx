@@ -1,3 +1,4 @@
+import { HeartHandshake, MessageCircle } from "lucide-react";
 import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -126,6 +127,44 @@ const BAGIAN: Bagian[] = [
       "TP berbatang oranye (di bawah 75% murid) perlu diulang atau diperkuat.",
     ],
   },
+  {
+    ikon: KeyRound, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Guru pengganti dengan kode", untuk: "Wali kelas dan semua guru",
+    langkah: [
+      "Wali kelas yang berhalangan: buka Murid (Kelas), pada kartu Guru pengganti tekan Kode, pilih tanggal, lalu Buat kode.",
+      "Kirim kode 6 angka lewat tombol WhatsApp atau bacakan langsung. Kode berlaku 24 jam dan hanya untuk satu guru.",
+      "Guru pengganti: di Beranda tekan Punya kode guru pengganti?, ketik kodenya. Absensi dan jurnal kelas itu langsung terbuka.",
+    ],
+    tips: "Salah memasukkan kode 5 kali dalam satu jam akan dikunci sementara.",
+  },
+  {
+    ikon: MessageCircle, warna: "#127341", latar: "#E3F4EA", judul: "Bagikan ke WhatsApp", untuk: "Semua guru",
+    langkah: [
+      "Absensi: setelah disimpan, ketuk ikon hijau di samping murid yang sakit, izin, atau alpa untuk mengabari orang tuanya.",
+      "Jurnal: tekan Bagikan ke WA untuk mengirim laporan harian (pembelajaran dan kehadiran) ke grup guru.",
+      "Murid → Kabari orang tua: undangan, kabar prestasi, atau pesan lain. Prestasi dan Pengumuman juga punya tombol WA.",
+      "Catatan pembinaan tidak pernah dikirim lewat WhatsApp.",
+    ],
+  },
+  {
+    ikon: FileText, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Persuratan", untuk: "Kepala sekolah, operator, wali kelas",
+    langkah: [
+      "Di Beranda tekan Persuratan, pilih jenis surat: aktif belajar, daftar nilai rapor, SKL, rekomendasi, pindah, atau keluar.",
+      "Cari murid, isi keperluan atau data tambahan, lalu tekan Buat surat dan beri nomor.",
+      "Nomor surat dibuat otomatis berurutan per tahun. Cetak, tanda tangani, dan beri stempel.",
+      "Surat lama ada di Riwayat surat untuk dicetak ulang. Kepala sekolah dapat membatalkan surat yang salah; nomornya tetap tercatat.",
+      "QR di surat bisa dipindai siapa saja untuk memeriksa keaslian.",
+    ],
+    tips: "Format nomor dan kode klasifikasi diatur operator di Pengaturan → Profil sekolah.",
+  },
+  {
+    ikon: HeartHandshake, warna: "#E0488C", latar: "#FCE7F1", judul: "Pembinaan murid", untuk: "Wali kelas dan guru asuh",
+    langkah: [
+      "Di Pembinaan buka nama murid, lalu isi Rencana pembinaan: jenis masalah, tujuan, rencana tindakan, status.",
+      "Tambah catatan kegiatan: pertemuan, kunjungan rumah, komunikasi orang tua, atau rujukan (isi Dirujuk ke).",
+      "Kunjungan rumah bisa dicetak sebagai Berita acara; seluruh kegiatan bisa dicetak sebagai Rekap pembinaan.",
+      "Semua dokumen pembinaan bersifat rahasia.",
+    ],
+  }
 ];
 
 export default function Panduan() {

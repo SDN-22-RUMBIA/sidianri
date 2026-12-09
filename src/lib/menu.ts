@@ -3,7 +3,7 @@ import type { NamaIkon } from "../components/IkonWarna";
 
 export type ItemMenu = { ke: string; label: string; ikon: NamaIkon; kata?: string };
 
-export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean; p5?: boolean; sertifikat?: boolean; raporPendidikan?: boolean }): ItemMenu[] {
+export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean; p5?: boolean; sertifikat?: boolean; raporPendidikan?: boolean; surat?: boolean }): ItemMenu[] {
   const m: ItemMenu[] = [
     ...(o.isPimpinan ? [{ ke: "/pantauan", label: "Pantauan", ikon: "pantauan" as const, kata: "dasbor kepala sekolah rekap" }] : []),
     ...(o.isAdmin ? [{ ke: "/pengaturan", label: "Pengaturan", ikon: "pengaturan" as const, kata: "sekolah rombel akun guru mapel dapodik drive" }] : []),
@@ -19,6 +19,7 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
     { ke: "/catatan", label: "Catatan murid", ikon: "catatan", kata: "anekdot laporan guru" },
     ...(o.sertifikat === false ? [] : [{ ke: "/prestasi", label: "Prestasi", ikon: "prestasi", kata: "lomba juara sertifikat piagam" } as ItemMenu]),
     ...(o.bina ? [{ ke: "/pembinaan", label: "Pembinaan", ikon: "pembinaan" as const, kata: "guru asuh kunjungan rumah" }] : []),
+    ...(o.surat !== false && (o.wali || o.isPimpinan) ? [{ ke: "/surat", label: "Persuratan", ikon: "surat" as const, kata: "surat keterangan aktif skl lulus pindah keluar rekomendasi nilai transkrip nomor" }] : []),
     { ke: "/cetak", label: "Cetak", ikon: "cetak", kata: "cetak rapor leger daftar hadir mutasi pdf" },
     ...(o.isPimpinan ? [{ ke: "/pengumuman", label: "Pengumuman", ikon: "pengumuman" as const, kata: "info guru" }] : []),
     ...(o.isAdmin ? [

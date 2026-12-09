@@ -14,6 +14,8 @@ const Kelas = lazy(() => import("./pages/Kelas"));
 const Nilai = lazy(() => import("./pages/Nilai"));
 const Rapor = lazy(() => import("./pages/Rapor"));
 const Sikap = lazy(() => import("./pages/Sikap"));
+const Surat = lazy(() => import("./pages/Surat"));
+const CetakPembinaan = lazy(() => import("./pages/CetakPembinaan"));
 const Grafik = lazy(() => import("./pages/Grafik"));
 const Cetak = lazy(() => import("./pages/Cetak"));
 const Absensi = lazy(() => import("./pages/Absensi"));
@@ -97,10 +99,12 @@ export default function App() {
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
           <Route path="sikap" element={<Sikap />} />
+          <Route path="surat" element={<Surat />} />
           <Route path="grafik" element={<Grafik />} />
           <Route path="prestasi" element={<Prestasi />} />
           <Route path="sertifikat/cetak" element={<CetakSertifikat />} />
           <Route path="pembinaan" element={<Pembinaan />} />
+          <Route path="pembinaan/cetak" element={<CetakPembinaan />} />
           <Route path="kokurikuler" element={<Kokurikuler />} />
           <Route path="p5" element={<P5 />} />
           <Route path="rapor-pendidikan" element={<RaporPendidikan />} />

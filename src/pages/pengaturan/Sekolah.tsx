@@ -1,3 +1,4 @@
+import { JENIS_SURAT } from "../../lib/surat";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Bold, ImagePlus, Link2, Plus, Save, Trash2 } from "lucide-react";
@@ -188,6 +189,22 @@ export default function SekolahHal() {
           <p className="kecil-teks redup">
             Contoh hasil: <strong>{(d.format_nomor_sertifikat || "{no}").replace("{no}", "001").replace("{bln}", "XII").replace("{thn}", "2026")}</strong>.
             Sertifikat yang sudah terbit tidak ikut berubah.
+          </p>
+        </div>
+
+        <div className="kartu">
+          <h2>Nomor surat</h2>
+          <Isian label="Format nomor surat" {...teks("format_nomor_surat")}
+            bantuan="{kode} = kode klasifikasi per jenis surat, {no} = nomor urut per tahun (001, 002, …), {bln} = bulan romawi, {thn} = tahun." />
+          <div className="kisi-isian tiga">
+            {JENIS_SURAT.map((j) => (
+              <Isian key={j.k} label={`Kode · ${j.label}`} value={d.kode_surat?.[j.k] ?? "421.2"}
+                onChange={(e) => set("kode_surat", { ...(d.kode_surat ?? {}), [j.k]: e.target.value })} />
+            ))}
+          </div>
+          <p className="kecil-teks redup">
+            Contoh hasil: <strong>{(d.format_nomor_surat || "{no}").replace("{kode}", d.kode_surat?.aktif ?? "421.2").replace("{no}", "001").replace("{bln}", "XII").replace("{thn}", "2026")}</strong>.
+            Kode 421.2 = klasifikasi arsip urusan Sekolah Dasar; sesuaikan dengan pedoman tata naskah dinas dari Dinas Pendidikan bila berbeda. Surat yang sudah terbit tidak ikut berubah.
           </p>
         </div>
 

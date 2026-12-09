@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, FileCheck2, Paperclip, Plus, Printer, Trophy } from "lucide-react";
+import { Award, FileCheck2, MessageCircle, Paperclip, Plus, Printer, Trophy } from "lucide-react";
+import { bukaWa, nomorOrtu } from "../lib/wa";
+import { teksPrestasi } from "../components/KabarOrtu";
 import { useAuth } from "../lib/auth";
 import { useNilai, usePeriodeAktif, usePengguna, useSekolah } from "../lib/data";
 import { useMuridTerlihat, type MuridTerlihat } from "../lib/kelas";
@@ -40,6 +42,7 @@ export default function Prestasi() {
   const qc = useQueryClient();
   const { kabar, tanya } = useToast();
   const sekolah = useSekolah();
+  const sekolahWa = sekolah.data?.nama ?? "";
   const guru = usePengguna();
   const { murid, rombel, memuat } = useMuridTerlihat();
   const [tab, setTab] = useState<"prestasi" | "sertifikat">("prestasi");
@@ -191,6 +194,9 @@ export default function Prestasi() {
                           ? <span className="lencana hijau">Sertifikat sudah terbit</span>
                           : <button className="tombol kedua kecil" onClick={() => bukaTerbit(p)}><Award size={16} /> Buat sertifikat</button>)}
                         {bolehUbah && <button className="tombol kedua kecil" onClick={() => setFp(p)}>Ubah</button>}
+                        {m && <button className="tombol kedua kecil" onClick={() => bukaWa(teksPrestasi(m.nama_panggilan || m.nama,
+                          `meraih ${p.peringkat} ${p.nama_kegiatan}${p.cabang ? ` (${p.cabang})` : ""} tingkat ${LABEL_TINGKAT[p.tingkat].toLowerCase()}`,
+                          sekolahWa), nomorOrtu(m))}><MessageCircle size={16} /> Kabari ortu</button>}
                       </div>
                     </div>
                   );
