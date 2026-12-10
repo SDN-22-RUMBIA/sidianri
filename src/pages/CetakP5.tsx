@@ -97,14 +97,14 @@ export default function CetakP5() {
                           <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "2mm" }}>
                             <thead>
                               <tr>
-                                <th style={{ ...sel, textAlign: "left", background: "#e8eef8" }}>Dimensi / sub-elemen</th>
-                                {TINGKAT_P5.map((c) => <th key={c} style={{ ...sel, width: "12mm", textAlign: "center", background: "#e8eef8" }}>{c}</th>)}
+                                <th style={{ ...sel, textAlign: "left", background: "var(--permukaan-2)" }}>Dimensi / sub-elemen</th>
+                                {TINGKAT_P5.map((c) => <th key={c} style={{ ...sel, width: "12mm", textAlign: "center", background: "var(--permukaan-2)" }}>{c}</th>)}
                               </tr>
                             </thead>
                             <tbody>
                               {dimensi.map((d) => (
                                 <Fragment key={d}>
-                                  <tr><td colSpan={5} style={{ ...sel, fontWeight: 700, background: "#f6f8fc" }}>{d}</td></tr>
+                                  <tr><td colSpan={5} style={{ ...sel, fontWeight: 700, background: "var(--permukaan-2)" }}>{d}</td></tr>
                                   {p.sub_elemen.filter((x) => x.dimensi === d).map((x) => (
                                     <tr key={x.kode} style={{ breakInside: "avoid" }}>
                                       <td style={sel}>{x.sub}<div style={{ fontSize: "8.5pt", color: "#444" }}>Elemen: {x.elemen}</div></td>

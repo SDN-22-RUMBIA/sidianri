@@ -1,4 +1,5 @@
 import { amatiPetunjuk } from "./lib/petunjuk";
+import { temaTersimpan, terapkanTema } from "./lib/tema";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -50,3 +51,7 @@ createRoot(document.getElementById("root")!).render(
 
 // Setiap isian berlabel otomatis diberi teks petunjuk (placeholder) bila belum ada.
 amatiPetunjuk();
+
+// Tema layar: pasang sekarang, dan ikuti perubahan sistem bila memilih "ikut sistem".
+terapkanTema(temaTersimpan());
+window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", () => { if (temaTersimpan() === "sistem") terapkanTema("sistem"); });

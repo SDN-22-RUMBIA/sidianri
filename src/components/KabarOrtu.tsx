@@ -56,7 +56,7 @@ export function KabarOrtu({ murid, kelas }: { murid: Pick<Siswa, "id" | "nama" |
           {d.jenis === "prestasi" && <Isian label="Prestasi" value={d.perihal} onChange={(e) => setD({ ...d, perihal: e.target.value })} placeholder="contoh: meraih Juara 2 Lomba Cerdas Cermat tingkat kecamatan" />}
           {d.jenis === "umum" && <label className="isian"><span>Pesan</span><textarea rows={4} value={d.isi} onChange={(e) => setD({ ...d, isi: e.target.value })} /></label>}
           <Pesan>Pratinjau:</Pesan>
-          <div style={{ whiteSpace: "pre-wrap", background: "#E7F6EE", borderRadius: 12, padding: 12, fontSize: 14 }}>{teks}</div>
+          <div style={{ whiteSpace: "pre-wrap", background: "var(--hijau-muda)", borderRadius: 12, padding: 12, fontSize: 14 }}>{teks}</div>
           {s && !nomorOrtu(s) && <p className="kecil-teks redup">Nomor HP orang tua belum ada di data murid; WhatsApp akan meminta Anda memilih kontak.</p>}
         </Lembar>
       )}

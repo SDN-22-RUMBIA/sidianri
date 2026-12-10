@@ -98,7 +98,7 @@ export function GuruPengganti({ r }: { r: Rombel }) {
             <div className="kecil-teks redup">Belum dipakai · untuk {tanggalPanjang(k.mulai)}{k.selesai !== k.mulai ? ` – ${tanggalPanjang(k.selesai)}` : ""} · berlaku sampai {new Date(k.berlaku_sampai).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</div>
           </div>
           <button className="tombol-ikon wa" style={{ width: 44, height: 44 }} aria-label="Kirim kode lewat WhatsApp" onClick={() => bukaWa(teksMinta(k.kode, k.mulai, k.selesai))}><MessageCircle size={18} /></button>
-          <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Batalkan kode" onClick={() => batalKode(k.id)}><X size={18} /></button>
+          <button className="tombol-ikon" style={{ width: 44, height: 44, background: "var(--merah-muda)", color: "var(--merah)" }} aria-label="Batalkan kode" onClick={() => batalKode(k.id)}><X size={18} /></button>
         </div>
       ))}
       {(q.data ?? []).length === 0 ? (
@@ -111,7 +111,7 @@ export function GuruPengganti({ r }: { r: Rombel }) {
           </div>
           <button className="tombol-ikon wa" style={{ width: 44, height: 44 }} aria-label="Kabari lewat WhatsApp"
             onClick={() => bukaWa(teksMinta(null, a.mulai, a.selesai, a.guru_id), guru.data?.find((g) => g.id === a.guru_id)?.no_wa)}><MessageCircle size={18} /></button>
-          <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Batalkan pengganti" onClick={() => batal(a)}><X size={18} /></button>
+          <button className="tombol-ikon" style={{ width: 44, height: 44, background: "var(--merah-muda)", color: "var(--merah)" }} aria-label="Batalkan pengganti" onClick={() => batal(a)}><X size={18} /></button>
         </div>
       ))}
       {kodeForm && (

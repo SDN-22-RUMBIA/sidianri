@@ -35,7 +35,7 @@ export function PengumumanPopup() {
         <button className="tombol utama" onClick={baca}><CheckCircle2 size={18} /> Saya sudah membaca</button>
       </>}>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <span style={{ width: 52, height: 52, borderRadius: 16, background: "#FFF1D6", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+        <span style={{ width: 52, height: 52, borderRadius: 16, background: "var(--pelita-muda)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
           <Megaphone color="#A85F00" />
         </span>
         <div>

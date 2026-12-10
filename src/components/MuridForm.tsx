@@ -56,7 +56,7 @@ function FotoMurid({ siswa, boleh }: { siswa: Siswa; boleh: boolean }) {
   }
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ width: 72, height: 96, borderRadius: 12, background: "#fff", border: "2px dashed var(--garis)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+      <div style={{ width: 72, height: 96, borderRadius: 12, background: "var(--kartu)", border: "2px dashed var(--garis)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
         {url ? <img src={url} alt={`Foto ${siswa.nama}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera color="var(--teks-2)" />}
       </div>
       {boleh && (

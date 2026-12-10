@@ -86,7 +86,7 @@ function HariLibur() {
           {mendatang.map((l) => (
             <div key={l.id} className="baris-orang" style={{ cursor: "default", minHeight: 52 }}>
               <span className="teks"><div className="tebal">{tanggalPanjang(l.tanggal, true)}</div><div className="ket">{l.keterangan}</div></span>
-              <button className="tombol-ikon" style={{ background: "#fdecec", color: "var(--merah)" }} aria-label={`Hapus libur ${l.tanggal}`} onClick={() => hapus(l.id)}><Trash2 size={18} /></button>
+              <button className="tombol-ikon" style={{ background: "var(--merah-muda)", color: "var(--merah)" }} aria-label={`Hapus libur ${l.tanggal}`} onClick={() => hapus(l.id)}><Trash2 size={18} /></button>
             </div>
           ))}
         </div>

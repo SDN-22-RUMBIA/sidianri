@@ -23,7 +23,7 @@ export function GrafikBatang({ data, maks = 100, batas, satuan = "", judulBatas 
               border: 0, borderRadius: 10, padding: "4px 6px", cursor: "pointer", textAlign: "left", font: "inherit", color: "var(--teks)" }}>
             <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.2 }}>{d.label}</span>
             <span style={{ position: "relative", height: 26, display: "block" }}>
-              <span style={{ position: "absolute", inset: "4px 0", background: "#EEF2F8", borderRadius: 4 }} />
+              <span style={{ position: "absolute", inset: "4px 0", background: "var(--permukaan-2)", borderRadius: 4 }} />
               {d.nilai !== null && (
                 <span style={{ position: "absolute", left: 0, top: 4, bottom: 4, width: `${lebar}%`, background: d.bawah ? "#E08A00" : "#1E5AA8", borderRadius: "0 4px 4px 0" }} />
               )}

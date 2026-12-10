@@ -423,8 +423,8 @@ export default function Jurnal() {
               <button type="button" className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => setAbsenJamBuka(true)}>+ Catat kehadiran per jam (opsional)</button>
             )}
 
-            <div className="kartu" style={{ background: "#FFF6D6", gap: 2 }}>
-              <span className="tebal" style={{ color: "#5C4300", fontSize: 14 }}>Tidak hadir (otomatis dari absensi)</span>
+            <div className="kartu" style={{ background: "var(--pelita-muda)", gap: 2 }}>
+              <span className="tebal" style={{ color: "var(--oranye-teks)", fontSize: 14 }}>Tidak hadir (otomatis dari absensi)</span>
               <span>{absen.isLoading ? "…" : (absen.data ?? []).length === 0 ? "Absensi hari ini belum diisi wali kelas" : tidakHadir.length ? tidakHadir.join(", ") : "Semua hadir"}</span>
             </div>
 
@@ -449,7 +449,7 @@ export default function Jurnal() {
                     {(x.guru_id === profil?.id || isAdmin) && (
                       <>
                         <button className="tombol-ikon" style={{ width: 44, height: 44 }} aria-label="Ubah jurnal" onClick={() => ubahIsian(x)}><Pencil size={18} /></button>
-                        <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Hapus jurnal" onClick={() => hapus(x)}><Trash2 size={18} /></button>
+                        <button className="tombol-ikon" style={{ width: 44, height: 44, background: "var(--merah-muda)", color: "var(--merah)" }} aria-label="Hapus jurnal" onClick={() => hapus(x)}><Trash2 size={18} /></button>
                       </>
                     )}
                   </div>

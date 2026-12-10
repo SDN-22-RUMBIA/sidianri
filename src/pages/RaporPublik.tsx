@@ -34,7 +34,7 @@ export default function RaporPublik() {
     },
   });
   const d = q.data;
-  const kotak = { background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 2px 10px rgba(14,42,87,.08)", display: "flex", flexDirection: "column" as const, gap: 8 };
+  const kotak = { background: "var(--kartu)", borderRadius: 18, padding: 16, boxShadow: "0 2px 10px rgba(14,42,87,.08)", display: "flex", flexDirection: "column" as const, gap: 8 };
 
   return (
     <div className="rapor-publik" style={{ minHeight: "100vh", background: "var(--latar)", padding: "20px 14px" }}>

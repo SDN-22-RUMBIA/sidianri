@@ -6,6 +6,17 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0E2A57" />
+    <script>
+      // tema layar dipasang sebelum halaman tampil agar tidak berkedip
+      (function () {
+        try {
+          var t = localStorage.getItem("sidianri-tema");
+          var g = t === "gelap" || (t !== "terang" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.tema = g ? "gelap" : "terang";
+          document.documentElement.style.colorScheme = g ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="SIDIANRI — Sistem Informasi Data Induk, Absensi, Nilai dan Rapor Pendidikan, UPT SD Negeri 22 Rumbia" />
     <title>SIDIANRI · UPT SD Negeri 22 Rumbia</title>
     <style>

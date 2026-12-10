@@ -48,7 +48,7 @@ function RekapFokus({ fokusId }: { fokusId: string }) {
   if (!q.data) return null;
   const kelas = [...new Set(q.data.tp.map((t) => rombel.data?.find((r) => r.id === t.rombel_id)?.nama).filter(Boolean))];
   return (
-    <div style={{ background: "#FFFBF0", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+    <div style={{ background: "var(--pelita-muda)", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
       <strong className="kecil-teks">Pelaksanaan semester ini</strong>
       {q.data.tp.length === 0 ? (
         <span className="kecil-teks redup">Belum ada TP yang ditandai mendukung fokus ini. Guru menandainya di menu Nilai → Daftar TP → ubah TP.</span>
@@ -169,7 +169,7 @@ export default function RaporPendidikanHal() {
 
             {fokus.map((f) => (
               <div key={f.id} className="kartu" style={{ border: "2px solid #FFD27A", gap: 8 }}>
-                <span className="kecil-teks tebal" style={{ color: "#8A4B00", display: "flex", alignItems: "center", gap: 6 }}><Flag size={16} /> FOKUS PENGUATAN SEKOLAH</span>
+                <span className="kecil-teks tebal" style={{ color: "var(--oranye-teks)", display: "flex", alignItems: "center", gap: 6 }}><Flag size={16} /> FOKUS PENGUATAN SEKOLAH</span>
                 <h2 style={{ fontSize: 19 }}>{f.indikator}</h2>
                 {f.capaian && <span className={"lencana " + kelasCapaian(f.capaian)} style={{ alignSelf: "flex-start" }}>{f.capaian}</span>}
                 {f.akar_masalah && <p className="kecil-teks"><strong>Akar masalah:</strong> {f.akar_masalah}</p>}

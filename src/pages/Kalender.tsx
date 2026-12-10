@@ -172,7 +172,7 @@ export default function Kalender() {
           ) : (
             <div key={x.l.id} className="baris-orang" style={{ cursor: "default", minHeight: 52 }}>
               <span className="teks"><div className="tebal" style={{ color: WARNA_AGENDA[x.l.jenis === "tidak_efektif" ? "tidak_efektif" : "libur"] }}>{x.l.jenis === "tidak_efektif" ? "Tidak ada kegiatan belajar" : "Libur"}</div><div className="ket">{x.l.keterangan}</div></span>
-              {isPimpinan && <button className="tombol-ikon" style={{ background: "#fdecec", color: "var(--merah)" }} aria-label="Hapus libur" onClick={() => hapusLibur(x.l.id)}><Trash2 size={18} /></button>}
+              {isPimpinan && <button className="tombol-ikon" style={{ background: "var(--merah-muda)", color: "var(--merah)" }} aria-label="Hapus libur" onClick={() => hapusLibur(x.l.id)}><Trash2 size={18} /></button>}
             </div>
           ))}
         </div>
@@ -240,7 +240,7 @@ export default function Kalender() {
                 {Array.from({ length: sel.length / 7 }, (_, r) => (
                   <tr key={r}>
                     {sel.slice(r * 7, r * 7 + 7).map((t, i) => {
-                      if (!t) return <td key={i} style={{ background: "#f3f5f8" }} />;
+                      if (!t) return <td key={i} style={{ background: "var(--permukaan-2)" }} />;
                       const lb = petaLibur.get(t);
                       const merah = lb?.jenis !== "tidak_efektif" && (lb || keDate(t).getDay() === 0);
                       return (
@@ -291,7 +291,7 @@ function BarisAgenda({ a, bisa, ubah, hapus }: { a: Agenda; bisa: boolean; ubah:
         <div className="tebal">{a.judul}</div>
         <div className="ket">{LABEL_AGENDA[a.jenis]} · {a.mulai === a.selesai ? tanggalPanjang(a.mulai, true) : `${tanggalPanjang(a.mulai)} – ${tanggalPanjang(a.selesai)}`}{a.keterangan ? ` · ${a.keterangan}` : ""}</div>
       </span>
-      {bisa && <button className="tombol-ikon" style={{ background: "#fdecec", color: "var(--merah)" }} aria-label={`Hapus ${a.judul}`} onClick={(e) => { e.stopPropagation(); hapus(); }}><Trash2 size={18} /></button>}
+      {bisa && <button className="tombol-ikon" style={{ background: "var(--merah-muda)", color: "var(--merah)" }} aria-label={`Hapus ${a.judul}`} onClick={(e) => { e.stopPropagation(); hapus(); }}><Trash2 size={18} /></button>}
     </div>
   );
 }

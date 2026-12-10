@@ -147,7 +147,7 @@ function AnggotaRombel({ r, semuaRombel, tutup }: { r: Rombel; semuaRombel: Romb
               {anggota.map(({ a, s }) => (
                 <tr key={a.id}>
                   <td className="angka">{a.no_absen ?? "–"}</td><td>{s.nama}</td><td>{s.nisn ?? "–"}</td><td>{s.jk ?? "–"}</td>
-                  <td style={{ width: 56 }}><button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label={`Keluarkan ${s.nama}`} onClick={() => keluarkan(a.id, s.nama)}><UserMinus size={20} /></button></td>
+                  <td style={{ width: 56 }}><button className="tombol-ikon" style={{ width: 44, height: 44, background: "var(--merah-muda)", color: "var(--merah)" }} aria-label={`Keluarkan ${s.nama}`} onClick={() => keluarkan(a.id, s.nama)}><UserMinus size={20} /></button></td>
                 </tr>
               ))}
             </tbody>

@@ -448,7 +448,7 @@ export function TabCentang({ r, m, sid, boleh, murid, terkunci, d, hadir, nilaiA
                     );
                   })}
                 </div>
-                <div style={{ fontSize: 13, lineHeight: 1.45, background: "#F4F7FB", borderRadius: 10, padding: "8px 10px", color: deskripsi ? "var(--teks)" : "var(--redup, #66778F)" }}>
+                <div style={{ fontSize: 13, lineHeight: 1.45, background: "var(--permukaan-2)", borderRadius: 10, padding: "8px 10px", color: deskripsi ? "var(--teks)" : "var(--redup, #66778F)" }}>
                   <span style={{ fontWeight: 700, color: "var(--biru)" }}>Deskripsi rapor: </span>
                   {deskripsi || "Centang minimal satu TP (tercapai atau belum) agar deskripsi tersusun."}
                   {beda && <div className="redup" style={{ fontSize: 12, marginTop: 4 }}>Deskripsi yang tersimpan di Nilai akhir berbeda (sudah disunting atau dibuat dengan cara lain), jadi tidak diganti otomatis. Untuk memakai versi ini: tab Nilai akhir → Deskripsi dari centang TP → centang Timpa.</div>}

@@ -156,7 +156,7 @@ export default function Bantuan() {
                     <div className="tebal">{m?.nama ?? "Murid"}{m?.rombel ? ` · Kelas ${m.rombel.nama}` : ""}</div>
                     <div className="ket">{b.program}{b.tahap ? ` tahap ${b.tahap}` : ""} · {LABEL_BANTUAN[b.status]}{b.nominal !== null ? ` · ${rupiah(b.nominal)}` : ""}{b.tanggal_cair ? ` · cair ${tanggalPanjang(b.tanggal_cair)}` : ""}{b.keterangan ? ` · ${b.keterangan}` : ""}</div>
                   </span>
-                  {isPimpinan && <button className="tombol-ikon" style={{ background: "#fdecec", color: "var(--merah)" }} aria-label="Hapus" onClick={(e) => { e.stopPropagation(); hapus(b); }}><Trash2 size={18} /></button>}
+                  {isPimpinan && <button className="tombol-ikon" style={{ background: "var(--merah-muda)", color: "var(--merah)" }} aria-label="Hapus" onClick={(e) => { e.stopPropagation(); hapus(b); }}><Trash2 size={18} /></button>}
                 </div>
               );
             })}

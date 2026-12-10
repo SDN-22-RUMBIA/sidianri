@@ -38,7 +38,7 @@ function PilihLogo({ label, nilai, ubah }: { label: string; nilai: string | null
     <div className="isian">
       <span>{label}</span>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ width: 88, height: 88, borderRadius: 16, border: "2px dashed var(--garis)", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" }}>
+        <div style={{ width: 88, height: 88, borderRadius: 16, border: "2px dashed var(--garis)", background: "var(--kartu)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" }}>
           {url ? <img src={url} alt={label} style={{ maxWidth: "100%", maxHeight: "100%" }} /> : <ImagePlus color="var(--teks-2)" />}
         </div>
         <div className="baris-tombol">
@@ -68,7 +68,7 @@ function EditorKop({ kop, ubah }: { kop: BarisKop[]; ubah: (k: BarisKop[]) => vo
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {kop.map((b, i) => (
-        <div key={i} style={{ border: "2px solid var(--garis)", borderRadius: 14, padding: 10, display: "flex", flexDirection: "column", gap: 8, background: "#fff" }}>
+        <div key={i} style={{ border: "2px solid var(--garis)", borderRadius: 14, padding: 10, display: "flex", flexDirection: "column", gap: 8, background: "var(--kartu)" }}>
           <input value={b.teks} onChange={(e) => set(i, { teks: e.target.value })} aria-label={`Teks baris ${i + 1}`}
             style={{ minHeight: 48, padding: "8px 12px", borderRadius: 10, border: "2px solid var(--garis)", fontSize: 17, width: "100%" }} />
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -83,7 +83,7 @@ function EditorKop({ kop, ubah }: { kop: BarisKop[]; ubah: (k: BarisKop[]) => vo
             <span style={{ flex: 1 }} />
             <button type="button" className="tombol-ikon" style={{ width: 44, height: 44 }} disabled={i === 0} onClick={() => geser(i, -1)} aria-label="Naikkan baris"><ArrowUp size={18} /></button>
             <button type="button" className="tombol-ikon" style={{ width: 44, height: 44 }} disabled={i === kop.length - 1} onClick={() => geser(i, 1)} aria-label="Turunkan baris"><ArrowDown size={18} /></button>
-            <button type="button" className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} onClick={() => ubah(kop.filter((_, j) => j !== i))} aria-label="Hapus baris"><Trash2 size={18} /></button>
+            <button type="button" className="tombol-ikon" style={{ width: 44, height: 44, background: "var(--merah-muda)", color: "var(--merah)" }} onClick={() => ubah(kop.filter((_, j) => j !== i))} aria-label="Hapus baris"><Trash2 size={18} /></button>
           </div>
         </div>
       ))}
@@ -212,7 +212,7 @@ export default function SekolahHal() {
           <Pilihan label="Garis di bawah kop" nilai={d.kop_garis} ubah={(v) => set("kop_garis", v as Sekolah["kop_garis"])}
             pilihan={[{ nilai: "ganda", label: "Garis ganda (tebal + tipis)" }, { nilai: "tunggal", label: "Garis tunggal" }, { nilai: "tanpa", label: "Tanpa garis" }]} />
           <div className="isian"><span>Pratinjau</span></div>
-          <div style={{ background: "#fff", border: "1px solid var(--garis)", borderRadius: 12, padding: 16, overflowX: "auto" }}>
+          <div style={{ background: "var(--kartu)", border: "1px solid var(--garis)", borderRadius: 12, padding: 16, overflowX: "auto" }}>
             <div style={{ minWidth: 560 }}><Kop sekolah={d} /></div>
           </div>
         </div>

@@ -101,7 +101,7 @@ export default function LogAktivitas() {
                   <span className="kecil-teks redup">{new Date(l.waktu).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })} · {nama(l.pengguna_id)}</span>
                   <Perubahan l={l} />
                   {buka === l.id && (
-                    <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, background: "#F4F7FB", borderRadius: 10, padding: 8, margin: 0, maxHeight: 280, overflow: "auto" }}>
+                    <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, background: "var(--permukaan-2)", borderRadius: 10, padding: 8, margin: 0, maxHeight: 280, overflow: "auto" }}>
                       {JSON.stringify(l.aksi === "delete" ? l.data_lama : l.data_baru, null, 2)}
                     </pre>
                   )}

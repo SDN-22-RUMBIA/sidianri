@@ -69,7 +69,7 @@ export function TautanOrtu({ r, semester, murid, sekolahNama }: { r: Rombel; sem
   }
   const adaTautan = murid.filter((m) => berlaku(peta.get(m.id)));
   const isiKartu = (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "4mm", background: "#fff", padding: "4mm" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "4mm", background: "var(--kartu)", padding: "4mm" }}>
             {adaTautan.map((s) => {
               const t = peta.get(s.id)!;
               return (

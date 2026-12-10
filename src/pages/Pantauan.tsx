@@ -51,7 +51,7 @@ function PerluPerhatian({ kelas, semesterId }: { kelas: { r: { id: string; nama:
     <div className="kartu">
       <h2>Perlu perhatian Bapak/Ibu</h2>
       {lisan.map((k) => (
-        <div key={k.r.id} style={{ border: "1.5px solid #FFD27A", background: "#FFFBF0", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div key={k.r.id} style={{ border: "1.5px solid #FFD27A", background: "var(--pelita-muda)", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 800, color: "var(--oranye-teks)" }}>PERSETUJUAN LISAN</span>
           <span><b>Kelas {k.r.nama}</b> ({k.wali}) menyetujui rapor lewat pakta integritas{k.tglLisan ? `, persetujuan lisan ${tanggalPanjang(k.tglLisan)}` : ""}.</span>
           <div className="baris-tombol">
@@ -265,7 +265,7 @@ export default function Pantauan() {
                 {kelas.map((k) => (
                   <div key={k.r.id} style={{ display: "grid", gridTemplateColumns: "60px 1fr 44px", alignItems: "center", gap: 10 }}>
                     <span className="tebal">{k.r.nama}</span>
-                    <div style={{ height: 14, background: "#EEF3FA", borderRadius: 999 }}>
+                    <div style={{ height: 14, background: "var(--permukaan-2)", borderRadius: 999 }}>
                       <div style={{ height: 14, borderRadius: 999, width: `${(k.rata / maks) * 100}%`, background: k === terendah ? "var(--pelita)" : "var(--biru)" }} />
                     </div>
                     <span className="tebal" style={{ textAlign: "right" }}>{k.rata ? k.rata.toFixed(1).replace(".", ",") : "–"}</span>

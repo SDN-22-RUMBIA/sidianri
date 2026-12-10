@@ -150,7 +150,7 @@ export default function Sikap() {
                   {(() => {
                     const teladan = calonTeladan(isi.murid.map((s) => s.id), catatan.data ?? [], hariIni());
                     return (
-                      <div className="kartu" style={{ gap: 6, border: "2px solid #FFD27A", background: "#FFFBF0" }}>
+                      <div className="kartu" style={{ gap: 6, border: "2px solid #FFD27A", background: "var(--pelita-muda)" }}>
                         <strong>🏅 Calon murid teladan</strong>
                         {teladan.length ? teladan.map((t, i) => {
                           const m = isi.murid.find((s) => s.id === t.id);

@@ -8,6 +8,7 @@ import { useAgenda, useHariLibur, usePengumumanAktif, usePeriodeAktif, useRombel
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
 import { geser, hariAktif, hariAktifBelajar, hariIni, keDate } from "../lib/tanggal";
 import { useMenuSaya, type ItemMenu } from "../lib/menu";
+import { TombolTema } from "../components/TombolTema";
 import { useFokusSekolah } from "../lib/raporPendidikan";
 import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
@@ -447,6 +448,7 @@ export default function Beranda() {
             <Merek />
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span data-tur="sinkron"><StatusSinkron /></span>
+              <TombolTema />
               <Link to="/panduan" data-tur="bantuan" className="tombol-ikon" aria-label="Panduan" style={{ width: 40, height: 40, background: "rgba(255,255,255,.12)", color: "#fff" }}><HelpCircle size={22} /></Link>
             </div>
           </div>

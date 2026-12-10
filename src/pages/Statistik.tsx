@@ -47,7 +47,7 @@ function TabelLayar({ judul, kolom, baris }: { judul: string; kolom: string; bar
           <thead><tr><th>{kolom}</th><th className="angka">L</th><th className="angka">P</th><th className="angka">Jumlah</th></tr></thead>
           <tbody>
             {baris.map((b) => <tr key={b.label}><td>{b.label}</td><td className="angka">{b.L}</td><td className="angka">{b.P}</td><td className="angka tebal">{jumlah(b)}</td></tr>)}
-            <tr style={{ background: "#f6f9fd", fontWeight: 800 }}><td>Jumlah</td><td className="angka">{tL}</td><td className="angka">{tP}</td><td className="angka">{tL + tP}</td></tr>
+            <tr style={{ background: "var(--permukaan-2)", fontWeight: 800 }}><td>Jumlah</td><td className="angka">{tL}</td><td className="angka">{tP}</td><td className="angka">{tL + tP}</td></tr>
           </tbody>
         </table>
       </div>

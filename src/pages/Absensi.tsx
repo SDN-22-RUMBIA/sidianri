@@ -219,8 +219,8 @@ export default function Absensi() {
                 {efektif && <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 8 }}>
                   {OPSI.map((o) => (
                     <div key={o.k} className="kartu" style={{ padding: "8px 4px", gap: 0, textAlign: "center", alignItems: "center" }}>
-                      <span style={{ fontSize: 24, fontWeight: 800, color: o.teks }}>{hitung(o.k)}</span>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: o.teks }}>{o.label}</span>
+                      <span className="angka-opsi" style={{ fontSize: 24, fontWeight: 800, color: o.teks }}>{hitung(o.k)}</span>
+                      <span className="angka-opsi" style={{ fontSize: 13, fontWeight: 700, color: o.teks }}>{o.label}</span>
                     </div>
                   ))}
                 </div>}
@@ -245,7 +245,7 @@ export default function Absensi() {
                                 onClick={() => { setIsian({ ...isian, [s.id]: o.k }); setUbah(true); setStatus(""); }}
                                 style={{
                                   minHeight: 46, borderRadius: 10, border: 0, fontWeight: 700, fontSize: 15, cursor: bisaIsi ? "pointer" : "default",
-                                  background: pilih ? o.warna : "transparent", color: pilih ? "#fff" : "#4A5D80",
+                                  background: pilih ? o.warna : "transparent", color: pilih ? "#fff" : "var(--teks-2)",
                                   boxShadow: pilih ? "0 2px 6px rgba(14,42,87,.18)" : "none",
                                 }}>
                                 {o.label}
