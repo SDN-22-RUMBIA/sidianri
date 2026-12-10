@@ -19,7 +19,7 @@
 .dengan-watermark .halaman-cetak { position: relative; }
 .dengan-watermark .halaman-cetak::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background: var(--watermark) center / 115mm auto no-repeat; opacity: 0.08;
+  background: var(--watermark) center / var(--wm-ukuran, 115mm) auto no-repeat; opacity: var(--wm-opasitas, 0.08);
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 
@@ -43,7 +43,7 @@
   .dengan-watermark .halaman-cetak::before { display: none; }
   .dengan-watermark::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; visibility: visible;
-    background: var(--watermark) center / 115mm auto no-repeat; opacity: 0.08;
+    background: var(--watermark) center / var(--wm-ukuran, 115mm) auto no-repeat; opacity: var(--wm-opasitas, 0.08);
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
 }

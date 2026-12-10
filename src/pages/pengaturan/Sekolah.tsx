@@ -150,6 +150,13 @@ export default function SekolahHal() {
             <PilihLogo label="Logo kiri (Pemkab Jeneponto)" nilai={d.logo_pemda_path} ubah={(p) => set("logo_pemda_path", p)} />
             <PilihLogo label="Logo kanan (sekolah)" nilai={d.logo_path} ubah={(p) => set("logo_path", p)} />
           </div>
+          <div className="isian"><span>Tanda tangan dan stempel kepala sekolah (opsional)</span>
+            <small>Unggah gambar PNG berlatar transparan (pindai lalu hapus latar). Gambar hanya ikut tercetak bila kepala sekolah menyalakan "Tanda tangan digital" di menu Pantauan; saat ini: <strong>{d.ttd_digital ? "menyala" : "mati"}</strong>.</small>
+          </div>
+          <div className="kisi-isian dua">
+            <PilihLogo label="Gambar tanda tangan kepala sekolah" nilai={d.ttd_kepsek_path ?? null} ubah={(p) => set("ttd_kepsek_path", p)} />
+            <PilihLogo label="Gambar stempel sekolah" nilai={d.stempel_path ?? null} ubah={(p) => set("stempel_path", p)} />
+          </div>
           <div className="isian"><span>Baris teks kop</span></div>
           <EditorKop kop={d.kop ?? []} ubah={(k) => set("kop", k)} />
           <Pilihan label="Garis di bawah kop" nilai={d.kop_garis} ubah={(v) => set("kop_garis", v as Sekolah["kop_garis"])}

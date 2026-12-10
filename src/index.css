@@ -355,3 +355,9 @@ table.tabel { border-collapse: collapse; width: 100%; font-size: 15px; }
 .pita-arsip { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #FFE9B8; color: #6B4300; font-size: 14px; border-bottom: 1px solid #F0C46B; }
 .tautan-pita { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #6B4300; border: 1px solid #F0C46B; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
 @media (max-width: 480px) { .pita-arsip .sembunyi-hp { display: none; } }
+
+/* statistik sekolah */
+.kisi-statistik { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ubin-stat { gap: 2px; padding: 14px; }
+.ubin-stat strong { font-size: 26px; line-height: 1.1; color: var(--teks); }
+.ubin-stat span { font-size: 13px; color: var(--redup, #66778f); }

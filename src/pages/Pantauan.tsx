@@ -13,6 +13,7 @@ import type { NilaiAkhir, Rapor } from "../lib/types";
 import { Isian, KepalaHalaman, Lembar, Memuat, Pesan, useToast } from "../components/ui";
 import { pesanGalat } from "../lib/supabase";
 import { PermintaanKunciPimpinan } from "../components/PermintaanKunciPimpinan";
+import { JurnalGuruPekan } from "../components/JurnalGuruPekan";
 import { MuridPerhatian, PerbandinganMapel, RincianKelas, TeladanSekolah, type DataPantauan } from "../components/PantauanRinci";
 import type { Rombel } from "../lib/types";
 
@@ -86,8 +87,30 @@ function PerluPerhatian({ kelas, semesterId }: { kelas: { r: { id: string; nama:
   );
 }
 
+/** Kepala sekolah menyalakan/mematikan gambar tanda tangan & stempel di dokumen cetak. */
+function TtdDigital() {
+  const sk = useSekolah();
+  const qc = useQueryClient();
+  const { kabar } = useToast();
+  const d = sk.data;
+  if (!d || (!d.ttd_kepsek_path && !d.stempel_path)) return null;
+  const ubah = async (aktif: boolean) => {
+    const { error } = await supabase.rpc("atur_ttd_digital", { p_aktif: aktif });
+    if (error) return kabar(pesanGalat(error), "salah");
+    qc.invalidateQueries({ queryKey: ["sekolah"] });
+    kabar(aktif ? "Tanda tangan dan stempel digital ikut tercetak di dokumen" : "Tanda tangan digital dimatikan; dokumen dicetak dengan ruang tanda tangan kosong", "berhasil");
+  };
+  return (
+    <div className="kartu" style={{ gap: 6 }}>
+      <label className="saklar"><input type="checkbox" checked={Boolean(d.ttd_digital)} onChange={(e) => ubah(e.target.checked)} />
+        <span><strong>Tanda tangan digital</strong> · cetak gambar tanda tangan dan stempel kepala sekolah di rapor, surat, sertifikat, dan laporan</span></label>
+      <p className="kecil-teks redup" style={{ margin: 0 }}>Gambarnya diunggah operator di Pengaturan → Profil sekolah. Matikan bila dokumen akan ditandatangani basah.</p>
+    </div>
+  );
+}
+
 export default function Pantauan() {
-  const { tahunAjaran, semester } = usePeriodeLihat();
+  const { tahunAjaran, semester, arsip: arsipLihat } = usePeriodeLihat();
   const rombel = useRombel(tahunAjaran?.id);
   const ids = (rombel.data ?? []).map((r) => r.id);
   const anggota = useAnggota(ids);
@@ -191,6 +214,7 @@ export default function Pantauan() {
           </Pesan>
         )}
         <PermintaanKunciPimpinan semester={semester} />
+        <TtdDigital />
         {data.isLoading || rombel.isLoading ? <Memuat /> : (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
@@ -209,6 +233,7 @@ export default function Pantauan() {
             </div>
 
             {semester && <PerluPerhatian kelas={kelas} semesterId={semester.id} />}
+            {!arsipLihat && <JurnalGuruPekan tahunAjaranId={tahunAjaran?.id} hariPekan={hariPekan} />}
 
             <div className="kartu">
               <h2>Progres rapor per kelas</h2>

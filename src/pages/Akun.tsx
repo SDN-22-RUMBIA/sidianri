@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { IsianDataGuru, ambilDataGuru, rapikanDataGuru } from "../components/IsianDataGuru";
 import { Link } from "react-router-dom";
 import { Compass, HelpCircle, History, MessageSquareWarning, KeyRound, LogOut, Save } from "lucide-react";
 import { aturStatusTur, bacaStatusTur, useTur } from "../components/Tur";
@@ -14,6 +15,7 @@ export default function Akun() {
   const [nip, setNip] = useState(profil?.nip ?? "");
   const [wa, setWa] = useState(profil?.no_wa ?? "");
   const [username, setUsername] = useState(profil?.username ?? "");
+  const [dataGuru, setDataGuru] = useState(ambilDataGuru(profil ?? {}));
   const [sandi, setSandi] = useState("");
   const [sandi2, setSandi2] = useState("");
   const [proses, setProses] = useState(false);
@@ -22,7 +24,7 @@ export default function Akun() {
 
   async function simpanProfil() {
     setProses(true);
-    const { error } = await supabase.from("profil").update({ nama: nama.trim(), nip: nip.trim() || null, no_wa: wa.trim() || null, username: username.trim() || null }).eq("id", profil!.id);
+    const { error } = await supabase.from("profil").update({ nama: nama.trim(), nip: nip.trim() || null, no_wa: wa.trim() || null, username: username.trim() || null, ...rapikanDataGuru(dataGuru) }).eq("id", profil!.id);
     setProses(false);
     if (error) return kabar(pesanGalat(error), "salah");
     await muatUlang();
@@ -69,6 +71,8 @@ export default function Akun() {
             <Isian label="Username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))} bantuan="Bisa dipakai untuk masuk selain email" />
             <Isian label="Nomor WhatsApp" inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="08…" />
           </div>
+          <p className="kecil-teks redup" style={{ margin: 0 }}>Data kepegawaian (untuk statistik dan laporan sekolah):</p>
+          <IsianDataGuru d={dataGuru} ubah={setDataGuru} />
           <button className="tombol utama" onClick={simpanProfil} disabled={proses}><Save size={20} /> Simpan</button>
         </div>
 

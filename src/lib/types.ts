@@ -40,6 +40,9 @@ export interface Sekolah {
   kepala_nip: string | null;
   logo_path: string | null;
   logo_pemda_path: string | null;
+  ttd_kepsek_path?: string | null;
+  stempel_path?: string | null;
+  ttd_digital?: boolean;
   kop: BarisKop[];
   kop_garis: "tunggal" | "ganda" | "tanpa";
   kertas: "A4" | "F4";
@@ -63,6 +66,12 @@ export interface Profil {
   izin: string[];
   aktif: boolean;
   sandi_sementara?: boolean;
+  jk?: "L" | "P" | null;
+  tanggal_lahir?: string | null;
+  status_pegawai?: "PNS" | "PPPK" | "Honorer" | "GTT" | "Lainnya" | null;
+  pendidikan?: "SMA" | "D1" | "D2" | "D3" | "D4" | "S1" | "S2" | "S3" | null;
+  golongan?: string | null;
+  sertifikasi?: boolean;
 }
 
 export interface TahunAjaran {

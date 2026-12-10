@@ -1,4 +1,5 @@
 // Rapor Kurikulum Merdeka: Sampul, Identitas Murid, Laporan Hasil Belajar (A–F), Grafik Capaian Belajar.
+import { useSekolah } from "../lib/data";
 import type { ReactNode } from "react";
 import { teksKeputusan } from "../lib/keputusan";
 import { useGambar } from "../lib/gambar";
@@ -47,13 +48,31 @@ export function pejabat(k: KonteksRapor, s: MuridKelas) {
 /** Ruang stempel di kiri tanda tangan kepala sekolah (± 2 cm). */
 export const RUANG_STEMPEL = "20mm";
 
+/**
+ * Ruang tanda tangan. Untuk kepala sekolah: bila kepala sekolah menyalakan tanda tangan digital
+ * (Pantauan), gambar tanda tangan dan stempel ikut tercetak; stempel menindih sisi kiri tanda tangan.
+ */
+export function AreaTtd({ kepsek = false, tinggi = "20mm" }: { kepsek?: boolean; tinggi?: string }) {
+  const sk = useSekolah();
+  const aktif = kepsek && Boolean(sk.data?.ttd_digital);
+  const ttd = useGambar(aktif ? sk.data?.ttd_kepsek_path : null);
+  const stempel = useGambar(aktif ? sk.data?.stempel_path : null);
+  if (!aktif || (!ttd && !stempel)) return <div style={{ height: tinggi }} />;
+  return (
+    <div style={{ height: tinggi, position: "relative" }}>
+      {stempel && <img src={stempel} alt="" style={{ position: "absolute", left: "-18mm", top: "-4mm", height: "28mm", opacity: 0.9 }} />}
+      {ttd && <img src={ttd} alt="" style={{ position: "absolute", left: "2mm", top: "0", height: tinggi, maxWidth: "55mm", objectFit: "contain" }} />}
+    </div>
+  );
+}
+
 export function TandaTangan({ atas, jabatan, nama, nip }: { atas?: string; jabatan: string; nama: string; nip?: string | null }) {
   const kepsek = /kepala sekolah/i.test(jabatan);
   return (
     <div style={{ textAlign: "left", display: "inline-block", minWidth: "62mm", paddingLeft: kepsek ? RUANG_STEMPEL : undefined }}>
       {atas && <div>{atas}</div>}
       <div>{jabatan}</div>
-      <div style={{ height: "20mm" }} />
+      <AreaTtd kepsek={kepsek} />
       <div style={{ fontWeight: 700, textDecoration: "underline" }}>{nama || "...................................."}</div>
       {nip !== undefined && <div>NIP. {nip || "-"}</div>}
     </div>
@@ -320,15 +339,30 @@ export function Grafik({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
 }
 
 /* ── Leger nilai kelas ───────────────────────────────────── */
-export function Leger({ k }: { k: KonteksRapor }) {
+const SINGKAT_PREDIKAT: Record<string, string> = { "Sangat Baik": "SB", Baik: "B", Cukup: "C", "Perlu Bimbingan": "PB" };
+
+/** Data leger: nilai semua mapel, jumlah, rata-rata, peringkat, ketidakhadiran, dan ekskul tiap murid. */
+export function hitungLeger(k: KonteksRapor) {
   const baris = k.semuaMurid.map((s) => {
     const n = k.mapel.map((m) => k.nilai.find((x) => x.siswa_id === s.id && x.mapel_id === m.id)?.nilai ?? null);
     const isi = n.filter((x): x is number => x !== null);
     const jumlah = isi.reduce((a, b) => a + b, 0);
     const r = k.rapor.find((x) => x.siswa_id === s.id);
-    return { s, n, jumlah, rata: isi.length ? jumlah / isi.length : 0, r };
+    const ekskul = k.nilaiEkskul.filter((x) => x.siswa_id === s.id && x.predikat)
+      .map((x) => `${k.ekskul.find((e) => e.id === x.ekskul_id)?.nama ?? "Ekskul"} (${SINGKAT_PREDIKAT[x.predikat!] ?? x.predikat})`).join(", ");
+    return { s, n, jumlah, rata: isi.length ? jumlah / isi.length : 0, r, ekskul };
   });
-  const peringkat = [...baris].sort((a, b) => b.jumlah - a.jumlah).map((b) => b.s.id);
+  const urut = [...baris].sort((a, b) => b.jumlah - a.jumlah).map((b) => b.s.id);
+  const peringkat = (id: string) => (baris.find((b) => b.s.id === id)?.jumlah ? urut.indexOf(id) + 1 : null);
+  const rataMapel = k.mapel.map((_, j) => {
+    const v = baris.map((b) => b.n[j]).filter((x): x is number => x !== null);
+    return v.length ? v.reduce((a, c) => a + c, 0) / v.length : null;
+  });
+  return { baris, peringkat, rataMapel };
+}
+
+export function Leger({ k }: { k: KonteksRapor }) {
+  const { baris, peringkat: rank, rataMapel } = hitungLeger(k);
   const p = k.semuaMurid[0] ? pejabat(k, k.semuaMurid[0]) : null;
   return (
     <Halaman kelas="lanskap">
@@ -340,7 +374,7 @@ export function Leger({ k }: { k: KonteksRapor }) {
           <tr>
             <th rowSpan={2}>No</th><th rowSpan={2}>Nama Murid</th><th rowSpan={2}>NISN</th>
             <th colSpan={k.mapel.length}>Nilai Akhir</th>
-            <th rowSpan={2}>Jml</th><th rowSpan={2}>Rata</th><th rowSpan={2}>Rank</th><th colSpan={3}>Ketidakhadiran</th>
+            <th rowSpan={2}>Jml</th><th rowSpan={2}>Rata</th><th rowSpan={2}>Rank</th><th colSpan={3}>Ketidakhadiran</th><th rowSpan={2}>Ekstrakurikuler</th>
           </tr>
           <tr>
             {k.mapel.map((m) => <th key={m.id}>{m.singkatan || m.kode}</th>)}
@@ -353,20 +387,19 @@ export function Leger({ k }: { k: KonteksRapor }) {
               <td className="tengah">{b.s.no_absen ?? i + 1}</td><td style={{ whiteSpace: "nowrap" }}>{b.s.nama}</td><td>{b.s.nisn ?? "-"}</td>
               {b.n.map((v, j) => <td key={j} className="tengah">{strip(v)}</td>)}
               <td className="tengah">{b.jumlah || "-"}</td><td className="tengah">{b.rata ? b.rata.toFixed(1).replace(".", ",") : "-"}</td>
-              <td className="tengah">{b.jumlah ? peringkat.indexOf(b.s.id) + 1 : "-"}</td>
+              <td className="tengah">{rank(b.s.id) ?? "-"}</td>
               <td className="tengah">{b.r?.sakit || "-"}</td><td className="tengah">{b.r?.izin || "-"}</td><td className="tengah">{b.r?.alpa || "-"}</td>
+              <td style={{ fontSize: "8pt" }}>{b.ekskul || "-"}</td>
             </tr>
           ))}
           <tr>
             <td colSpan={3} style={{ fontWeight: 700 }}>Rata-rata kelas</td>
-            {k.mapel.map((_, j) => {
-              const v = baris.map((b) => b.n[j]).filter((x): x is number => x !== null);
-              return <td key={j} className="tengah">{v.length ? (v.reduce((a, c) => a + c, 0) / v.length).toFixed(1).replace(".", ",") : "-"}</td>;
-            })}
-            <td colSpan={6} />
+            {rataMapel.map((v, j) => <td key={j} className="tengah">{v !== null ? v.toFixed(1).replace(".", ",") : "-"}</td>)}
+            <td colSpan={7} />
           </tr>
         </tbody>
       </table>
+      <div style={{ fontSize: "8.5pt", marginTop: "1.5mm" }}>Predikat ekstrakurikuler: SB = Sangat Baik, B = Baik, C = Cukup, PB = Perlu Bimbingan.</div>
       {p && (
         <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "space-between", marginTop: "6mm" }}>
           <TandaTangan atas="Mengetahui," jabatan="Kepala Sekolah," nama={p.kepsekNama} nip={p.kepsekNip} />

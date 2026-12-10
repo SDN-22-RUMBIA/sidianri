@@ -1,4 +1,6 @@
 // Persuratan murid: keterangan aktif, daftar nilai rapor, SKL, rekomendasi, pindah, keluar. Nomor otomatis per tahun, riwayat, QR keaslian.
+import { useWatermark } from "../lib/watermark";
+import { PengaturWatermark } from "../components/PengaturWatermark";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,6 +45,7 @@ export default function Surat() {
   const [cariR, setCariR] = useState("");
   const wadah = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
+  const wm = useWatermark("surat");
   const bolehBuat = isPimpinan || (akses?.rombel_wali.length ?? 0) > 0;
 
   useEffect(() => { if (sekolah.data && !tempat) setTempat(sekolah.data.kabupaten ?? ""); }, [sekolah.data, tempat]);
@@ -169,6 +172,7 @@ export default function Surat() {
               <div className="kartu-judul"><h2>{labelSurat(lihat.jenis)}</h2>{lihat.dibatalkan && <span className="lencana merah">Dibatalkan</span>}</div>
               <div className="kecil-teks redup">Nomor {lihat.nomor} · {lihat.data?.nama} · {tanggalPanjang(lihat.tanggal)}{lihat.alasan_batal ? ` · Alasan batal: ${lihat.alasan_batal}` : ""}</div>
               <div className="baris-tombol">
+                <PengaturWatermark wm={wm} nama="surat" />
                 <button className="tombol utama" onClick={() => window.print()}><Printer size={20} /> Cetak / simpan PDF</button>
                 <button className="tombol kedua" onClick={() => setLihat(null)}>Kembali</button>
                 {isPimpinan && !lihat.dibatalkan && <button className="tombol tipis" onClick={() => setBatal({ s: lihat, alasan: "" })}><Ban size={18} /> Batalkan</button>}
@@ -177,7 +181,7 @@ export default function Surat() {
             </div>
             <div ref={wadah}>
               <div className="pratinjau">
-                <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: `${margin}mm` }}>
+                <div className={"area-cetak" + wm.kelas} style={{ zoom, ...wm.gaya, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: `${margin}mm` }}>
                   <DokumenSurat s={lihat} sekolah={sekolah.data} />
                 </div>
               </div>

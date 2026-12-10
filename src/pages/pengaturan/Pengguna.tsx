@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { IsianDataGuru, ambilDataGuru, rapikanDataGuru } from "../../components/IsianDataGuru";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, FileUp, KeyRound, UserPlus, Users } from "lucide-react";
 import { usePengguna, usePeriodeAktif, useRombel } from "../../lib/data";
@@ -87,7 +88,7 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
     setProses(true);
     const { error } = await supabase.from("profil").update({
       nama: d.nama.trim(), nip: d.nip?.trim() || null, username: d.username?.trim() || null, no_wa: d.no_wa?.trim() || null, jabatan: d.jabatan?.trim() || null,
-      peran: d.peran, izin: d.izin, aktif: d.aktif,
+      peran: d.peran, izin: d.izin, aktif: d.aktif, ...rapikanDataGuru(ambilDataGuru(d)),
     }).eq("id", p.id);
     setProses(false);
     if (error) return kabar(pesanGalat(error), "salah");
@@ -123,6 +124,7 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
         <Isian label="Username" autoCapitalize="none" value={d.username ?? ""} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} bantuan="Dipakai untuk masuk selain email" />
         <Isian label="Jabatan/pangkat" value={d.jabatan ?? ""} onChange={(e) => setD({ ...d, jabatan: e.target.value })} bantuan="Misalnya Guru Ahli Muda" />
       </div>
+      <IsianDataGuru d={ambilDataGuru(d)} ubah={(x) => setD({ ...d, ...x })} />
       <PilihPeran nilai={d.peran} ubah={(peran) => setD({ ...d, peran })} />
       <div className="isian">
         <span>Tugas tambahan</span>

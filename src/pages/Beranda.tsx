@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlarmClock, ArrowRight, Check, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
+import { AlarmClock, ArrowRight, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
@@ -24,55 +24,31 @@ async function hitung(tabel: string, saring?: (q: any) => any) {
   return count ?? 0;
 }
 
-function ChecklistAdmin() {
-  const sekolah = useSekolah();
-  const { tahunAjaran, semester } = usePeriodeAktif();
+/** Ringkasan sekolah untuk admin dan kepala sekolah; rinciannya di Statistik sekolah. */
+function RingkasSekolah() {
+  const { tahunAjaran } = usePeriodeAktif();
   const jumlah = useQuery({
-    queryKey: ["ringkas-admin", tahunAjaran?.id, semester?.id],
-    enabled: Boolean(tahunAjaran && semester),
+    queryKey: ["ringkas-sekolah", tahunAjaran?.id],
+    enabled: Boolean(tahunAjaran),
     queryFn: async () => ({
       rombel: await hitung("rombel", (q) => q.eq("tahun_ajaran_id", tahunAjaran!.id)),
       murid: await hitung("siswa", (q) => q.eq("status", "aktif")),
       guru: await hitung("profil", (q) => q.eq("aktif", true)),
-      pengampu: await hitung("pengampu", (q) => q.eq("semester_id", semester!.id)),
     }),
   });
-  const s = sekolah.data;
   const j = jumlah.data;
-  const langkah = [
-    { label: "Data sekolah dan kepala sekolah", selesai: Boolean(s?.kepala_nama && s?.kepala_nip), ke: "/pengaturan/sekolah" },
-    { label: "Logo sekolah dan kop", selesai: Boolean(s?.logo_path), ke: "/pengaturan/sekolah" },
-    { label: "Tanggal semester aktif", selesai: Boolean(semester?.tanggal_mulai && semester?.tanggal_rapor), ke: "/pengaturan/tahun-ajaran" },
-    { label: "Akun guru", selesai: (j?.guru ?? 0) > 1, ke: "/pengaturan/pengguna", isi: j ? `${j.guru} akun` : undefined },
-    { label: "Rombel dan wali kelas", selesai: (j?.rombel ?? 0) > 0, ke: "/pengaturan/rombel", isi: j ? `${j.rombel} rombel` : undefined },
-    { label: "Data murid", selesai: (j?.murid ?? 0) > 0, ke: "/pengaturan/murid", isi: j ? `${j.murid} murid` : undefined },
-    { label: "Guru pengampu mapel", selesai: (j?.pengampu ?? 0) > 0, ke: "/pengaturan/pengampu" },
-  ];
-  const beres = langkah.filter((l) => l.selesai).length;
   return (
-    <div className="kartu menonjol">
+    <Link to="/statistik" className="kartu menonjol" style={{ textDecoration: "none", color: "var(--teks)" }}>
       <div className="kartu-judul">
-        <h2>Persiapan data sekolah</h2>
-        <span className="redup kecil-teks">{beres} dari {langkah.length} selesai</span>
+        <h2>Keadaan sekolah</h2>
+        <span className="redup kecil-teks" style={{ display: "flex", alignItems: "center", gap: 2 }}>Statistik lengkap <ChevronRight size={16} /></span>
       </div>
-      <div className="progres"><div style={{ width: `${(beres / langkah.length) * 100}%` }} /></div>
-      {langkah.map((l) => (
-        <Link key={l.label} to={l.ke} style={{ textDecoration: "none", color: "var(--teks)", display: "flex", alignItems: "center", gap: 12, minHeight: 48 }}>
-          {l.selesai ? (
-            <span style={{ width: 26, height: 26, borderRadius: 999, background: "var(--hijau)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
-              <Check size={16} color="#fff" strokeWidth={3} />
-            </span>
-          ) : (
-            <span style={{ width: 26, height: 26, borderRadius: 999, border: "2px solid #C9D6EA", flex: "none" }} />
-          )}
-          <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{l.label}</span>
-          <span className="kecil-teks tebal" style={{ color: l.selesai ? "var(--hijau-teks)" : "var(--oranye-teks)" }}>
-            {l.isi ?? (l.selesai ? "Selesai" : "Belum")}
-          </span>
-          <ChevronRight size={18} color="var(--teks-2)" />
-        </Link>
-      ))}
-    </div>
+      <div className="kisi-statistik">
+        <div className="ubin-stat" style={{ display: "flex", flexDirection: "column" }}><strong>{j?.murid ?? "…"}</strong><span>murid aktif</span></div>
+        <div className="ubin-stat" style={{ display: "flex", flexDirection: "column" }}><strong>{j?.guru ?? "…"}</strong><span>akun guru aktif</span></div>
+        <div className="ubin-stat" style={{ display: "flex", flexDirection: "column" }}><strong>{j?.rombel ?? "…"}</strong><span>rombel {tahunAjaran?.nama}</span></div>
+      </div>
+    </Link>
   );
 }
 
@@ -441,7 +417,8 @@ export default function Beranda() {
               </div>
               <KisiMenu menu={tampil} />
             </div>
-            {isAdmin ? <ChecklistAdmin /> : <KelasSaya />}
+            {isPimpinan && <RingkasSekolah />}
+            {!isAdmin && <KelasSaya />}
           </>
         )}
       </main>

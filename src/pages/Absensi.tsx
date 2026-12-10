@@ -11,6 +11,7 @@ import { useAbsensi, useHariLibur, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { barisMenunggu, simpanAtauAntre } from "../lib/antrean";
 import { akhirBulan, awalBulan, geser, hariEfektif, hariIni, keDate } from "../lib/tanggal";
+const tanggalPendek = (t: string) => { const [y, m, d] = t.split("-").map(Number); return `${d} ${["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][m - 1]} ${y}`; };
 import { tanggalPanjang } from "../lib/format";
 import { pesanGalat } from "../lib/supabase";
 import { unduhExcel } from "../lib/excel";
@@ -41,6 +42,10 @@ export default function Absensi() {
   const [tab, setTab] = useState<"harian" | "rekap" | "pengganti">(cariParam.get("tab") === "pengganti" ? "pengganti" : cariParam.get("tab") === "rekap" ? "rekap" : "harian");
   const [tanggal, setTanggal] = useState(hariIni());
   const [bulan, setBulan] = useState(hariIni().slice(0, 7));
+  // rekap: bulanan (bawaan), pekanan, triwulan, semester, atau rentang bebas
+  const [jenisRekap, setJenisRekap] = useState<"bulan" | "pekan" | "triwulan" | "semester" | "rentang">("bulan");
+  const [tglPekan, setTglPekan] = useState(hariIni());
+  const [rentang, setRentang] = useState({ dari: awalBulan(hariIni()), sampai: hariIni() });
   const [isian, setIsian] = useState<Record<string, StatusHadir>>({});
   const [ubah, setUbah] = useState(false);
   const [status, setStatus] = useState<"" | "terkirim" | "antre">("");
@@ -61,8 +66,23 @@ export default function Absensi() {
   const boleh = Boolean(r && (isAdmin || isWali(r) || isPengganti(r)));
   const isi = useIsiKelas(r);
 
-  const awal = tab !== "rekap" ? awalBulan(tanggal) : `${bulan}-01`;
-  const akhir = tab !== "rekap" ? akhirBulan(tanggal) : akhirBulan(`${bulan}-01`);
+  const batasRekap = useMemo(() => {
+    if (jenisRekap === "pekan") {
+      const d = keDate(tglPekan); const senin = geser(tglPekan, -((d.getDay() + 6) % 7));
+      return { dari: senin, sampai: geser(senin, 6), label: `pekan ${tanggalPendek(senin)} – ${tanggalPendek(geser(senin, 5))}` };
+    }
+    if (jenisRekap === "triwulan") {
+      const [y, m] = bulan.split("-").map(Number);
+      const akhirM = new Date(y, m + 1, 0); const sampai = `${akhirM.getFullYear()}-${String(akhirM.getMonth() + 1).padStart(2, "0")}-${String(akhirM.getDate()).padStart(2, "0")}`;
+      return { dari: `${bulan}-01`, sampai, label: `triwulan ${BULAN[m - 1]} – ${BULAN[(m + 1) % 12]} ${akhirM.getFullYear()}` };
+    }
+    if (jenisRekap === "semester" && semester) return { dari: semester.tanggal_mulai ?? `${bulan}-01`, sampai: semester.tanggal_selesai ?? hariIni(), label: `semester ${semester.nomor}` };
+    if (jenisRekap === "rentang") return { dari: rentang.dari, sampai: rentang.sampai, label: `${tanggalPendek(rentang.dari)} – ${tanggalPendek(rentang.sampai)}` };
+    const [y, m] = bulan.split("-").map(Number);
+    return { dari: `${bulan}-01`, sampai: akhirBulan(`${bulan}-01`), label: `${BULAN[m - 1]} ${y}` };
+  }, [jenisRekap, tglPekan, bulan, semester, rentang]);
+  const awal = tab !== "rekap" ? awalBulan(tanggal) : batasRekap.dari;
+  const akhir = tab !== "rekap" ? akhirBulan(tanggal) : batasRekap.sampai;
   const bolehPengganti = Boolean(r && (isPimpinan || r && isWali(r)));
   const absen = useAbsensi(rid, awal, akhir);
   const setLibur = useMemo(() => new Set((libur.data ?? []).map((l) => l.tanggal)), [libur.data]);
@@ -120,22 +140,21 @@ export default function Absensi() {
     }
   }
 
-  // ── Rekap bulanan ──
+  // ── Rekap (hanya hari efektif: absen yang terlanjur terisi di hari libur tidak dihitung) ──
   const efektifBulan = useMemo(() => {
-    const dari = `${bulan}-01`;
-    const sampai = [akhirBulan(dari), hariIniIso].sort()[0];
-    return hariEfektif(dari, sampai, hariSekolah, setLibur);
-  }, [bulan, hariSekolah, setLibur, hariIniIso]);
+    const sampai = [batasRekap.sampai, hariIniIso].sort()[0];
+    return batasRekap.dari > sampai ? [] : hariEfektif(batasRekap.dari, sampai, hariSekolah, setLibur);
+  }, [batasRekap, hariSekolah, setLibur, hariIniIso]);
+  const setEfektif = useMemo(() => new Set(efektifBulan), [efektifBulan]);
   const rekap = useMemo(() => isi.murid.map((s) => {
-    const milik = (absen.data ?? []).filter((a) => a.siswa_id === s.id);
+    const milik = (absen.data ?? []).filter((a) => a.siswa_id === s.id && setEfektif.has(a.tanggal));
     const n = (k: StatusHadir) => milik.filter((a) => a.status === k).length;
     return { s, H: n("H"), S: n("S"), I: n("I"), A: n("A"), total: milik.length };
-  }), [isi.murid, absen.data]);
-  const hariTerisi = new Set((absen.data ?? []).map((a) => a.tanggal)).size;
+  }), [isi.murid, absen.data, setEfektif]);
+  const hariTerisi = new Set((absen.data ?? []).map((a) => a.tanggal).filter((t) => setEfektif.has(t))).size;
 
   async function unduhRekap() {
-    const [y, m] = bulan.split("-").map(Number);
-    await unduhExcel(`Rekap absensi ${r?.nama} ${BULAN[m - 1]} ${y}`, [{
+    await unduhExcel(`Rekap absensi ${r?.nama} ${batasRekap.label}`.replace(/[/\\:]/g, "-"), [{
       nama: "Rekap",
       kolom: [
         { judul: "No", kunci: "no", lebar: 6 }, { judul: "Nama murid", kunci: "nama", lebar: 32 }, { judul: "NISN", kunci: "nisn", lebar: 14 },
@@ -143,7 +162,7 @@ export default function Absensi() {
         { judul: "Alpa", kunci: "A", lebar: 8 }, { judul: "% hadir", kunci: "persen", lebar: 10 },
       ],
       data: rekap.map((x) => ({ no: x.s.no_absen ?? "", nama: x.s.nama, nisn: x.s.nisn ?? "", H: x.H, S: x.S, I: x.I, A: x.A, persen: x.total ? Math.round((x.H / x.total) * 100) + "%" : "" })),
-    }], [`Kelas ${r?.nama}, ${BULAN[m - 1]} ${y}. Hari efektif sampai hari ini: ${efektifBulan.length}; hari yang sudah diabsen: ${hariTerisi}.`]);
+    }], [`Kelas ${r?.nama}, ${batasRekap.label} (${batasRekap.dari} s.d. ${batasRekap.sampai}). Hari efektif sampai hari ini: ${efektifBulan.length}; hari yang sudah diabsen: ${hariTerisi}.`]);
   }
 
   if (memuat) return <><KepalaHalaman judul="Absensi" /><Memuat /></>;
@@ -159,7 +178,7 @@ export default function Absensi() {
             {kelas.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={kelas.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
             <div className="pilih-chip" role="tablist">
               {!arsip && <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}>Isi harian</button>}
-              <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap bulanan</button>
+              <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap</button>
               {bolehPengganti && !arsip && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}>Guru pengganti</button>}
             </div>
 
@@ -256,17 +275,36 @@ export default function Absensi() {
 
             {tab === "rekap" && (
               <>
+                <div className="pilih-chip">
+                  {([["bulan", "Bulanan"], ["pekan", "Pekanan"], ["triwulan", "Triwulan"], ["semester", "Semester"], ["rentang", "Rentang tanggal"]] as const).map(([k, l]) => (
+                    <button key={k} className={"chip" + (jenisRekap === k ? " terpilih" : "")} onClick={() => setJenisRekap(k)}>{l}</button>
+                  ))}
+                </div>
                 <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-                  <label className="isian" style={{ flex: "1 1 200px", minWidth: 0 }}>
-                    <span>Bulan</span>
-                    <input type="month" value={bulan} max={hariIniIso.slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} />
-                  </label>
+                  {(jenisRekap === "bulan" || jenisRekap === "triwulan") && (
+                    <label className="isian" style={{ flex: "1 1 200px", minWidth: 0 }}>
+                      <span>{jenisRekap === "bulan" ? "Bulan" : "Mulai bulan"}</span>
+                      <input type="month" value={bulan} max={hariIniIso.slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} />
+                    </label>
+                  )}
+                  {jenisRekap === "pekan" && (
+                    <label className="isian" style={{ flex: "1 1 200px", minWidth: 0 }}>
+                      <span>Tanggal di pekan itu</span>
+                      <input type="date" value={tglPekan} max={hariIniIso} onChange={(e) => e.target.value && setTglPekan(e.target.value)} />
+                    </label>
+                  )}
+                  {jenisRekap === "rentang" && (<>
+                    <label className="isian" style={{ flex: "1 1 140px", minWidth: 0 }}><span>Dari</span>
+                      <input type="date" value={rentang.dari} max={rentang.sampai} onChange={(e) => e.target.value && setRentang({ ...rentang, dari: e.target.value })} /></label>
+                    <label className="isian" style={{ flex: "1 1 140px", minWidth: 0 }}><span>Sampai</span>
+                      <input type="date" value={rentang.sampai} min={rentang.dari} onChange={(e) => e.target.value && setRentang({ ...rentang, sampai: e.target.value })} /></label>
+                  </>)}
                   <div style={{ display: "flex", gap: 8, flex: "1 1 220px" }}>
                     <button className="tombol kedua" style={{ flex: 1 }} onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
-                    <Link className="tombol kedua" style={{ flex: 1 }} to={`/cetak?kelas=${rid}&jenis=hadir&bulan=${bulan}`}><Printer size={20} /> Cetak</Link>
+                    <Link className="tombol kedua" style={{ flex: 1 }} to={`/cetak?kelas=${rid}&jenis=hadir&bulan=${jenisRekap === "bulan" ? bulan : batasRekap.dari.slice(0, 7)}`}><Printer size={20} /> Cetak</Link>
                   </div>
                 </div>
-                <Pesan>Hari efektif sampai hari ini: <strong>{efektifBulan.length}</strong>. Hari yang sudah diabsen: <strong>{hariTerisi}</strong>.</Pesan>
+                <Pesan>Rekap {batasRekap.label}. Hari efektif sampai hari ini: <strong>{efektifBulan.length}</strong>. Hari yang sudah diabsen: <strong>{hariTerisi}</strong>.</Pesan>
                 {absen.isLoading ? <Memuat /> : (
                   <div className="bungkus-tabel">
                     <table className="tabel">

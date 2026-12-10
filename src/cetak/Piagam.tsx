@@ -1,4 +1,5 @@
 // Piagam / sertifikat penghargaan murid (lanskap), dengan QR untuk memeriksa keaslian.
+import { AreaTtd } from "./DokumenRapor";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { useGambar } from "../lib/gambar";
@@ -86,7 +87,7 @@ export function Piagam({ s, sekolah, lebar, tinggi }: { s: DataPiagam; sekolah: 
           <div style={{ textAlign: "left", fontSize: "11pt", minWidth: "70mm", paddingLeft: "20mm" }}>
             <div>{s.tempat || sekolah.kabupaten || ""}, {tanggalPanjang(s.tanggal)}</div>
             <div>Kepala Sekolah,</div>
-            <div style={{ height: "17mm" }} />
+            <AreaTtd kepsek tinggi="17mm" />
             <div style={{ fontWeight: 700, textDecoration: "underline" }}>{s.kepala_nama || "...................................."}</div>
             <div>NIP. {s.kepala_nip || "-"}</div>
           </div>

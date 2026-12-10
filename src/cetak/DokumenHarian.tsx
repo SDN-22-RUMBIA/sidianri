@@ -1,4 +1,5 @@
 // Daftar hadir bulanan, blangko daftar hadir, dan rekap jurnal mengajar (siap cetak).
+import { AreaTtd } from "./DokumenRapor";
 import { Kop } from "../components/Kop";
 import { tanggalPanjang } from "../lib/format";
 import { keDate } from "../lib/tanggal";
@@ -13,7 +14,7 @@ function Ttd({ kiri, kanan }: { kiri: { jabatan: string; nama: string; nip?: str
     <div style={{ minWidth: "62mm", paddingLeft: /kepala sekolah/i.test(j) ? "20mm" : undefined }}>
       {atas && <div>{atas}</div>}
       <div>{j}</div>
-      <div style={{ height: "18mm" }} />
+      <AreaTtd kepsek={/kepala sekolah/i.test(j)} tinggi="18mm" />
       <div style={{ fontWeight: 700, textDecoration: "underline" }}>{n || "...................................."}</div>
       <div>NIP. {nip || "-"}</div>
     </div>
@@ -166,7 +167,7 @@ export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tan
         <div style={{ minWidth: "62mm", paddingLeft: "20mm" }}>
           <div>{tempat}, {tanggal ? tanggalPanjang(tanggal) : "...................."}</div>
           <div>Kepala Sekolah,</div>
-          <div style={{ height: "18mm" }} />
+          <AreaTtd kepsek tinggi="18mm" />
           <div style={{ fontWeight: 700, textDecoration: "underline" }}>{sekolah.kepala_nama || "...................................."}</div>
           <div>NIP. {sekolah.kepala_nip || "-"}</div>
         </div>

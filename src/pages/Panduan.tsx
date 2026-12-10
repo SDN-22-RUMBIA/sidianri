@@ -32,7 +32,7 @@ const BAGIAN: Bagian[] = [
       "Tekan Simpan absensi di bagian bawah.",
       "Lupa mengisi kemarin? Ketuk tanggal pada kotak kuning Isi data yang tertunda, lalu isi seperti biasa.",
     ],
-    tips: "Tidak ada sinyal? Tetap tekan Simpan. Data tersimpan di HP dan terkirim sendiri saat ada sinyal.",
+    tips: "Tidak ada sinyal? Tetap tekan Simpan. Data tersimpan di HP dan terkirim sendiri saat ada sinyal. Rekap absensi bisa bulanan, pekanan, triwulan, semester, atau rentang tanggal bebas (tab Rekap), lalu diunduh Excel.",
   },
   {
     ikon: BookOpen, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Jurnal mengajar", gambar: "jurnal", untuk: "Wali kelas dan guru mapel",
@@ -71,7 +71,7 @@ const BAGIAN: Bagian[] = [
     langkah: [
       "Di Beranda, tekan menu Cetak, lalu pilih kelas dan murid (atau semua murid).",
       "Pilih kertas F4 atau A4 dan bagian yang dicetak: sampul, identitas, laporan hasil belajar, grafik.",
-      "Ingin watermark? Centang Watermark logo, lalu pilih logo kabupaten/Kemendikbud (logo kiri) atau logo sekolah. Hapus centang untuk menyembunyikannya.",
+      "Ingin watermark? Centang Watermark logo, pilih logo kabupaten/Kemendikbud (logo kiri) atau logo sekolah, lalu atur kepekatan dan ukurannya. Pilihan yang sama ada di Persuratan dan Cetak sertifikat.",
       "Tekan Cetak / simpan PDF. Pilih printer, atau Simpan sebagai PDF untuk dicetak di tempat lain.",
       "Cetak satu murid dulu sebagai contoh sebelum mencetak satu kelas.",
     ],
@@ -238,6 +238,9 @@ export default function Panduan() {
           "Buat pengumuman untuk guru lewat menu Pengumuman di Beranda; lihat siapa yang sudah membaca.",
           "Operator: pendaftaran guru baru muncul di Beranda dan di Pengaturan → Akun guru. Tekan Setujui, pilih peran, lalu Kirim ke WhatsApp agar guru menerima email, username, dan sandi sementaranya.",
           "Log aktivitas disimpan 3 bulan terakhir; yang lebih lama terhapus otomatis.",
+          "Statistik sekolah (menu Beranda): jumlah murid per rombel, tingkat, agama, usia, mutasi, serta guru per status, pendidikan, sertifikasi, tugas, dan usia. Tekan Cetak / simpan PDF atau Unduh Excel untuk bahan laporan.",
+          "Tanda tangan digital: operator mengunggah gambar tanda tangan dan stempel di Profil sekolah; kepala sekolah menyalakannya di Pantauan. Matikan bila dokumen akan ditandatangani basah.",
+          "Di Pantauan, bagian Jurnal mengajar per guru menunjukkan berapa hari jurnal terisi pekan ini. Ketuk nama guru untuk membaca jurnalnya dan memberi catatan.",
         ],
       } as Bagian]
     : BAGIAN;

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AreaTtd } from "../cetak/DokumenRapor";
 import { useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { useBukuInduk, type KolomRiwayat } from "../lib/bukuInduk";
@@ -155,7 +156,7 @@ export default function CetakBukuInduk() {
                   <div style={{ minWidth: "62mm", paddingLeft: "20mm" }}>
                     <div>{sk.kabupaten ?? ""}, {tanggalPanjang(new Date())}</div>
                     <div>Kepala Sekolah,</div>
-                    <div style={{ height: "18mm" }} />
+                    <AreaTtd kepsek tinggi="18mm" />
                     <div style={{ fontWeight: 700, textDecoration: "underline" }}>{sk.kepala_nama || "...................................."}</div>
                     <div>NIP. {sk.kepala_nip || "-"}</div>
                   </div>

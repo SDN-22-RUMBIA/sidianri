@@ -40,6 +40,7 @@ const LogAktivitas = lazy(() => import("./pages/pengaturan/Log"));
 const Saran = lazy(() => import("./pages/Saran"));
 const SandiBaru = lazy(() => import("./pages/SandiBaru"));
 const Periode = lazy(() => import("./pages/Periode"));
+const Statistik = lazy(() => import("./pages/Statistik"));
 const AnalisisMurid = lazy(() => import("./pages/AnalisisMurid"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -112,6 +113,7 @@ export default function App() {
           <Route path="panduan" element={<Panduan />} />
           <Route path="catatan" element={<Catatan />} />
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
+          <Route path="statistik" element={<KhususPimpinan><Statistik /></KhususPimpinan>} />
           <Route path="rapor" element={<Rapor />} />
           <Route path="sikap" element={<Sikap />} />
           <Route path="surat" element={<Surat />} />
