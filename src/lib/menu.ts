@@ -22,6 +22,7 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
     ...(o.bina ? [{ ke: "/pembinaan", label: "Pembinaan", ikon: "pembinaan" as const, kata: "guru asuh kunjungan rumah" }] : []),
     ...(o.surat !== false && (o.wali || o.isPimpinan) ? [{ ke: "/surat", label: "Persuratan", ikon: "surat" as const, kata: "surat keterangan aktif skl lulus pindah keluar rekomendasi nilai transkrip nomor" }] : []),
     { ke: "/cetak", label: "Cetak", ikon: "cetak", kata: "cetak rapor leger daftar hadir mutasi pdf" },
+    { ke: "/periode", label: "Ganti periode", ikon: "kalender", kata: "periode semester tahun ajaran arsip lalu lama riwayat sebelumnya" },
     ...(o.isPimpinan ? [{ ke: "/pengumuman", label: "Pengumuman", ikon: "pengumuman" as const, kata: "info guru" }] : []),
     ...(o.isPimpinan ? [{ ke: "/pengaturan/log", label: "Log aktivitas", ikon: "pantauan" as const, kata: "log riwayat perubahan siapa mengubah audit" }] : []),
     ...(o.isAdmin ? [

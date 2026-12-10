@@ -39,6 +39,7 @@ const DriveHal = lazy(() => import("./pages/pengaturan/Drive"));
 const LogAktivitas = lazy(() => import("./pages/pengaturan/Log"));
 const Saran = lazy(() => import("./pages/Saran"));
 const SandiBaru = lazy(() => import("./pages/SandiBaru"));
+const Periode = lazy(() => import("./pages/Periode"));
 const AnalisisMurid = lazy(() => import("./pages/AnalisisMurid"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -130,6 +131,7 @@ export default function App() {
           <Route path="pengaturan/drive" element={<KhususAdmin><DriveHal /></KhususAdmin>} />
           <Route path="pengaturan/log" element={<LogAktivitas />} />
           <Route path="saran" element={<Saran />} />
+          <Route path="periode" element={<Periode />} />
           <Route path="murid/:id/analisis" element={<AnalisisMurid />} />
           <Route path="pengaturan" element={<KhususAdmin><Pengaturan /></KhususAdmin>} />
           <Route path="pengaturan/sekolah" element={<KhususAdmin><Sekolah /></KhususAdmin>} />

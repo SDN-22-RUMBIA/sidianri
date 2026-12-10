@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { PilihPeriode } from "../components/PilihPeriode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
@@ -153,7 +152,6 @@ export default function Absensi() {
     <>
       <KepalaHalaman judul={r ? `Absensi Kelas ${r.nama}` : "Absensi"} sub={tab === "harian" ? tanggalPanjang(tanggal, true) : tab === "pengganti" ? "Guru pengganti" : undefined} />
       <main className="isi">
-        <PilihPeriode />
         {kelas.length === 0 ? (
           <div className="kartu"><Kosong ikon={ClipboardCheck} judul="Belum ada kelas" ket="Absensi harian diisi oleh wali kelas." /></div>
         ) : (

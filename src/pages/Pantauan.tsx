@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { PilihPeriode } from "../components/PilihPeriode";
 import { usePeriodeLihat } from "../lib/periode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -185,7 +184,6 @@ export default function Pantauan() {
     <>
       <KepalaHalaman judul="Pantauan sekolah" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} />
       <main className="isi lebar">
-        <PilihPeriode />
         {sisaHari !== null && (
           <Pesan jenis={sisaHari <= 3 ? "salah" : "peringatan"}>
             <Lock size={16} style={{ display: "none" }} />

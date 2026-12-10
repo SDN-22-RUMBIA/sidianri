@@ -71,10 +71,11 @@ const BAGIAN: Bagian[] = [
     langkah: [
       "Di Beranda, tekan menu Cetak, lalu pilih kelas dan murid (atau semua murid).",
       "Pilih kertas F4 atau A4 dan bagian yang dicetak: sampul, identitas, laporan hasil belajar, grafik.",
+      "Ingin watermark? Centang Watermark logo, lalu pilih logo kabupaten/Kemendikbud (logo kiri) atau logo sekolah. Hapus centang untuk menyembunyikannya.",
       "Tekan Cetak / simpan PDF. Pilih printer, atau Simpan sebagai PDF untuk dicetak di tempat lain.",
       "Cetak satu murid dulu sebagai contoh sebelum mencetak satu kelas.",
     ],
-    tips: "Bila hasil cetak terpotong, pastikan ukuran kertas di printer sama (F4/A4) dan skala 100%.",
+    tips: "Bila hasil cetak terpotong, pastikan ukuran kertas di printer sama (F4/A4) dan skala 100%. Bila watermark tidak ikut tercetak, aktifkan Grafis latar belakang (Background graphics) di jendela cetak.",
   },
   {
     ikon: WifiOff, warna: "#8A4B00", latar: "#FFF1D6", judul: "Sinyal lemah atau hilang", untuk: "Semua guru",
@@ -207,10 +208,10 @@ const BAGIAN: Bagian[] = [
   {
     ikon: History, warna: "#C2620C", latar: "#FFF1D6", judul: "Melihat semester atau tahun lalu (arsip)", untuk: "Wali kelas, kepala sekolah, operator",
     langkah: [
-      "Di Nilai, Rapor, Cetak, Absensi, Sikap, Grafik, Murid, atau Pantauan, buka pilihan Periode yang dilihat di bagian atas.",
-      "Pilih tahun ajaran dan semester yang lalu. Kelas lama, muridnya (termasuk yang sudah lulus/pindah), nilai, dan rapor tampil seperti dulu.",
+      "Buka menu Ganti periode di Beranda (atau dari Akun), lalu ketuk tahun ajaran dan semester yang lalu.",
+      "Menu Nilai, Rapor, Cetak, Absensi (rekap), Sikap, Grafik, Murid, dan Pantauan ikut berpindah: kelas lama, muridnya (termasuk yang sudah lulus/pindah), nilai, dan rapor tampil seperti dulu. Pita kuning di atas layar menandai mode arsip.",
       "Rapor lama bisa dicetak ulang dari Cetak. Data arsip biasanya sudah terkunci; perubahan hanya oleh admin atau dengan izin buka kunci.",
-      "Tekan Kembali ke semester aktif untuk bekerja seperti biasa. Saat aplikasi dibuka lagi, otomatis kembali ke semester aktif.",
+      "Tekan Semester aktif pada pita kuning untuk bekerja seperti biasa. Saat aplikasi dibuka lagi, otomatis kembali ke semester aktif.",
     ],
   },
   {

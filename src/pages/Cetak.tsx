@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PilihPeriode } from "../components/PilihPeriode";
 import { useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { useAbsensi, useEkskul, useHariLibur, useJurnal, useMapel, useNilai, useNilaiEkskul, usePengguna, useRaporKelas, useSekolah } from "../lib/data";
@@ -15,6 +14,7 @@ import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan } from "../components/ui"
 import { FormatRemedi } from "../cetak/DokumenRemedi";
 import { useRemediKelas } from "../lib/penilaian";
 import "../cetak/cetak.css";
+import { useGambar } from "../lib/gambar";
 
 type Bagian = "sampul" | "identitas" | "hasil" | "grafik";
 type Jenis = "rapor" | "remedi" | "leger" | "hadir" | "blangko" | "jurnal" | "mutasi";
@@ -32,6 +32,11 @@ export default function Cetak() {
   const [bagian, setBagian] = useState<Bagian[]>(["sampul", "identitas", "hasil", "grafik"]);
   const [muridId, setMuridId] = useState(cari.get("murid") ?? "semua");
   const [kop, setKop] = useState(false);
+  // watermark logo di rapor (pilihan disimpan di perangkat ini)
+  const [wm, setWm] = useState<{ aktif: boolean; logo: "pemda" | "sekolah" }>(() => {
+    try { return { aktif: false, logo: "pemda", ...JSON.parse(localStorage.getItem("sidianri-watermark") ?? "{}") }; } catch { return { aktif: false, logo: "pemda" }; }
+  });
+  const ubahWm = (x: Partial<typeof wm>) => setWm((w) => { const b = { ...w, ...x }; try { localStorage.setItem("sidianri-watermark", JSON.stringify(b)); } catch { /* abaikan */ } return b; });
   const [tempat, setTempat] = useState("");
   const [tanggal, setTanggal] = useState("");
   const wadah = useRef<HTMLDivElement>(null);
@@ -140,7 +145,12 @@ export default function Cetak() {
   }, [sekolah.data, r, semester, tahunAjaran, isi.murid, isi.wali, bulan, libur.data, tempat, tanggal, kop]);
 
   const murid = muridId === "semua" ? isi.murid : isi.murid.filter((s) => s.id === muridId);
+  const logoPemda = useGambar(sekolah.data?.logo_pemda_path);
+  const logoSekolah = useGambar(sekolah.data?.logo_path);
+  const logoWm = wm.logo === "pemda" ? logoPemda : logoSekolah;
+  const pakaiWm = jenis === "rapor" && wm.aktif && Boolean(logoWm);
   const varHalaman = {
+    ...(pakaiWm ? { ["--watermark" as string]: `url("${logoWm!.replace(/"/g, "%22")}")` } : {}),
     ["--lebar" as string]: `${UKURAN[kertas][0]}mm`,
     ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`,
     ["--margin" as string]: `${margin}mm`,
@@ -154,7 +164,6 @@ export default function Cetak() {
     <>
       <KepalaHalaman judul={smtLama ? "Cetak ulang rapor" : "Cetak"} sub={semesterPakai ? `Semester ${semesterPakai.nomor} · ${taPakai?.nama ?? ""}` : undefined} kembali={smtLama ? "/" : false} />
       <main className="isi lebar">
-        <PilihPeriode />
         {daftar.length === 0 && !memuat && !smtLama ? (
           <div className="kartu"><Kosong ikon={Printer} judul="Belum ada kelas" /></div>
         ) : (
@@ -197,6 +206,18 @@ export default function Cetak() {
                 <label className="saklar"><input type="checkbox" checked={hanyaBawah} onChange={(e) => setHanyaBawah(e.target.checked)} />Hanya mapel di bawah KKTP (atau yang sudah ada nilai perbaikan)</label>
               )}
               <label className="saklar"><input type="checkbox" checked={kop} onChange={(e) => setKop(e.target.checked)} />Tampilkan kop sekolah</label>
+              {jenis === "rapor" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label className="saklar"><input type="checkbox" checked={wm.aktif} onChange={(e) => ubahWm({ aktif: e.target.checked })} />Watermark logo di setiap halaman rapor</label>
+                  {wm.aktif && (
+                    <div className="pilih-chip" style={{ paddingLeft: 4 }}>
+                      <button className={"chip" + (wm.logo === "pemda" ? " terpilih" : "")} onClick={() => ubahWm({ logo: "pemda" })}>Logo kabupaten/Kemendikbud (logo kiri)</button>
+                      <button className={"chip" + (wm.logo === "sekolah" ? " terpilih" : "")} onClick={() => ubahWm({ logo: "sekolah" })}>Logo sekolah (logo kanan)</button>
+                    </div>
+                  )}
+                  {wm.aktif && !logoWm && <Pesan jenis="peringatan">Logo {wm.logo === "pemda" ? "kiri (kabupaten/Kemendikbud)" : "kanan (sekolah)"} belum diatur atau belum termuat. Atur di Pengaturan → Profil sekolah.</Pesan>}
+                </div>
+              )}
               <button className="tombol utama" onClick={() => window.print()} disabled={memuatData}><Printer size={20} /> Cetak / simpan PDF</button>
               <p className="kecil-teks redup">
                 Di jendela cetak pilih printer, atau "Simpan sebagai PDF". Ukuran kertas sudah diatur {kertas}; bila printer meminta, pilih ukuran yang sama dan skala 100%.
@@ -206,7 +227,7 @@ export default function Cetak() {
             <div ref={wadah}>
               {memuatData ? <Memuat teks="Menyiapkan rapor…" /> : (
                 <div className="pratinjau">
-                  <div className="area-cetak" style={{ zoom, ...varHalaman }}>
+                  <div className={"area-cetak" + (pakaiWm ? " dengan-watermark" : "")} style={{ zoom, ...varHalaman }}>
                     {jenis === "mutasi" ? <BukuMutasi sekolah={sekolah.data!} tahunAjaran={tahunAjaran!} baris={barisMutasi} denganKop={kop} tempat={tempat} tanggal={tanggal || null} />
                     : jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
                     : jenis === "jurnal" ? <RekapJurnal k={kh!} jurnal={jurnal.data ?? []}

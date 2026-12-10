@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { PengirimAntrean } from "./ui";
 import { PengumumanPopup } from "./PengumumanPopup";
 import { PenyediaTur } from "./Tur";
+import { PitaArsip } from "./PilihPeriode";
 
 const MENU = [
   { ke: "/", label: "Beranda", ikon: Home, akhir: true },
@@ -20,6 +21,7 @@ export function Kerangka() {
     <div className="app">
       <PengirimAntrean />
       <PengumumanPopup />
+      <PitaArsip />
       <Outlet />
       <nav className="nav-bawah" aria-label="Menu utama">
         <div className="nav-logo"><Logo ukuran={44} /></div>

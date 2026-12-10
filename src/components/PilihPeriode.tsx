@@ -1,34 +1,50 @@
-// Pilih semester/tahun ajaran yang ingin dilihat. Semester lama = arsip: tetap bisa dibuka dan dicetak,
-// tetapi hanya admin yang bisa mengubah (aturan kunci semester di basis data).
-import { Archive, History, RotateCcw } from "lucide-react";
+// Periode kerja (semester/tahun ajaran) untuk seluruh aplikasi, dan penanda bila sedang melihat arsip.
+import { Link, useLocation } from "react-router-dom";
+import { Archive, Check, RotateCcw } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { pilihPeriode, useDaftarPeriode, usePeriodeLihat } from "../lib/periode";
 
+/** Daftar semester untuk dipilih (halaman Ganti periode). */
 export function PilihPeriode() {
-  const { isAdmin } = useAuth();
   const p = usePeriodeLihat();
   const daftar = useDaftarPeriode();
-  if (daftar.length < 2 || !p.semester) return null;
   const aktifId = p.aktif.semester?.id;
+  if (!p.semester) return null;
   return (
-    <div className="kartu" style={{ gap: 8, padding: 12, borderLeft: p.arsip ? "5px solid var(--pelita)" : undefined, background: p.arsip ? "#FFF8E8" : undefined }}>
-      <label className="isian" style={{ margin: 0 }}>
-        <span style={{ display: "flex", gap: 6, alignItems: "center" }}><History size={18} /> Periode yang dilihat</span>
-        <select value={p.semester.id} onChange={(e) => pilihPeriode(e.target.value === aktifId ? null : e.target.value)}>
-          {daftar.map(({ s, ta }) => (
-            <option key={s.id} value={s.id}>{ta?.nama ?? "?"} · Semester {s.nomor}{s.id === aktifId ? " (aktif)" : ""}</option>
-          ))}
-        </select>
-      </label>
-      {p.arsip && (
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <Archive size={18} color="#C2620C" />
-          <span className="kecil-teks" style={{ flex: 1, minWidth: 200 }}>
-            Anda melihat <strong>arsip</strong>. Kelas, murid, nilai, dan rapor periode ini tetap bisa dibuka dan dicetak{isAdmin ? "; sebagai admin Anda masih bisa mengubahnya" : ", biasanya sudah terkunci, jadi perubahan hanya oleh admin atau dengan izin buka kunci"}.
-          </span>
-          <button className="tombol kedua kecil" onClick={() => pilihPeriode(null)}><RotateCcw size={16} /> Kembali ke semester aktif</button>
-        </div>
-      )}
+    <div className="daftar-menu">
+      {daftar.map(({ s, ta }) => {
+        const dipilih = s.id === p.semester!.id;
+        return (
+          <button key={s.id} className="kartu" onClick={() => pilihPeriode(s.id === aktifId ? null : s.id)} aria-pressed={dipilih}
+            style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, textAlign: "left", cursor: "pointer",
+              border: dipilih ? "2px solid var(--biru)" : "1px solid var(--garis)", background: dipilih ? "var(--biru-muda)" : "#fff" }}>
+            <span style={{ flex: 1 }}>
+              <strong style={{ fontSize: 17 }}>{ta?.nama ?? "?"} · Semester {s.nomor}</strong><br />
+              <span className="kecil-teks redup">{s.id === aktifId ? "Semester aktif (tahun berjalan)" : "Arsip"}</span>
+            </span>
+            {dipilih && <Check size={24} color="var(--biru)" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Pita kuning di atas setiap layar selama melihat arsip. */
+export function PitaArsip() {
+  const p = usePeriodeLihat();
+  const { pathname } = useLocation();
+  const { isAdmin } = useAuth();
+  if (!p.arsip || pathname === "/periode") return null;
+  return (
+    <div className="pita-arsip" role="status">
+      <Archive size={18} style={{ flex: "none" }} />
+      <span style={{ flex: 1 }}>
+        <strong>Arsip {p.tahunAjaran?.nama} · Semester {p.semester?.nomor}</strong>
+        <span className="sembunyi-hp"> · {isAdmin ? "admin masih bisa mengubah" : "hanya untuk dilihat dan dicetak"}</span>
+      </span>
+      <Link to="/periode" className="tautan-pita">Ganti</Link>
+      <button className="tautan-pita" onClick={() => pilihPeriode(null)}><RotateCcw size={14} /> Semester aktif</button>
     </div>
   );
 }

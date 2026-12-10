@@ -1,6 +1,5 @@
 // Sikap dan perilaku: wali kelas mengetuk sikap yang menonjol (1×) atau perlu dibina (2×), bertanggal. Tidak dicetak di rapor;
 // menjadi bahan draf catatan wali kelas dan pertimbangan murid teladan.
-import { PilihPeriode } from "../components/PilihPeriode";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Heart, Pencil, Plus } from "lucide-react";
@@ -89,7 +88,6 @@ export default function Sikap() {
     <>
       <KepalaHalaman judul="Sikap dan perilaku" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} />
       <main className="isi">
-        <PilihPeriode />
         {pilihan.length === 0 ? (
           <div className="kartu"><Kosong ikon={Heart} judul="Belum ada kelas" ket="Sikap dan perilaku dicatat oleh wali kelas." /></div>
         ) : (

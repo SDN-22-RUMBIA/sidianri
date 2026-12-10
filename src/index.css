@@ -350,3 +350,8 @@ table.tabel { border-collapse: collapse; width: 100%; font-size: 15px; }
 .tur-titik { display: flex; gap: 5px; flex-wrap: wrap; }
 .tur-titik span { width: 7px; height: 7px; border-radius: 50%; background: var(--garis); }
 .tur-titik span.aktif { background: var(--biru); width: 18px; border-radius: 4px; }
+
+/* pita arsip (sedang melihat semester/tahun lalu) */
+.pita-arsip { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #FFE9B8; color: #6B4300; font-size: 14px; border-bottom: 1px solid #F0C46B; }
+.tautan-pita { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #6B4300; border: 1px solid #F0C46B; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+@media (max-width: 480px) { .pita-arsip .sembunyi-hp { display: none; } }

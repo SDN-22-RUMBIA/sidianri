@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { sebutan, useSebutNama } from "../lib/sebutNama";
 import { PilihSebutNama } from "../components/PilihSebutNama";
-import { PilihPeriode } from "../components/PilihPeriode";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
@@ -372,7 +371,6 @@ export default function Rapor() {
       <KepalaHalaman judul="Rapor" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined}
         aksi={r ? <Link className="tombol-ikon" to={`/cetak?kelas=${r.id}`} aria-label="Cetak rapor" style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}><Printer /></Link> : undefined} />
       <main className="isi">
-        <PilihPeriode />
         {pilihan.length === 0 ? (
           <div className="kartu"><Kosong ikon={FileText} judul="Belum ada kelas" ket="Halaman ini untuk wali kelas." /></div>
         ) : (

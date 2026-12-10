@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sebutan, useSebutNama } from "../lib/sebutNama";
 import { PilihSebutNama } from "../components/PilihSebutNama";
-import { PilihPeriode } from "../components/PilihPeriode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Calculator, Download, FileUp, PencilLine, Sparkles, Table2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -376,7 +375,6 @@ export default function Nilai() {
     <>
       <KepalaHalaman judul="Nilai rapor" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} />
       <main className="isi">
-        <PilihPeriode />
         {daftar.length === 0 ? (
           <div className="kartu"><Kosong ikon={PencilLine} judul="Belum ada kelas" ket="Anda belum ditugaskan sebagai wali kelas atau guru mapel." /></div>
         ) : (

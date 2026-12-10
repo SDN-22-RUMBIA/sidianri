@@ -1,6 +1,5 @@
 // Grafik capaian kelas: rata-rata nilai akhir per mapel (dengan garis KKTP), sebaran nilai satu mapel,
 // dan persentase murid yang mencapai tiap TP. Bahan refleksi guru dan wali kelas.
-import { PilihPeriode } from "../components/PilihPeriode";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { useNilai } from "../lib/data";
@@ -97,7 +96,6 @@ export default function Grafik() {
     <>
       <KepalaHalaman judul="Grafik capaian" sub={semester ? `Semester ${semester.nomor} · ${tahunAjaran?.nama}` : undefined} />
       <main className="isi">
-        <PilihPeriode />
         {daftar.length === 0 ? <div className="kartu"><Kosong ikon={BarChart3} judul="Belum ada kelas" /></div> : (
           <>
             {daftar.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={daftar.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}

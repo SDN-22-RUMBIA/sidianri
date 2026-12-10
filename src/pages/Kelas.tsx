@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { PilihPeriode } from "../components/PilihPeriode";
 import { usePeriodeLihat } from "../lib/periode";
 import { Download, School, UserPlus } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -41,7 +40,6 @@ export default function Kelas() {
     <>
       <KepalaHalaman judul={r ? `Kelas ${r.nama}` : "Kelas"} sub={semester ? `${tahunAjaran?.nama} · Semester ${semester.nomor}` : undefined} kembali={false} />
       <main className="isi">
-        <PilihPeriode />
         {terlihat.length === 0 ? (
           <div className="kartu"><Kosong ikon={School} judul="Belum ada kelas" ket="Anda belum ditugaskan sebagai wali kelas atau guru mapel. Hubungi operator sekolah." /></div>
         ) : (

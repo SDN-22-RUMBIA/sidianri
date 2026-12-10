@@ -15,6 +15,14 @@
 .kotak-teks { border: 1px solid #000; padding: 2.5mm 3mm; text-align: justify; min-height: 10mm; }
 .tanpa-pecah { break-inside: avoid; }
 
+/* watermark logo (rapor): samar di tengah setiap halaman */
+.dengan-watermark .halaman-cetak { position: relative; }
+.dengan-watermark .halaman-cetak::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: var(--watermark) center / 115mm auto no-repeat; opacity: 0.08;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
 @media screen {
   .pratinjau { background: #5b6b85; padding: 16px; border-radius: 16px; overflow-x: auto; }
   .pratinjau .halaman-cetak { margin: 0 auto 16px; box-shadow: 0 4px 18px rgba(0,0,0,.35);
@@ -31,4 +39,11 @@
   .halaman-cetak { width: auto !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; margin: 0 !important; break-before: page; }
   .area-cetak > .halaman-cetak:first-child, .area-cetak > div:first-child > .halaman-cetak:first-child { break-before: auto; }
   .app { padding-left: 0 !important; }
+  /* saat dicetak satu halaman rapor bisa menjadi beberapa lembar: watermark dipasang per lembar kertas */
+  .dengan-watermark .halaman-cetak::before { display: none; }
+  .dengan-watermark::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; visibility: visible;
+    background: var(--watermark) center / 115mm auto no-repeat; opacity: 0.08;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
 }

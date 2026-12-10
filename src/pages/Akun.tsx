@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Compass, HelpCircle, MessageSquareWarning, KeyRound, LogOut, Save } from "lucide-react";
+import { Compass, HelpCircle, History, MessageSquareWarning, KeyRound, LogOut, Save } from "lucide-react";
 import { aturStatusTur, bacaStatusTur, useTur } from "../components/Tur";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -92,6 +92,7 @@ export default function Akun() {
           <button className="tombol kedua" onClick={mulaiTur}><Compass size={20} /> Mulai tur sekarang</button>
         </div>
 
+        <Link className="tombol kedua penuh" to="/periode"><History size={20} /> Ganti periode (buka semester/tahun lalu)</Link>
         <Link className="tombol kedua penuh" to="/panduan"><HelpCircle size={20} /> Panduan memakai SIDIANRI</Link>
         <Link className="tombol kedua penuh" to="/saran?dari=/akun"><MessageSquareWarning size={20} /> Laporkan masalah / kirim saran</Link>
         <button className="tombol bahaya penuh" onClick={konfirmasiKeluar}><LogOut size={20} /> Keluar</button>
