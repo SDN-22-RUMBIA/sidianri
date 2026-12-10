@@ -30,8 +30,8 @@ function susunLangkah(o: Peran): Langkah[] {
     { bagian: "Beranda", jalur: "/", judul: "Selamat datang di SIDIANRI", isi: "Tur ini mengajak Anda berkeliling ke setiap menu yang bisa Anda pakai, sekitar 3–5 menit. Tekan Lanjut, gunakan “Lewati bagian” untuk melompat, atau Tutup kapan saja. Tur bisa diulang dari Panduan atau Akun." },
     { bagian: "Beranda", jalur: "/", sasaran: "[data-tur='cari']", judul: "Cari apa saja", isi: "Ketik nama menu atau nama murid di sini untuk langsung membukanya." },
     { bagian: "Beranda", jalur: "/", sasaran: "[data-tur='pengingat']", opsional: true, judul: "Pengingat", isi: "Hal yang perlu dikerjakan hari ini muncul di sini: kehadiran, jurnal, izin yang menunggu, pembagian rapor, dan agenda dekat. Ketuk untuk langsung membukanya." },
-    { bagian: "Beranda", jalur: "/", sasaran: "[data-tur='menu']", judul: "Menu utama", isi: "Tiga baris menu yang paling sering dipakai tampil di sini. Setiap menu punya gambar yang berbeda." },
-    { bagian: "Beranda", jalur: "/", sasaran: "[data-tur='lihat-semua']", opsional: true, judul: "Lihat semua menu", isi: "Tekan Lihat semua untuk membuka seluruh menu. Di tablet atau laptop semua menu langsung tampil." },
+    { bagian: "Beranda", jalur: "/", sasaran: "[data-tur='menu']", judul: "Menu utama", isi: "Menu tampil 12 per halaman (3 baris). Setiap menu punya gambar yang berbeda." },
+    { bagian: "Beranda", jalur: "/", sasaran: ".geser-titik", opsional: true, judul: "Geser untuk menu lainnya", isi: "Geser menu ke kiri untuk membuka halaman menu berikutnya. Titik di bawah menunjukkan halaman yang sedang dibuka; titik juga bisa diketuk. Di tablet atau laptop semua menu langsung tampil." },
     { bagian: "Beranda", jalur: "/", sasaran: "[data-tur='sinkron']", judul: "Tanda tersinkron", isi: "Hijau berarti semua data sudah terkirim. Oranye berarti ada data yang menunggu sinyal; aplikasi mengirimnya sendiri." },
   );
 

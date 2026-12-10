@@ -369,6 +369,29 @@ function Spanduk() {
   );
 }
 
+/** HP: menu dibagi per halaman (3 baris × 4), digeser ke samping, dengan titik penanda halaman. */
+function GeserMenu({ menu }: { menu: ItemMenu[] }) {
+  const halaman = useMemo(() => Array.from({ length: Math.ceil(menu.length / 12) }, (_, i) => menu.slice(i * 12, i * 12 + 12)), [menu]);
+  const wadah = useRef<HTMLDivElement>(null);
+  const [aktif, setAktif] = useState(0);
+  const ke = (i: number) => wadah.current?.scrollTo({ left: i * wadah.current.clientWidth, behavior: "smooth" });
+  return (
+    <>
+      <div ref={wadah} className="geser-menu" data-tur="geser-menu"
+        onScroll={(e) => { const el = e.currentTarget; setAktif(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}>
+        {halaman.map((h, i) => <div key={i} className="geser-halaman" aria-hidden={i !== aktif} aria-label={`Menu halaman ${i + 1} dari ${halaman.length}`}><KisiMenu menu={h} /></div>)}
+      </div>
+      {halaman.length > 1 && (
+        <div className="geser-titik" role="tablist" aria-label="Halaman menu">
+          {halaman.map((_, i) => (
+            <button key={i} role="tab" aria-selected={i === aktif} aria-label={`Halaman menu ${i + 1}`} className={i === aktif ? "aktif" : ""} onClick={() => ke(i)} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function KisiMenu({ menu }: { menu: ItemMenu[] }) {
   return (
     <div className="menu-grid">
@@ -413,14 +436,12 @@ export default function Beranda() {
   const { profil, isAdmin, isPimpinan, akses } = useAuth();
   const sekolah = useSekolah();
   const [q, setQ] = useState("");
-  const [semua, setSemua] = useState(false);
   const peranUtama = profil?.peran?.[0];
   const wali = (akses?.rombel_wali?.length ?? 0) > 0;
   const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
   const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
   const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan, surat: sekolah.data?.modul?.surat });
   const layarLebar = useLayarLebar();
-  const tampil = semua || layarLebar ? menu : menu.slice(0, 12); // 3 baris × 4 menu di HP
 
   return (
     <>
@@ -459,11 +480,9 @@ export default function Beranda() {
                 <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="lencana-bintang"><Star size={18} fill="#fff" color="#fff" /></span> Menu utama
                 </h2>
-                {menu.length > 12 && !layarLebar && (
-                  <button className="tombol tipis" data-tur="lihat-semua" onClick={() => setSemua(!semua)}>{semua ? "Lebih sedikit" : "Lihat semua"} <ChevronRight size={18} style={{ transform: semua ? "rotate(-90deg)" : undefined }} /></button>
-                )}
+                {menu.length > 12 && !layarLebar && <span className="kecil-teks redup">Geser ke samping →</span>}
               </div>
-              <KisiMenu menu={tampil} />
+              {layarLebar ? <KisiMenu menu={menu} /> : <GeserMenu menu={menu} />}
             </div>
             {isPimpinan && <RingkasSekolah />}
             {!isAdmin && <KelasSaya />}

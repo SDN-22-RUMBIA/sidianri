@@ -374,3 +374,12 @@ table.tabel { border-collapse: collapse; width: 100%; font-size: 15px; }
 .kalender-titik i { width: 6px; height: 6px; border-radius: 3px; display: block; }
 @media screen { .hanya-cetak { display: none !important; } }
 @media print { body.cetak-portal #root { display: none !important; } }
+
+/* menu utama di HP: halaman geser ke samping (3 baris × 4) dengan titik penanda */
+.geser-menu { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -4px; overscroll-behavior-x: contain; }
+.geser-menu::-webkit-scrollbar { display: none; }
+.geser-halaman { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 4px; align-self: flex-start; }
+.geser-titik { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+.geser-titik button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: #C9D7EC; cursor: pointer; transition: width .2s, background .2s; position: relative; }
+.geser-titik button::after { content: ""; position: absolute; inset: -12px -6px; }
+.geser-titik button.aktif { width: 24px; background: var(--biru); }
