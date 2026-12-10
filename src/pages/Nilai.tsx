@@ -100,6 +100,7 @@ export default function Nilai() {
   const pglDesk = (s: MuridKelas) => sebutan(panggilan(s), sebutNama);
   const fileRef = useRef<HTMLInputElement>(null);
   const legerRef = useRef<HTMLInputElement>(null);
+  const banyakRef = useRef<HTMLInputElement>(null);
   const [hasilLeger, setHasilLeger] = useState<null | { masuk: number; mapel: number; murid: number; catatan: string[] }>(null);
 
   useEffect(() => { if (daftar.length && !daftar.some((x) => x.id === rid)) setRid(daftar[0].id); }, [daftar, rid]);
@@ -252,35 +253,69 @@ export default function Nilai() {
     ]);
   }
 
+  /** Baca satu file Excel nilai per mapel; kembalikan jumlah nilai masuk dan baris dilewati. */
+  async function bacaFileMapel(f: File, mp: MapelKelas) {
+    const [l] = await bacaExcel(f);
+    const iJudul = l.baris.findIndex((b) => b.some((c) => normalJudul(c) === "nilai akhir"));
+    if (iJudul < 0) throw new Error(`${f.name}: kolom Nilai akhir tidak ditemukan. Pakai file dari tombol Unduh Excel.`);
+    const j = l.baris[iJudul].map(normalJudul);
+    const kId = j.indexOf("id sidianri"), kNama = j.indexOf("nama murid"), kNilai = j.indexOf("nilai akhir"), kCap = j.indexOf("capaian kompetensi");
+    const lamaMapel = (nilai.data ?? []).filter((x) => x.mapel_id === mp.id);
+    const isiBaru = [];
+    let lewat = 0;
+    for (const b of l.baris.slice(iJudul + 1)) {
+      const s = isi.murid.find((x) => x.id === keTeks(b[kId])) ?? isi.murid.find((x) => x.nama.toLowerCase() === String(b[kNama] ?? "").trim().toLowerCase());
+      if (!s) { if (b.some((c) => c !== null)) lewat++; continue; }
+      const ada = lamaMapel.find((x) => x.siswa_id === s.id);
+      const t = keTeks(b[kNilai]);
+      const angka = t === null ? ada?.nilai ?? null : Math.round(Number(t.replace(",", ".")));
+      if (angka !== null && (isNaN(angka) || angka < 0 || angka > 100)) { lewat++; continue; }
+      isiBaru.push({ siswa_id: s.id, rombel_id: rid, mapel_id: mp.id, semester_id: semester!.id, nilai: angka, capaian: (kCap >= 0 ? keTeks(b[kCap]) : null) ?? ada?.capaian ?? null });
+    }
+    if (!isiBaru.length) throw new Error(`${f.name}: tidak ada baris yang cocok dengan murid kelas ini`);
+    const { error } = await supabase.from("nilai_akhir").upsert(isiBaru, { onConflict: "siswa_id,mapel_id,semester_id" });
+    if (error) throw error;
+    return { masuk: isiBaru.length, lewat };
+  }
+
   async function unggah(f?: File) {
     if (!f || !m) return;
     try {
-      const [l] = await bacaExcel(f);
-      const iJudul = l.baris.findIndex((b) => b.some((c) => normalJudul(c) === "nilai akhir"));
-      if (iJudul < 0) throw new Error("Kolom Nilai akhir tidak ditemukan. Pakai file dari tombol Unduh Excel.");
-      const j = l.baris[iJudul].map(normalJudul);
-      const kId = j.indexOf("id sidianri"), kNama = j.indexOf("nama murid"), kNilai = j.indexOf("nilai akhir"), kCap = j.indexOf("capaian kompetensi");
-      const isiBaru = [];
-      let lewat = 0;
-      for (const b of l.baris.slice(iJudul + 1)) {
-        const s = isi.murid.find((x) => x.id === keTeks(b[kId])) ?? isi.murid.find((x) => x.nama.toLowerCase() === String(b[kNama] ?? "").trim().toLowerCase());
-        if (!s) { if (b.some((c) => c !== null)) lewat++; continue; }
-        const ada = nilaiMapel.find((x) => x.siswa_id === s.id);
-        const t = keTeks(b[kNilai]);
-        const angka = t === null ? ada?.nilai ?? null : Math.round(Number(t.replace(",", ".")));
-        if (angka !== null && (isNaN(angka) || angka < 0 || angka > 100)) { lewat++; continue; }
-        isiBaru.push({ siswa_id: s.id, rombel_id: rid, mapel_id: mid, semester_id: semester!.id, nilai: angka, capaian: keTeks(b[kCap]) ?? ada?.capaian ?? null });
-      }
-      if (!isiBaru.length) throw new Error("Tidak ada baris yang cocok dengan murid kelas ini");
-      const { error } = await supabase.from("nilai_akhir").upsert(isiBaru, { onConflict: "siswa_id,mapel_id,semester_id" });
-      if (error) throw error;
+      const h = await bacaFileMapel(f, m);
       qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester?.id] });
-      kabar(`${isiBaru.length} nilai masuk${lewat ? `, ${lewat} baris dilewati` : ""}`);
+      kabar(`${h.masuk} nilai masuk${h.lewat ? `, ${h.lewat} baris dilewati` : ""}`);
     } catch (e) {
       kabar(pesanGalat(e), "salah");
     } finally {
       if (fileRef.current) fileRef.current.value = "";
     }
+  }
+
+  /** Banyak file per mapel sekaligus: mapel dikenali dari catatan "Mapel: …" di file atau dari nama file. */
+  async function unggahBanyak(daftarFile?: FileList | null) {
+    if (!daftarFile?.length || !semester) return;
+    const hasil: string[] = [];
+    const gagal: string[] = [];
+    for (const f of Array.from(daftarFile)) {
+      try {
+        const lembar = await bacaExcel(f);
+        const catatan = lembar.flatMap((l) => l.baris.flat()).map((c) => String(c ?? "")).find((c) => c.startsWith("Mapel: ")) ?? "";
+        const namaDiFile = catatan.slice(7).split(" · ")[0].trim().toLowerCase();
+        const namaBerkas = f.name.toLowerCase();
+        const mp = mapelBoleh.find((x) => x.nama.toLowerCase() === namaDiFile)
+          ?? mapelBoleh.find((x) => namaBerkas.includes(`nilai ${(x.singkatan ?? x.nama).toLowerCase()} `))
+          ?? mapelBoleh.find((x) => namaBerkas.includes(x.nama.toLowerCase()));
+        if (!mp) { gagal.push(`${f.name} (mapel tidak dikenali atau bukan mapel Anda)`); continue; }
+        const h = await bacaFileMapel(f, mp);
+        hasil.push(`${judulMapel(mp)} ${h.masuk}`);
+      } catch (e) {
+        gagal.push(pesanGalat(e));
+      }
+    }
+    qc.invalidateQueries({ queryKey: ["nilai_akhir", rid, semester?.id] });
+    if (banyakRef.current) banyakRef.current.value = "";
+    if (hasil.length) kabar(`Nilai masuk: ${hasil.join(", ")}${gagal.length ? `. Gagal: ${gagal.join("; ")}` : ""}`, gagal.length ? "info" : "berhasil");
+    else kabar(gagal.join("; ") || "Tidak ada file yang terbaca", "salah");
   }
 
   /** Leger: semua mapel dalam satu tabel, urut sesuai urutan mapel rapor. */
@@ -393,6 +428,8 @@ export default function Nilai() {
                   <button className="tombol kedua kecil" onClick={unduhLeger}><Download size={18} /> Unduh leger</button>
                   <button className="tombol kedua kecil" onClick={() => legerRef.current?.click()}><FileUp size={18} /> Unggah leger</button>
                   <input ref={legerRef} type="file" accept=".xlsx" hidden onChange={(e) => unggahLeger(e.target.files?.[0])} />
+                  <button className="tombol kedua kecil" onClick={() => banyakRef.current?.click()}><FileUp size={18} /> Unggah banyak file per mapel</button>
+                  <input ref={banyakRef} type="file" accept=".xlsx" multiple hidden onChange={(e) => unggahBanyak(e.target.files)} />
                 </div>
               </div>
             )}

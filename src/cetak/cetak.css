@@ -28,6 +28,8 @@
   .pratinjau .halaman-cetak { margin: 0 auto 16px; box-shadow: 0 4px 18px rgba(0,0,0,.35);
     width: var(--lebar); min-height: var(--tinggi); padding: var(--margin); }
   .pratinjau .halaman-cetak.lanskap { width: var(--tinggi); min-height: var(--lebar); padding: var(--margin-l); }
+  .pratinjau .paksa-potret .halaman-cetak.lanskap { width: var(--lebar); min-height: var(--tinggi); padding: var(--margin); }
+  .pratinjau .paksa-lanskap .halaman-cetak { width: var(--tinggi); min-height: var(--lebar); padding: var(--margin-l); }
 }
 
 @media print {

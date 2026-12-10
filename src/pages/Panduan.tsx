@@ -1,4 +1,4 @@
-import { Compass, Flag, HardDrive, History, HeartHandshake, MessageCircle, MessageSquareWarning, TrendingUp } from "lucide-react";
+import { CalendarDays, Compass, Flag, HandCoins, HardDrive, History, HeartHandshake, Link2, MessageCircle, MessageSquareWarning, NotebookPen, TrendingUp, UserCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AlertCircle, BarChart3, BookOpen, ClipboardCheck, FileText, Heart, KeyRound, PencilLine, Printer, Smartphone, Unlock, Wand2, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -223,6 +223,55 @@ const BAGIAN: Bagian[] = [
       "Catatan wali kelas tidak boleh menyebut angka nilai, juara lomba, atau penghargaan. Aplikasi memberi peringatan bila menemukannya.",
     ],
   },
+  {
+    ikon: UserCheck, warna: "#0E8FA0", latar: "#E0F6F7", judul: "Kehadiran guru dan izin", gambar: "kehadiran-guru", untuk: "Semua guru dan kepala sekolah",
+    langkah: [
+      "Buka Kehadiran guru di Beranda. Tekan Saya hadir hari ini saat tiba di sekolah; jam datang tercatat otomatis.",
+      "Berhalangan? Tekan Ajukan izin / sakit / dinas luar / cuti, pilih tanggal (boleh beberapa hari), tulis keterangan, lalu Kirim ajuan.",
+      "Kepala sekolah melihat ajuan di bagian atas layar dan menekan Setujui atau Tolak. Ajuan yang ditolak dihitung tanpa keterangan.",
+      "Kepala sekolah/operator juga bisa mengisi kehadiran semua guru (H, S, I, DL, C, A) dan menandai hadir semua yang belum tercatat.",
+      "Tab Rekap: pilih bulanan, pekanan, triwulan, semester, atau rentang tanggal, lalu Unduh Excel untuk laporan.",
+    ],
+    tips: "Bila tidak bisa mengajar, minta wali kelas atau kepala sekolah menunjuk guru pengganti di menu Absensi.",
+  },
+  {
+    ikon: CalendarDays, warna: "#14804A", latar: "#E3F4EA", judul: "Kalender akademik", gambar: "kalender", untuk: "Semua guru; diisi kepala sekolah/operator",
+    langkah: [
+      "Buka Kalender akademik di Beranda. Titik berwarna menandai agenda; tanggal merah adalah hari libur.",
+      "Kepala sekolah/operator menekan Tambah, memilih jenis (hari libur, ujian, rapat, pembagian rapor, kegiatan), tanggal, dan nama kegiatan.",
+      "Hari libur otomatis tidak dihitung sebagai hari efektif absensi dan rekap.",
+      "Agenda 7 hari ke depan muncul sebagai pengingat di Beranda. Tekan Excel untuk mengunduh kalender semester.",
+    ],
+  },
+  {
+    ikon: Link2, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Rapor untuk orang tua (tautan/QR)", gambar: "rapor-ortu", untuk: "Wali kelas",
+    langkah: [
+      "Setelah rapor disetujui, buka Rapor → Ajukan & cetak. Di bagian Rapor untuk orang tua tekan Buat tautan semua murid.",
+      "Tekan Kirim (hijau) untuk mengirim tautan ke WhatsApp orang tua, atau ikon QR untuk menampilkan kodenya.",
+      "Tekan Cetak kartu QR untuk mencetak kartu kecil per murid, lalu bagikan bersama rapor cetak.",
+      "Orang tua membuka rapor di HP tanpa akun: nilai, deskripsi, ekskul, kehadiran, dan catatan wali. Data pribadi lain tidak tampil.",
+      "Tautan berlaku 60 hari. Tekan ikon panah balik untuk mencabut tautan; buat lagi bila perlu.",
+    ],
+    tips: "Rapor resmi tetap rapor cetak yang ditandatangani. Minta orang tua tidak menyebarkan tautannya.",
+  },
+  {
+    ikon: HandCoins, warna: "#C2620C", latar: "#FFF1D6", judul: "Bantuan murid (PIP)", gambar: "bantuan", untuk: "Kepala sekolah/operator; wali kelas melihat",
+    langkah: [
+      "Buka Bantuan murid (PIP) di Beranda. Tekan Catat bantuan, pilih murid, program (PIP, KIP, PKH, dll.), status, nominal, dan tanggal cair.",
+      "Data banyak: tekan Unduh Excel, isi NISN/nama, program, status, nominal, lalu Unggah Excel.",
+      "Wali kelas bisa melihat murid kelasnya yang menerima bantuan.",
+      "Jangan menulis nomor rekening atau NIK; SIDIANRI tidak menyimpannya.",
+    ],
+  },
+  {
+    ikon: NotebookPen, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Notulen rapat dan daftar hadir", untuk: "Semua guru",
+    langkah: [
+      "Buka Notulen rapat di Beranda, tekan Baru.",
+      "Isi tanggal, waktu, tempat, judul, pimpinan rapat, notulis, agenda, pembahasan, keputusan, dan tindak lanjut (satu poin per baris).",
+      "Ketuk nama guru yang hadir; tambahkan peserta lain (komite, orang tua) satu nama per baris.",
+      "Simpan, lalu tekan Cetak notulen & daftar hadir. Halaman kedua berisi daftar hadir dengan kolom tanda tangan.",
+    ],
+  },
 ];
 
 export default function Panduan() {
@@ -241,6 +290,10 @@ export default function Panduan() {
           "Statistik sekolah (menu Beranda): jumlah murid per rombel, tingkat, agama, usia, mutasi, serta guru per status, pendidikan, sertifikasi, tugas, dan usia. Tekan Cetak / simpan PDF atau Unduh Excel untuk bahan laporan.",
           "Tanda tangan digital: operator mengunggah gambar tanda tangan dan stempel di Profil sekolah; kepala sekolah menyalakannya di Pantauan. Matikan bila dokumen akan ditandatangani basah.",
           "Di Pantauan, bagian Jurnal mengajar per guru menunjukkan berapa hari jurnal terisi pekan ini. Ketuk nama guru untuk membaca jurnalnya dan memberi catatan.",
+          "Di Jurnal → Semua guru, tekan Rekap semua guru untuk rekap pekanan, triwulan, semester, atau rentang tanggal dan unduh Excel.",
+          "Operator, Profil sekolah: pilih tulisan tingkat kelas Romawi (V) atau angka (5), margin kertas per sisi, nyala/mati persetujuan lisan, dan lama izin buka kunci paling lama. Unduh file setelan untuk cadangan; Pakai file setelan untuk memulihkannya.",
+          "Operator: Pengaturan → Impor data guru (PTK Dapodik) mengisi NIP, NUPTK, status, pendidikan, golongan, dan sertifikasi dari Excel Dapodik. NIK dan rekening tidak disimpan.",
+          "Di layar Cetak, Orientasi bisa diganti potret atau lanskap.",
         ],
       } as Bagian]
     : BAGIAN;

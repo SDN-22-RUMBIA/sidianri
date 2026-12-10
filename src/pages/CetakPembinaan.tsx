@@ -1,4 +1,5 @@
 // Cetak pembinaan (rahasia): berita acara kunjungan rumah satu kegiatan, atau rekap pembinaan satu murid.
+import { marginSekolah, teksMargin } from "../lib/halaman";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -47,11 +48,11 @@ export default function CetakPembinaan() {
   const wadah = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const kertas = sekolah.data?.kertas ?? "F4";
-  const margin = sekolah.data?.margin_mm ?? 20;
+  const margin = teksMargin(marginSekolah(sekolah.data));
   useEffect(() => {
     const el = document.createElement("style");
     const [w, h] = UKURAN[kertas];
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}mm; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [kertas, margin]);
@@ -86,7 +87,7 @@ export default function CetakPembinaan() {
         <div ref={wadah}>
           {memuat ? <Memuat /> : !s ? <Pesan>Murid tidak ditemukan atau Anda tidak berhak melihatnya.</Pesan> : (
             <div className="pratinjau">
-              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: `${margin}mm` }}>
+              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
                 <Halaman>
                   <div style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: "12pt" }}>
                     <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk!} skala={0.85} /></div>

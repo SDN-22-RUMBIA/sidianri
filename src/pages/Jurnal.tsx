@@ -16,6 +16,7 @@ import { unduhExcel } from "../lib/excel";
 import type { AbsensiMapel, Jurnal as DataJurnal, StatusHadir } from "../lib/types";
 import { useQuery } from "@tanstack/react-query";
 import { useDaftarTP } from "../lib/penilaian";
+import { PilihRentang, useRentang } from "../components/PilihRentang";
 import { KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
 const JAM = ["1–2", "3–4", "5–6", "7–8"];
@@ -37,7 +38,7 @@ const KOSONG: Isian = { jam_ke: "1–2", mapel_id: "", tp_id: "", tp: "", kegiat
 function SemuaJurnal() {
   const qc = useQueryClient();
   const { kabar } = useToast();
-  const { daftar } = useKelasSaya();
+  const { daftar, semester } = useKelasSaya();
   const guru = usePengguna();
   const [tanggal, setTanggal] = useState(hariIni());
   const j = useJurnal({ rombelId: null, dari: geser(tanggal, -6), sampai: tanggal });
@@ -55,6 +56,36 @@ function SemuaJurnal() {
     kabar("Catatan tersimpan");
   }
 
+  // rekap semua guru untuk laporan (Excel), rentang bebas
+  const [bukaRekap, setBukaRekap] = useState(false);
+  const rentang = useRentang(semester);
+  const jr = useJurnal({ rombelId: null, dari: rentang.batas.dari, sampai: rentang.batas.sampai, aktif: bukaRekap });
+  const semuaMapel = useMapel();
+  const ringkas = useMemo(() => {
+    const m = new Map<string, { pertemuan: number; hari: Set<string>; tp: Set<string>; catatan: number }>();
+    for (const x of jr.data ?? []) {
+      const g = m.get(x.guru_id) ?? { pertemuan: 0, hari: new Set<string>(), tp: new Set<string>(), catatan: 0 };
+      g.pertemuan++; g.hari.add(x.tanggal); if (x.tp) g.tp.add(`${x.mapel_id}|${x.tp}`); if (x.catatan_kepsek) g.catatan++;
+      m.set(x.guru_id, g);
+    }
+    return [...m.entries()].map(([id, g]) => ({ id, nama: nama(id), ...g })).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+  }, [jr.data, guru.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function unduhSemua() {
+    const b = rentang.batas;
+    await unduhExcel(`Rekap jurnal semua guru ${b.label}`.replace(/[/\\:]/g, "-"), [
+      { nama: "Ringkasan", kolom: [
+        { judul: "No", kunci: "no", lebar: 5 }, { judul: "Nama guru", kunci: "nama", lebar: 32 }, { judul: "Hari mengisi", kunci: "hari", lebar: 12 },
+        { judul: "Pertemuan", kunci: "pertemuan", lebar: 11 }, { judul: "Jam pelajaran", kunci: "jp", lebar: 13 }, { judul: "TP/materi", kunci: "tp", lebar: 11 }, { judul: "Dicatat kepsek", kunci: "catatan", lebar: 14 },
+      ], data: ringkas.map((g, i) => ({ no: i + 1, nama: g.nama, hari: g.hari.size, pertemuan: g.pertemuan, jp: g.pertemuan * 2, tp: g.tp.size, catatan: g.catatan })) },
+      { nama: "Rincian", kolom: [
+        { judul: "Tanggal", kunci: "tanggal", lebar: 12 }, { judul: "Guru", kunci: "guru", lebar: 26 }, { judul: "Kelas", kunci: "kelas", lebar: 8 }, { judul: "Jam ke", kunci: "jam_ke", lebar: 8 },
+        { judul: "Mapel", kunci: "mapel", lebar: 22 }, { judul: "TP/materi", kunci: "tp", lebar: 40 }, { judul: "Kegiatan", kunci: "kegiatan", lebar: 44 },
+        { judul: "Kendala", kunci: "kendala", lebar: 28 }, { judul: "Catatan kepala sekolah", kunci: "catatan_kepsek", lebar: 30 },
+      ], data: [...(jr.data ?? [])].sort((a, c) => a.tanggal.localeCompare(c.tanggal) || nama(a.guru_id).localeCompare(nama(c.guru_id)))
+        .map((x) => ({ ...x, guru: nama(x.guru_id), kelas: kelas(x.rombel_id), mapel: semuaMapel.data?.find((m) => m.id === x.mapel_id)?.nama ?? "" })) },
+    ], [`Rekap jurnal mengajar semua guru, ${b.label} (${b.dari} s.d. ${b.sampai}).`]);
+  }
+
   const perHari = useMemo(() => {
     const m = new Map<string, DataJurnal[]>();
     (j.data ?? []).forEach((x) => m.set(x.tanggal, [...(m.get(x.tanggal) ?? []), x]));
@@ -63,6 +94,22 @@ function SemuaJurnal() {
 
   return (
     <>
+      <div className="kartu" style={{ gap: 10 }}>
+        <button className="tombol tipis" style={{ alignSelf: "flex-start", whiteSpace: "normal", textAlign: "left" }} onClick={() => setBukaRekap(!bukaRekap)}>
+          <Download size={18} /> {bukaRekap ? "Tutup rekap semua guru" : "Rekap semua guru (pekanan, triwulan, semester, rentang)"}
+        </button>
+        {bukaRekap && (<>
+          <PilihRentang r={rentang} tombol={<button className="tombol kedua" style={{ flex: 1 }} disabled={!jr.data?.length} onClick={unduhSemua}><Download size={20} /> Excel</button>} />
+          {jr.isLoading ? <Memuat /> : ringkas.length === 0 ? <p className="redup">Belum ada jurnal {rentang.batas.label}.</p> : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="tabel">
+                <thead><tr><th>Guru</th><th>Hari</th><th>Pertemuan</th><th>TP</th></tr></thead>
+                <tbody>{ringkas.map((g) => <tr key={g.id}><td>{g.nama}</td><td>{g.hari.size}</td><td>{g.pertemuan}</td><td>{g.tp.size}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </>)}
+      </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <button className="tombol-ikon" aria-label="Pekan sebelumnya" onClick={() => setTanggal(geser(tanggal, -7))}><ChevronLeft /></button>
         <div style={{ flex: 1, textAlign: "center", fontWeight: 700 }}>{tanggalPanjang(geser(tanggal, -6))} – {tanggalPanjang(tanggal)}</div>
@@ -165,9 +212,10 @@ export default function Jurnal() {
     [jurnalKelas.data, d.mapel_id],
   );
 
-  // rekap bulanan milik guru ini
-  const [bulan, setBulan] = useState(hariIni().slice(0, 7));
-  const milikku = useJurnal({ guruId: profil?.id, dari: `${bulan}-01`, sampai: akhirBulan(`${bulan}-01`), aktif: tab === "rekap" });
+  // rekap milik guru ini: bulanan, pekanan, triwulan, semester, atau rentang tanggal
+  const rentang = useRentang(semester);
+  const bulan = rentang.batas.dari.slice(0, 7);
+  const milikku = useJurnal({ guruId: profil?.id, dari: rentang.batas.dari, sampai: rentang.batas.sampai, aktif: tab === "rekap" });
 
   function ubahIsian(x: DataJurnal) {
     setD({
@@ -250,7 +298,7 @@ export default function Jurnal() {
   const tpUnik = new Set(rekap.filter((x) => x.tp).map((x) => `${x.mapel_id}|${x.tp}`)).size;
 
   async function unduhRekap() {
-    await unduhExcel(`Jurnal mengajar ${profil?.nama ?? ""} ${bulan}`, [{
+    await unduhExcel(`Jurnal mengajar ${profil?.nama ?? ""} ${rentang.batas.label}`.replace(/[/\\:]/g, "-"), [{
       nama: "Jurnal",
       kolom: [
         { judul: "Tanggal", kunci: "tanggal", lebar: 12 }, { judul: "Kelas", kunci: "kelas", lebar: 8 }, { judul: "Jam ke", kunci: "jam_ke", lebar: 8 },
@@ -260,7 +308,7 @@ export default function Jurnal() {
       ],
       data: [...rekap].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.jam_ke.localeCompare(b.jam_ke))
         .map((x) => ({ ...x, kelas: kelasNama(x.rombel_id), mapel: nama(x.mapel_id) })),
-    }]);
+    }], [`Jurnal mengajar ${profil?.nama ?? ""}, ${rentang.batas.label} (${rentang.batas.dari} s.d. ${rentang.batas.sampai}). ${rekap.length} pertemuan.`]);
   }
 
   if (memuat) return <><KepalaHalaman judul="Jurnal mengajar" /><Memuat /></>;
@@ -414,11 +462,10 @@ export default function Jurnal() {
 
         {tab === "rekap" && (
           <>
-            <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-              <label className="isian" style={{ flex: 1 }}><span>Bulan</span><input type="month" value={bulan} max={hariIni().slice(0, 7)} onChange={(e) => e.target.value && setBulan(e.target.value)} /></label>
-              <button className="tombol kedua" onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
-              {rid && <Link className="tombol kedua" to={`/cetak?kelas=${rid}&jenis=jurnal&bulan=${bulan}`}><Printer size={20} /> Cetak kelas</Link>}
-            </div>
+            <PilihRentang r={rentang} tombol={<>
+              <button className="tombol kedua" style={{ flex: 1 }} onClick={unduhRekap} disabled={!rekap.length}><Download size={20} /> Excel</button>
+              {rid && <Link className="tombol kedua" style={{ flex: 1 }} to={`/cetak?kelas=${rid}&jenis=jurnal&bulan=${bulan}`}><Printer size={20} /> Cetak kelas</Link>}
+            </>} />
             <div className="kartu" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
               {[[rekap.length * 2, "jam pelajaran"], [rekap.length, "pertemuan"], [tpUnik, "TP diajarkan"]].map(([n, l]) => (
                 <div key={l as string} style={{ display: "flex", flexDirection: "column" }}>
@@ -426,7 +473,7 @@ export default function Jurnal() {
                 </div>
               ))}
             </div>
-            {milikku.isLoading ? <Memuat /> : rekap.length === 0 ? <Kosong ikon={BookOpen} judul="Belum ada jurnal bulan ini" /> : (
+            {milikku.isLoading ? <Memuat /> : rekap.length === 0 ? <Kosong ikon={BookOpen} judul={`Belum ada jurnal ${rentang.batas.label}`} /> : (
               <div className="daftar-menu">
                 {rekap.map((x) => (
                   <div key={x.id} className="kartu" style={{ gap: 4, padding: 12 }}>

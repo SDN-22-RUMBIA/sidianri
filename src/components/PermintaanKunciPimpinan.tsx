@@ -5,12 +5,14 @@ import { Unlock } from "lucide-react";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { usePengguna, useRombel } from "../lib/data";
 import { hariIni } from "../lib/tanggal";
+import { useSekolah } from "../lib/data";
 import { tanggalPanjang } from "../lib/format";
 import type { Semester } from "../lib/types";
-import type { PermintaanBukaKunci } from "./BukaKunci";
+import { pilihanHari, type PermintaanBukaKunci } from "./BukaKunci";
 import { Lembar, Pesan, useToast } from "./ui";
 
 export function PermintaanKunciPimpinan({ semester }: { semester: Semester | null }) {
+  const sekolah = useSekolah();
   const qc = useQueryClient();
   const { kabar } = useToast();
   const guru = usePengguna();
@@ -68,7 +70,7 @@ export function PermintaanKunciPimpinan({ semester }: { semester: Semester | nul
           {putus.aksi === "izinkan" && (
             <div className="isian"><span>Lama izin (mulai hari ini)</span>
               <div className="pilih-chip">
-                {[1, 2, 3, 5, 7].map((h) => <button key={h} type="button" className={"chip" + (putus.hari === h ? " terpilih" : "")} onClick={() => setPutus({ ...putus, hari: h })}>{h} hari</button>)}
+                {pilihanHari(sekolah.data?.izin_buka_maks).map((h) => <button key={h} type="button" className={"chip" + (putus.hari === h ? " terpilih" : "")} onClick={() => setPutus({ ...putus, hari: h })}>{h} hari</button>)}
               </div>
             </div>
           )}

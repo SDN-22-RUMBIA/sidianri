@@ -3,7 +3,7 @@ import { sebutan, useSebutNama } from "../lib/sebutNama";
 import { PilihSebutNama } from "../components/PilihSebutNama";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
+import { ClipboardCheck, Download, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
 import { useCatatanSikap, useTemplatSikap, rekapSikap } from "../lib/sikap";
@@ -12,6 +12,8 @@ import { pilihanKeputusan, teksKeputusan, type Keputusan } from "../lib/keputusa
 import { panggilan } from "./Nilai";
 import type { Dimensi } from "../lib/types";
 import { useAuth } from "../lib/auth";
+import { unduhExcel } from "../lib/excel";
+import { TautanOrtu } from "../components/TautanOrtu";
 import { useEkskul, useNilai, useNilaiEkskul, useRaporKelas, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MuridKelas } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -86,6 +88,8 @@ export default function Rapor() {
   const terkunci = ((final || diajukan) && !isAdmin) || kunciSemester;
   const contoh = rapor.data?.find((x) => x.status !== "draf") ?? rapor.data?.find((x) => x.catatan_kembali);
   const [cara, setCara] = useState<"akun" | "lisan">("lisan");
+  const lisanBoleh = sekolah.data?.persetujuan_lisan !== false;
+  useEffect(() => { if (!lisanBoleh) setCara("akun"); }, [lisanBoleh]);
   const [tglLisan, setTglLisan] = useState(new Date().toISOString().slice(0, 10));
   const segarkan = () => qc.invalidateQueries({ queryKey: ["rapor", rid, semester?.id] });
 
@@ -154,6 +158,23 @@ export default function Rapor() {
     if (error) return kabar(pesanGalat(error), "salah");
     qc.invalidateQueries({ queryKey: ["nilai_ekskul", rid, semester?.id] });
     kabar(`${isiBaru.length} murid diisi "${predikat}"`);
+  }
+
+  async function unduhEkskul() {
+    const aktif = (ekskul.data ?? []).filter((e) => (nilaiEkskul.data ?? []).some((n) => n.ekskul_id === e.id));
+    await unduhExcel(`Ekstrakurikuler kelas ${r?.nama ?? ""} semester ${semester?.nomor ?? ""}`, [
+      { nama: "Rekap", kolom: [
+        { judul: "No", kunci: "no", lebar: 5 }, { judul: "Nama murid", kunci: "nama", lebar: 30 }, { judul: "NISN", kunci: "nisn", lebar: 13 },
+        ...aktif.map((e) => ({ judul: e.nama, kunci: e.id, lebar: 14 })),
+      ], data: isi.murid.map((m, i) => ({ no: m.no_absen ?? i + 1, nama: m.nama, nisn: m.nisn ?? "",
+        ...Object.fromEntries(aktif.map((e) => { const n = nilaiEkskul.data?.find((x) => x.siswa_id === m.id && x.ekskul_id === e.id); return [e.id, n ? n.predikat ?? "ikut" : ""]; })) })) },
+      { nama: "Keterangan", kolom: [
+        { judul: "Nama murid", kunci: "nama", lebar: 30 }, { judul: "Ekstrakurikuler", kunci: "ekskul", lebar: 22 }, { judul: "Wajib/pilihan", kunci: "jenis", lebar: 12 },
+        { judul: "Predikat", kunci: "predikat", lebar: 16 }, { judul: "Keterangan di rapor", kunci: "keterangan", lebar: 60 },
+      ], data: (nilaiEkskul.data ?? []).map((n) => { const e = ekskul.data?.find((x) => x.id === n.ekskul_id);
+        return { nama: isi.murid.find((m) => m.id === n.siswa_id)?.nama ?? "", ekskul: e?.nama ?? "", jenis: e?.wajib ? "Wajib" : "Pilihan", predikat: n.predikat ?? "", keterangan: n.keterangan ?? "" }; })
+        .sort((a, b) => a.nama.localeCompare(b.nama, "id")) },
+    ], [`Ekstrakurikuler kelas ${r?.nama ?? ""}, semester ${semester?.nomor ?? ""}. "ikut" = peserta, predikat belum diisi.`]);
   }
 
   async function tambahEkskul() {
@@ -419,6 +440,7 @@ export default function Rapor() {
                       </div>
                       {boleh && <button className="tombol kedua" onClick={() => setEkskulBaru("")}><Plus size={20} /> Ekskul lain</button>}
                     </div>
+                    <button className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={unduhEkskul} disabled={!nilaiEkskul.data?.length}><Download size={18} /> Unduh Excel ekskul kelas ini</button>
                     {(() => {
                       const e = ekskul.data?.find((x) => x.id === ekskulId);
                       const wajib = e?.wajib ?? false;
@@ -594,7 +616,7 @@ export default function Rapor() {
                       <div className="kartu">
                         <h2>Ajukan rapor</h2>
                         <p>Pilih cara persetujuan. Setelah disetujui, data rapor terkunci dan nama serta NIP wali kelas dan kepala sekolah disimpan pada rapor semester ini.</p>
-                        {([["akun", "Kirim ke akun kepala sekolah", "Kepala sekolah menyetujui lewat aplikasi"], ["lisan", "Sudah disetujui secara lisan", "Saya isi pakta integritas, rapor langsung disetujui"]] as const).map(([k, judul, ket]) => (
+                        {([["akun", "Kirim ke akun kepala sekolah", "Kepala sekolah menyetujui lewat aplikasi"], ["lisan", "Sudah disetujui secara lisan", "Saya isi pakta integritas, rapor langsung disetujui"]] as const).filter(([k]) => k === "akun" || lisanBoleh).map(([k, judul, ket]) => (
                           <button key={k} onClick={() => setCara(k)} aria-pressed={cara === k}
                             style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, textAlign: "left", minHeight: 72, padding: "12px 14px", borderRadius: 18, cursor: "pointer",
                               border: `2px solid ${cara === k ? "var(--biru)" : "var(--garis)"}`, background: cara === k ? "var(--biru-muda)" : "#fff", color: "var(--teks)" }}>
@@ -616,6 +638,7 @@ export default function Rapor() {
                         </button>
                       </div>
                     )}
+                    {final && (boleh || isAdmin) && r && semester && isi.murid.length > 0 && <TautanOrtu r={r} semester={semester} murid={isi.murid} sekolahNama={sekolah.data?.nama ?? ""} />}
                     {(final || diajukan) && isAdmin && <button className="tombol kedua" onClick={bukaKembali}><Unlock size={20} /> Buka kembali (operator)</button>}
                   </>
                 )}

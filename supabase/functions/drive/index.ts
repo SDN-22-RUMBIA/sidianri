@@ -26,6 +26,7 @@ const TABEL_CADANGAN = [
   "siswa_asuh", "pembinaan", "prestasi", "sertifikat", "kokurikuler", "nilai_kokurikuler", "projek_p5", "nilai_p5", "catatan_p5",
   "tujuan_pembelajaran", "komponen_nilai", "nilai_komponen", "bobot_nilai", "capaian_tp", "nilai_remedi", "rapor_pendidikan", "rp_indikator", "rp_rekomendasi",
   "templat_sikap", "catatan_sikap", "permintaan_buka_kunci", "kode_pengganti", "surat", "rencana_pembinaan", "umpan_balik", "pendaftaran_akun",
+  "agenda", "absensi_guru", "bantuan_siswa", "rapat", "tautan_rapor",
 ];
 const BATAS_BYTE = 6 * 1024 * 1024;
 // urutan pemulihan: induk dulu, lalu anak (rapor pendidikan sebelum TP karena TP bisa menunjuk fokusnya)

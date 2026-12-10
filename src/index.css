@@ -158,7 +158,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tombol.kedua:hover:not(:disabled) { background: var(--biru-muda); }
 .tombol.bahaya { background: #fff; color: var(--merah); border-color: #f2c6c6; }
 .tombol.hapus { background: var(--merah); color: #fff; }
-.tombol.tipis { background: transparent; color: var(--biru); min-height: 44px; padding: 0 10px; }
+.tombol.tipis { background: transparent; color: var(--biru); min-height: 44px; padding: 0 10px; white-space: normal; text-align: left; }
 .tombol.penuh { width: 100%; }
 .tombol.kecil { min-height: 44px; font-size: 15px; padding: 0 14px; }
 .tombol-ikon {
@@ -361,3 +361,16 @@ table.tabel { border-collapse: collapse; width: 100%; font-size: 15px; }
 .ubin-stat { gap: 2px; padding: 14px; }
 .ubin-stat strong { font-size: 26px; line-height: 1.1; color: var(--teks); }
 .ubin-stat span { font-size: 13px; color: var(--redup, #66778f); }
+
+/* kalender akademik */
+.kalender-kisi { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.kalender-hari { text-align: center; font-size: 12px; font-weight: 800; color: #66778f; padding: 4px 0; }
+.kalender-sel { min-height: 48px; border: 2px solid transparent; border-radius: 12px; background: var(--latar, #f4f7fb); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-weight: 700; font-size: 15px; color: var(--teks); cursor: pointer; padding: 2px; }
+.kalender-sel.minggu { color: #9aa8bd; background: #fff; }
+.kalender-sel.libur { background: #fdecec; color: #C62828; }
+.kalender-sel.hari-ini { border-color: #9cc0ee; }
+.kalender-sel.terpilih { border-color: var(--biru); background: var(--biru-muda, #e8f0fc); }
+.kalender-titik { display: flex; gap: 2px; height: 6px; }
+.kalender-titik i { width: 6px; height: 6px; border-radius: 3px; display: block; }
+@media screen { .hanya-cetak { display: none !important; } }
+@media print { body.cetak-portal #root { display: none !important; } }

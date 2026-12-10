@@ -166,7 +166,7 @@ function KepalaLaporan({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
     ["Alamat", [k.sekolah.alamat, k.sekolah.desa, `Kec. ${k.sekolah.kecamatan ?? "-"}`, `Kab. ${k.sekolah.kabupaten ?? "-"}`].filter(Boolean).join(", ")],
   ];
   const kanan: [string, string][] = [
-    ["Kelas", `${romawi(k.rombel.tingkat)} (${ANGKA_KATA[k.rombel.tingkat]}) / ${k.rombel.nama.replace(/^[IVX]+\s*/, "") || k.rombel.nama}`],
+    ["Kelas", `${romawi(k.rombel.tingkat)} (${ANGKA_KATA[k.rombel.tingkat]}) / ${k.rombel.nama.replace(/^([IVX]+|\d+)\s*/, "") || k.rombel.nama}`],
     ["Fase", k.rombel.fase], ["Semester", k.semester.nomor === 1 ? "1 (Ganjil)" : "2 (Genap)"], ["Tahun Pelajaran", k.tahunAjaran.nama],
   ];
   return (

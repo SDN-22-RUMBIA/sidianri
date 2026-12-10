@@ -16,6 +16,7 @@ import { FormatRemedi } from "../cetak/DokumenRemedi";
 import { useRemediKelas } from "../lib/penilaian";
 import "../cetak/cetak.css";
 import { useWatermark } from "../lib/watermark";
+import { marginSekolah, teksMargin } from "../lib/halaman";
 import { PengaturWatermark } from "../components/PengaturWatermark";
 
 type Bagian = "sampul" | "identitas" | "hasil" | "grafik";
@@ -57,6 +58,7 @@ export default function Cetak() {
   const [bagian, setBagian] = useState<Bagian[]>(["sampul", "identitas", "hasil", "grafik"]);
   const [muridId, setMuridId] = useState(cari.get("murid") ?? "semua");
   const [kop, setKop] = useState(false);
+  const [orientasi, setOrientasi] = useState<"otomatis" | "potret" | "lanskap">("otomatis");
   const wm = useWatermark("rapor");
   const [tempat, setTempat] = useState("");
   const [tanggal, setTanggal] = useState("");
@@ -113,8 +115,10 @@ export default function Cetak() {
     const sw = semuaSiswa.data?.find((x) => x.id === m.siswa_id);
     return { ...m, nama: sw?.nama ?? "-", nisn: sw?.nisn ?? null, jk: sw?.jk ?? null, kelas: semuaRombel.data?.find((x) => x.id === m.rombel_id)?.nama ?? "" };
   });
-  const lebar = LANSKAP.includes(jenis) ? UKURAN[kertas][1] : UKURAN[kertas][0];
-  const margin = sekolah.data?.margin_mm ?? 20;
+  const lanskap = orientasi === "otomatis" ? LANSKAP.includes(jenis) : orientasi === "lanskap";
+  const lebar = lanskap ? UKURAN[kertas][1] : UKURAN[kertas][0];
+  const margin = teksMargin(marginSekolah(sekolah.data));
+  const marginL = teksMargin(marginSekolah(sekolah.data, 12));
 
   useLayoutEffect(() => {
     const hitung = () => {
@@ -130,12 +134,12 @@ export default function Cetak() {
   useEffect(() => {
     const el = document.createElement("style");
     const [w, h] = UKURAN[kertas];
-    el.textContent = LANSKAP.includes(jenis)
-      ? `@page { size: ${h}mm ${w}mm; margin: ${Math.min(margin, 12)}mm; }`
-      : `@page { size: ${w}mm ${h}mm; margin: ${margin}mm; }`;
+    el.textContent = lanskap
+      ? `@page { size: ${h}mm ${w}mm; margin: ${marginL}; }`
+      : `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
     document.head.appendChild(el);
     return () => el.remove();
-  }, [kertas, margin, jenis]);
+  }, [kertas, margin, marginL, lanskap]);
 
   // semester lama: mapel juga diambil dari nilai yang tersimpan (pengaturan mapel bisa sudah berubah)
   const mapelPakai = useMemo(() => {
@@ -171,8 +175,8 @@ export default function Cetak() {
     ...(pakaiWm ? wm.gaya : {}),
     ["--lebar" as string]: `${UKURAN[kertas][0]}mm`,
     ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`,
-    ["--margin" as string]: `${margin}mm`,
-    ["--margin-l" as string]: `${Math.min(margin, 12)}mm`,
+    ["--margin" as string]: margin,
+    ["--margin-l" as string]: marginL,
   };
   const ubahBagian = (b: Bagian) => setBagian((x) => (x.includes(b) ? x.filter((y) => y !== b) : [...x, b]));
   const memuatData = memuat || isi.memuat || nilai.isLoading || rapor.isLoading || !k
@@ -200,6 +204,8 @@ export default function Cetak() {
                   ]} />
                 <Pilihan label="Kertas" nilai={kertas} ubah={(v) => setKertas(v as "F4" | "A4")}
                   pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
+                <Pilihan label="Orientasi" nilai={orientasi} ubah={(v) => setOrientasi(v as typeof orientasi)}
+                  pilihan={[{ nilai: "otomatis", label: `Otomatis (${LANSKAP.includes(jenis) ? "lanskap" : "potret"})` }, { nilai: "potret", label: "Potret (tegak)" }, { nilai: "lanskap", label: "Lanskap (mendatar)" }]} />
                 {harian && (
                   <label className="isian"><span>Bulan</span><input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} /></label>
                 )}
@@ -235,7 +241,7 @@ export default function Cetak() {
             <div ref={wadah}>
               {memuatData ? <Memuat teks="Menyiapkan rapor…" /> : (
                 <div className="pratinjau">
-                  <div className={"area-cetak" + (pakaiWm ? wm.kelas : "")} style={{ zoom, ...varHalaman }}>
+                  <div className={"area-cetak" + (pakaiWm ? wm.kelas : "") + (orientasi === "potret" ? " paksa-potret" : orientasi === "lanskap" ? " paksa-lanskap" : "")} style={{ zoom, ...varHalaman }}>
                     {jenis === "mutasi" ? <BukuMutasi sekolah={sekolah.data!} tahunAjaran={tahunAjaran!} baris={barisMutasi} denganKop={kop} tempat={tempat} tanggal={tanggal || null} />
                     : jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
                     : jenis === "jurnal" ? <RekapJurnal k={kh!} jurnal={jurnal.data ?? []}

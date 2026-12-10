@@ -41,6 +41,12 @@ const Saran = lazy(() => import("./pages/Saran"));
 const SandiBaru = lazy(() => import("./pages/SandiBaru"));
 const Periode = lazy(() => import("./pages/Periode"));
 const Statistik = lazy(() => import("./pages/Statistik"));
+const Kalender = lazy(() => import("./pages/Kalender"));
+const KehadiranGuru = lazy(() => import("./pages/KehadiranGuru"));
+const Bantuan = lazy(() => import("./pages/Bantuan"));
+const Rapat = lazy(() => import("./pages/Rapat"));
+const RaporPublik = lazy(() => import("./pages/RaporPublik"));
+const ImporPtk = lazy(() => import("./pages/pengaturan/ImporPtk"));
 const AnalisisMurid = lazy(() => import("./pages/AnalisisMurid"));
 const Pengaturan = lazy(() => import("./pages/pengaturan/Pengaturan"));
 const Sekolah = lazy(() => import("./pages/pengaturan/Sekolah"));
@@ -90,6 +96,14 @@ export default function App() {
       </Suspense>
     );
   }
+  // halaman publik: rapor untuk orang tua dari tautan/QR (tanpa login)
+  if (lokasi.pathname.startsWith("/r/")) {
+    return (
+      <Suspense fallback={<Memuat />}>
+        <Routes><Route path="/r/:token" element={<RaporPublik />} /></Routes>
+      </Suspense>
+    );
+  }
   if (lokasi.pathname === "/sandi-baru") {
     return <Suspense fallback={<Memuat />}><SandiBaru /></Suspense>;
   }
@@ -114,6 +128,11 @@ export default function App() {
           <Route path="catatan" element={<Catatan />} />
           <Route path="pantauan" element={<KhususPimpinan><Pantauan /></KhususPimpinan>} />
           <Route path="statistik" element={<KhususPimpinan><Statistik /></KhususPimpinan>} />
+          <Route path="kalender" element={<Kalender />} />
+          <Route path="kehadiran-guru" element={<KehadiranGuru />} />
+          <Route path="bantuan" element={<Bantuan />} />
+          <Route path="rapat" element={<Rapat />} />
+          <Route path="pengaturan/impor-ptk" element={<KhususAdmin><ImporPtk /></KhususAdmin>} />
           <Route path="rapor" element={<Rapor />} />
           <Route path="sikap" element={<Sikap />} />
           <Route path="surat" element={<Surat />} />

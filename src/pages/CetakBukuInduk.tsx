@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { marginSekolah, teksMargin } from "../lib/halaman";
 import { AreaTtd } from "../cetak/DokumenRapor";
 import { useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
@@ -33,7 +34,7 @@ export default function CetakBukuInduk() {
   const [kop, setKop] = useState(true);
   const wadah = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const margin = Math.min(sekolah.data?.margin_mm ?? 15, 15);
+  const margin = teksMargin(marginSekolah(sekolah.data, 15));
   const [w, h] = UKURAN[kertas];
 
   useEffect(() => { if (sekolah.data) setKertas(sekolah.data.kertas); }, [sekolah.data]);
@@ -45,7 +46,7 @@ export default function CetakBukuInduk() {
   }, [w]);
   useEffect(() => {
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}mm; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [w, h, margin]);
@@ -73,7 +74,7 @@ export default function CetakBukuInduk() {
         </div>
         <div ref={wadah}>
           <div className="pratinjau">
-            <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: `${margin}mm` }}>
+            <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
               <section className="halaman-cetak">
                 {kop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>}
                 <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt" }}>LEMBAR BUKU INDUK MURID</div>

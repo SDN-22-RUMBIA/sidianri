@@ -17,7 +17,7 @@ type Warna = keyof typeof W;
 
 export type NamaIkon =
   | "absensi" | "jurnal" | "nilai" | "rapor" | "murid" | "catatan" | "kokurikuler" | "prestasi" | "pembinaan"
-  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu" | "sikap" | "grafik" | "surat";
+  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu" | "sikap" | "grafik" | "surat" | "guru" | "bantuan" | "rapat";
 
 function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w: Warna) => string }): ReactNode {
   switch (nama) {
@@ -249,6 +249,32 @@ function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w
         <rect x="32" y="24" width="5" height="21" rx="1.6" fill={g("hijau")} />
         <circle cx="49" cy="48" r="9" fill={g("emas")} stroke="#fff" strokeWidth="2.4" />
         <path d="M45 48.5l3 3 5-6" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </>;
+    case "guru":
+      return <>
+        <rect x="8" y="13" width="48" height="43" rx="10" fill={d("teal")} />
+        <rect x="8" y="10" width="48" height="43" rx="10" fill={g("teal")} />
+        <circle cx="25" cy="26" r="7" fill="#fff" />
+        <path d="M13 46q0-11 12-11t12 11z" fill="#fff" />
+        <rect x="39" y="22" width="11" height="3.4" rx="1.7" fill="#CFF3F1" />
+        <rect x="39" y="29" width="8" height="3.4" rx="1.7" fill="#CFF3F1" />
+        <circle cx="45" cy="44" r="8" fill={g("emas")} stroke="#fff" strokeWidth="2.4" />
+        <path d="M41.5 44.2l2.5 2.5 4.6-5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </>;
+    case "bantuan":
+      return <>
+        <circle cx="38" cy="20" r="11" fill={d("emas")} />
+        <circle cx="38" cy="18" r="11" fill={g("emas")} />
+        <text x="38" y="22.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="Arial">Rp</text>
+        <path d="M6 40h9q4 0 8 2l9 3q4 1 3 5-1 3-5 2l-9-2 10 2q6 1 10-1l10-6q4-2 5 1 1 2-2 4l-13 9q-4 2-9 2H6z" fill={g("oranye")} />
+      </>;
+    case "rapat":
+      return <>
+        <rect x="8" y="13" width="48" height="43" rx="10" fill={d("biru")} />
+        <rect x="8" y="10" width="48" height="43" rx="10" fill={g("biru")} />
+        <ellipse cx="32" cy="38" rx="17" ry="7" fill="#fff" />
+        <circle cx="18" cy="24" r="5" fill="#CFE2FB" /><circle cx="32" cy="21" r="5" fill="#fff" /><circle cx="46" cy="24" r="5" fill="#CFE2FB" />
+        <rect x="25" y="35" width="14" height="3" rx="1.5" fill={g("biru")} opacity=".5" />
       </>;
     case "kalender":
       return <>

@@ -1,7 +1,7 @@
 import { JENIS_SURAT } from "../../lib/surat";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Bold, ImagePlus, Link2, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, Download, ImagePlus, Link2, Plus, Save, Trash2, Upload } from "lucide-react";
 import { useSekolah } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { perkecilGambar, unggahDrive, useGambar } from "../../lib/gambar";
@@ -96,11 +96,58 @@ export default function SekolahHal() {
   const { kabar } = useToast();
   const [d, setD] = useState<Sekolah | null>(null);
   const [proses, setProses] = useState(false);
+  const fileSetelan = useRef<HTMLInputElement>(null);
   useEffect(() => { if (q.data) setD(q.data); }, [q.data]);
 
   if (!d) return <><KepalaHalaman judul="Profil sekolah" /><Memuat /></>;
   const set = <K extends keyof Sekolah>(k: K, v: Sekolah[K]) => setD({ ...d, [k]: v });
   const teks = (k: keyof Sekolah) => ({ value: (d[k] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value as never) });
+
+  async function sesuaikanRombel() {
+    const g = q.data?.gaya_kelas ?? "romawi";
+    const { data: ta } = await supabase.from("tahun_ajaran").select("id").eq("aktif", true).maybeSingle();
+    if (!ta) return kabar("Tahun ajaran aktif belum ada", "salah");
+    const { data: rb, error } = await supabase.from("rombel").select("id, nama, tingkat").eq("tahun_ajaran_id", ta.id);
+    if (error) return kabar(pesanGalat(error), "salah");
+    const ROM = ["", "I", "II", "III", "IV", "V", "VI"];
+    let n = 0;
+    for (const r of rb ?? []) {
+      const sisa = r.nama.replace(/^([IVX]+|\d+)\s*/, "");
+      const baru = `${g === "angka" ? r.tingkat : ROM[r.tingkat] ?? r.tingkat}${sisa ? " " + sisa : ""}`;
+      if (baru === r.nama) continue;
+      const u = await supabase.from("rombel").update({ nama: baru }).eq("id", r.id);
+      if (u.error) return kabar(pesanGalat(u.error), "salah");
+      n++;
+    }
+    qc.invalidateQueries({ queryKey: ["rombel"] });
+    kabar(n ? `${n} nama rombel disesuaikan` : "Nama rombel sudah sesuai (simpan setelan dulu bila baru diganti)");
+  }
+
+  function unduhSetelan() {
+    const lokal: Record<string, string> = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (k.startsWith("sidianri-watermark")) lokal[k] = localStorage.getItem(k) ?? ""; } } catch { /* abaikan */ }
+    const { id: _id, ...isi } = d as Sekolah;
+    const blob = new Blob([JSON.stringify({ jenis: "setelan-sidianri", versi: 1, dibuat: new Date().toISOString(), sekolah: isi, perangkat: lokal }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Setelan SIDIANRI ${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  async function pakaiSetelan(f?: File) {
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j?.jenis !== "setelan-sidianri" || typeof j.sekolah !== "object") throw new Error("Bukan file setelan SIDIANRI");
+      const izin = new Set(Object.keys(d as Sekolah));
+      const ambilan = Object.fromEntries(Object.entries(j.sekolah).filter(([k]) => izin.has(k) && k !== "id"));
+      setD({ ...(d as Sekolah), ...ambilan });
+      for (const [k, v] of Object.entries(j.perangkat ?? {})) if (k.startsWith("sidianri-watermark") && typeof v === "string") try { localStorage.setItem(k, v); } catch { /* abaikan */ }
+      kabar("Setelan dimuat. Periksa, lalu tekan Simpan data sekolah.");
+    } catch (e) {
+      kabar(e instanceof Error ? e.message : "File tidak terbaca", "salah");
+    }
+  }
 
   async function simpan() {
     setProses(true);
@@ -174,8 +221,47 @@ export default function SekolahHal() {
               pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
             <Pilihan label="Hari sekolah per pekan" nilai={d.hari_sekolah} ubah={(v) => set("hari_sekolah", Number(v) as 5 | 6)}
               pilihan={[{ nilai: 6, label: "6 hari (Senin–Sabtu)" }, { nilai: 5, label: "5 hari (Senin–Jumat)" }]} bantuan="Dipakai untuk menghitung hari efektif absensi" />
-            <Isian label="Margin (mm)" type="number" min={5} max={50} value={d.margin_mm}
+            <Pilihan label="Tulisan tingkat kelas" nilai={d.gaya_kelas ?? "romawi"} ubah={(v) => set("gaya_kelas", v as "romawi" | "angka")}
+              pilihan={[{ nilai: "romawi", label: "Romawi (Kelas V)" }, { nilai: "angka", label: "Angka (Kelas 5)" }]} bantuan="Dipakai di rapor, surat, dan semua layar" />
+          </div>
+          {(d.gaya_kelas ?? "romawi") !== (q.data?.gaya_kelas ?? "romawi") && (
+            <Pesan>Setelah disimpan, nama rombel tahun ini bisa disesuaikan sekalian (mis. “V A” menjadi “5 A”) dengan tombol di bawah.</Pesan>
+          )}
+          <button className="tombol tipis" style={{ alignSelf: "flex-start", whiteSpace: "normal", textAlign: "left" }} onClick={sesuaikanRombel}>Sesuaikan nama rombel tahun ini dengan tulisan tingkat</button>
+          <div className="isian">
+            <span>Margin kertas (mm)</span>
+            <label className="saklar"><input type="checkbox" checked={!d.margin} onChange={(e) => set("margin", e.target.checked ? null : { atas: d.margin_mm, bawah: d.margin_mm, kiri: d.margin_mm, kanan: d.margin_mm })} />Sama untuk semua sisi</label>
+          </div>
+          {!d.margin ? (
+            <Isian label="Margin semua sisi (mm)" type="number" min={5} max={50} value={d.margin_mm}
               onChange={(e) => set("margin_mm", Number(e.target.value))} bantuan="Standar 20 mm (2 cm)" />
+          ) : (
+            <div className="kisi-isian dua">
+              {(["atas", "bawah", "kiri", "kanan"] as const).map((k) => (
+                <Isian key={k} label={`Margin ${k} (mm)`} type="number" min={5} max={50} value={d.margin![k]}
+                  onChange={(e) => set("margin", { ...d.margin!, [k]: Math.max(5, Math.min(50, Number(e.target.value) || 5)) })} />
+              ))}
+            </div>
+          )}
+          <p className="kecil-teks redup">Dokumen lanskap (leger, daftar hadir) memakai margin paling besar 12 mm supaya tabel muat. Orientasi bisa diganti di layar Cetak.</p>
+        </div>
+
+        <div className="kartu">
+          <h2>Persetujuan rapor dan kunci semester</h2>
+          <label className="saklar"><input type="checkbox" checked={d.persetujuan_lisan !== false} onChange={(e) => set("persetujuan_lisan", e.target.checked)} />
+            Wali kelas boleh memakai “sudah disetujui secara lisan” (pakta integritas)</label>
+          <p className="kecil-teks redup">Bila dimatikan, rapor hanya bisa disetujui kepala sekolah lewat aplikasi.</p>
+          <Isian label="Lama izin buka kunci paling lama (hari)" type="number" min={1} max={14} value={d.izin_buka_maks ?? 7}
+            onChange={(e) => set("izin_buka_maks", Math.max(1, Math.min(14, Number(e.target.value) || 1)))} bantuan="Pilihan lama izin untuk guru dan kepala sekolah dibatasi sampai angka ini (1–14 hari)" />
+        </div>
+
+        <div className="kartu">
+          <h2>File setelan</h2>
+          <p className="kecil-teks redup">Simpan semua setelan sekolah (identitas, kop, kertas, nomor surat, watermark di perangkat ini) ke satu file. Berguna sebelum mengganti operator atau untuk memulihkan setelan.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="tombol kedua" onClick={unduhSetelan}><Download size={20} /> Unduh file setelan</button>
+            <button className="tombol kedua" onClick={() => fileSetelan.current?.click()}><Upload size={20} /> Pakai file setelan</button>
+            <input ref={fileSetelan} type="file" accept=".json,application/json" hidden onChange={(e) => { pakaiSetelan(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
         </div>
 

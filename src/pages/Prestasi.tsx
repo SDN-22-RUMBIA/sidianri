@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, FileCheck2, MessageCircle, Paperclip, Plus, Printer, Trophy } from "lucide-react";
+import { Award, Download, FileCheck2, MessageCircle, Paperclip, Plus, Printer, Trophy } from "lucide-react";
 import { bukaWa, nomorOrtu } from "../lib/wa";
 import { teksPrestasi } from "../components/KabarOrtu";
 import { useAuth } from "../lib/auth";
@@ -10,6 +10,7 @@ import { useMuridTerlihat, type MuridTerlihat } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
 import { hariIni } from "../lib/tanggal";
+import { unduhExcel } from "../lib/excel";
 import { ambilDrive, perkecilGambar, unggahDrive } from "../lib/gambar";
 import {
   LABEL_SERTIFIKAT, LABEL_TINGKAT, type JenisSertifikat, type Prestasi as DataPrestasi, type Sertifikat, type TingkatPrestasi,
@@ -84,6 +85,22 @@ export default function Prestasi() {
   const daftarP = (prestasi.data ?? []).filter((p) => cocok(p.siswa_id, p.nama_kegiatan, p.cabang));
   const daftarS = (sertifikat.data ?? []).filter((s) => cocok(s.siswa_id, s.predikat, s.nomor));
   const sudahSertifikat = new Set((sertifikat.data ?? []).filter((s) => !s.dibatalkan && s.prestasi_id).map((s) => s.prestasi_id));
+
+  async function unduhPrestasi() {
+    const kolomMurid = (id: string) => { const m = peta.get(id); return { nama: m?.nama ?? "", nisn: m?.nisn ?? "", kelas: m?.rombel?.nama ?? "" }; };
+    await unduhExcel(`Prestasi dan sertifikat ${sekolah.data?.nama ?? ""} ${hariIni()}`, [
+      { nama: "Prestasi", kolom: [
+        { judul: "No", kunci: "no", lebar: 5 }, { judul: "Tanggal", kunci: "tanggal", lebar: 12 }, { judul: "Nama murid", kunci: "nama", lebar: 28 }, { judul: "NISN", kunci: "nisn", lebar: 13 },
+        { judul: "Kelas", kunci: "kelas", lebar: 8 }, { judul: "Kegiatan/lomba", kunci: "nama_kegiatan", lebar: 32 }, { judul: "Cabang", kunci: "cabang", lebar: 18 },
+        { judul: "Bidang", kunci: "bidang", lebar: 14 }, { judul: "Tingkat", kunci: "tingkat", lebar: 14 }, { judul: "Peringkat", kunci: "peringkat", lebar: 14 },
+        { judul: "Penyelenggara", kunci: "penyelenggara", lebar: 24 }, { judul: "Keterangan", kunci: "keterangan", lebar: 24 },
+      ], data: daftarP.map((p, i) => ({ ...p, no: i + 1, ...kolomMurid(p.siswa_id), bidang: p.bidang === "akademik" ? "Akademik" : "Non-akademik", tingkat: LABEL_TINGKAT[p.tingkat] })) },
+      { nama: "Sertifikat", kolom: [
+        { judul: "No", kunci: "no", lebar: 5 }, { judul: "Nomor", kunci: "nomor", lebar: 26 }, { judul: "Tanggal", kunci: "tanggal", lebar: 12 }, { judul: "Nama murid", kunci: "nama", lebar: 28 },
+        { judul: "Kelas", kunci: "kelas", lebar: 8 }, { judul: "Jenis", kunci: "jenis", lebar: 14 }, { judul: "Predikat", kunci: "predikat", lebar: 30 }, { judul: "Status", kunci: "status", lebar: 12 },
+      ], data: daftarS.map((x, i) => ({ ...x, no: i + 1, ...kolomMurid(x.siswa_id), kelas: x.kelas ?? kolomMurid(x.siswa_id).kelas, status: x.dibatalkan ? "Dibatalkan" : "Berlaku" })) },
+    ], [`Data prestasi dan sertifikat ${sekolah.data?.nama ?? ""}, diunduh ${tanggalPanjang(hariIni())}.`]);
+  }
 
   async function simpanPrestasi() {
     if (!fp?.siswa_id || !fp.nama_kegiatan?.trim() || !fp.tingkat || !fp.peringkat?.trim() || !fp.tanggal)
@@ -166,6 +183,7 @@ export default function Prestasi() {
           <button className={"chip" + (tab === "sertifikat" ? " terpilih" : "")} onClick={() => setTab("sertifikat")}>Sertifikat / piagam</button>
         </div>
         <Cari nilai={cari} ubah={setCari} placeholder="Cari nama murid atau lomba…" />
+        {(daftarP.length > 0 || daftarS.length > 0) && <button className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={unduhPrestasi}><Download size={18} /> Unduh Excel (prestasi & sertifikat)</button>}
 
         {tab === "prestasi" ? (
           <>

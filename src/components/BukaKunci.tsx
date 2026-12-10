@@ -5,6 +5,7 @@ import { Lock, Unlock } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { hariIni } from "../lib/tanggal";
+import { useSekolah } from "../lib/data";
 import { tanggalPanjang } from "../lib/format";
 import type { Rombel, Semester } from "../lib/types";
 import { Lembar, Pesan, useToast } from "./ui";
@@ -27,6 +28,9 @@ export function usePermintaanBukaKunci(rid?: string, sid?: string) {
   });
 }
 
+/** Pilihan lama izin (hari), dibatasi setelan sekolah. */
+export const pilihanHari = (maks = 7) => [...new Set([1, 2, 3, 5, 7, 10, 14].filter((h) => h <= maks).concat(maks))].sort((a, b) => a - b);
+
 /** true bila semester sudah lewat tanggal kunci otomatis. */
 export const semesterTerkunci = (s?: Semester | null) => Boolean(s?.kunci_otomatis && hariIni() > s.kunci_otomatis);
 
@@ -35,6 +39,7 @@ export function KartuBukaKunci({ r, semester, bisaIsi }: { r?: Rombel | null; se
   const qc = useQueryClient();
   const { kabar } = useToast();
   const daftar = usePermintaanBukaKunci(r?.id, semester?.id);
+  const sekolah = useSekolah();
   const [form, setForm] = useState<{ alasan: string; hari: number } | null>(null);
   if (!r || !semester || isAdmin || !semesterTerkunci(semester)) return null;
 
@@ -87,7 +92,7 @@ export function KartuBukaKunci({ r, semester, bisaIsi }: { r?: Rombel | null; se
             <textarea rows={3} value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder="mis. Nilai susulan 2 murid yang sakit saat SAS" /></label>
           <div className="isian"><span>Lama izin</span>
             <div className="pilih-chip">
-              {[1, 2, 3, 5, 7].map((h) => <button key={h} type="button" className={"chip" + (form.hari === h ? " terpilih" : "")} onClick={() => setForm({ ...form, hari: h })}>{h} hari</button>)}
+              {pilihanHari(sekolah.data?.izin_buka_maks).map((h) => <button key={h} type="button" className={"chip" + (form.hari === h ? " terpilih" : "")} onClick={() => setForm({ ...form, hari: h })}>{h} hari</button>)}
             </div>
           </div>
         </Lembar>

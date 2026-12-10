@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { marginSekolah, teksMargin } from "../lib/halaman";
 import { AreaTtd } from "../cetak/DokumenRapor";
 import { useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
@@ -37,7 +38,7 @@ export default function CetakP5() {
   const r = kelas.find((x) => x.id === rid);
   const isi = useIsiKelas(r);
   const { projek, nilai, catatan } = useDataP5(rid, semester?.id);
-  const margin = sekolah.data?.margin_mm ?? 20;
+  const margin = teksMargin(marginSekolah(sekolah.data));
   const [w, h] = UKURAN[kertas];
   useLayoutEffect(() => {
     const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((w / 25.4) * 96)));
@@ -47,7 +48,7 @@ export default function CetakP5() {
   }, [w]);
   useEffect(() => {
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}mm; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [w, h, margin]);
@@ -75,7 +76,7 @@ export default function CetakP5() {
         <div ref={wadah}>
           {projek.isLoading || nilai.isLoading || catatan.isLoading || isi.memuat ? <Memuat /> : !daftarProjek.length ? <div className="kartu"><Kosong ikon={Printer} judul="Kelas ini belum memiliki projek P5" /></div> : (
             <div className="pratinjau">
-              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: `${margin}mm` }}>
+              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
                 {murid.map((s) => (
                   <section key={s.id} className="halaman-cetak">
                     {kop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>}

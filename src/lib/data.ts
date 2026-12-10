@@ -1,4 +1,5 @@
 // Kueri bersama (React Query) untuk data master.
+import { aturGayaKelas } from "./format";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import type { AnggotaRombel, Mapel, Pengampu, Profil, Rombel, Sekolah, Semester, Siswa, TahunAjaran } from "./types";
@@ -10,7 +11,14 @@ async function ambil<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Pro
 }
 
 export const useSekolah = () =>
-  useQuery({ queryKey: ["sekolah"], queryFn: () => ambil<Sekolah>(supabase.from("sekolah").select("*").eq("id", 1).single()) });
+  useQuery({
+    queryKey: ["sekolah"],
+    queryFn: async () => {
+      const s = await ambil<Sekolah>(supabase.from("sekolah").select("*").eq("id", 1).single());
+      aturGayaKelas(s.gaya_kelas);
+      return s;
+    },
+  });
 
 export const useTahunAjaran = () =>
   useQuery({
@@ -171,5 +179,26 @@ export const usePengumumanAktif = (aktif = true) =>
       );
       const sudah = new Set(dibaca.map((d) => d.pengumuman_id));
       return daftar.map((d) => ({ ...d, dibaca: sudah.has(d.id) }));
+    },
+  });
+
+import type { Agenda, AbsensiGuru } from "./types";
+
+export const useAgenda = () =>
+  useQuery({ queryKey: ["agenda"], queryFn: () => ambil<Agenda[]>(supabase.from("agenda").select("*").order("mulai")) });
+
+/** Absensi guru dalam rentang tanggal (RLS: guru hanya miliknya, pimpinan semua). */
+export const useAbsensiGuru = (dari?: string, sampai?: string, aktif = true) =>
+  useQuery({
+    enabled: aktif && Boolean(dari && sampai),
+    queryKey: ["absensi_guru", dari, sampai],
+    queryFn: async () => {
+      const semua: AbsensiGuru[] = [];
+      for (let i = 0; ; i += 1000) {
+        const bagian = await ambil<AbsensiGuru[]>(supabase.from("absensi_guru").select("*").gte("tanggal", dari!).lte("tanggal", sampai!).order("tanggal").range(i, i + 999));
+        semua.push(...bagian);
+        if (bagian.length < 1000) break;
+      }
+      return semua;
     },
   });

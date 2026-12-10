@@ -1,5 +1,6 @@
 // Persuratan: jenis surat, isian per jenis, dan data murid yang dibekukan (snapshot) saat surat dibuat.
 import type { MuridTerlihat } from "./kelas";
+import { romawi, romawiAsli } from "./format";
 
 export type JenisSurat = "skl" | "nilai" | "aktif" | "rekomendasi" | "pindah" | "keluar";
 
@@ -31,10 +32,9 @@ export type Surat = {
   kepala_nama: string | null; kepala_nip: string | null; dibatalkan: boolean; alasan_batal: string | null; dibuat_pada: string; dibuat_oleh: string | null;
 };
 
-const ROMAWI = ["", "I", "II", "III", "IV", "V", "VI"];
 const TERBILANG = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam"];
 export const kelasLengkap = (tingkat?: number | null, nama?: string | null) =>
-  tingkat ? `${ROMAWI[tingkat]} (${TERBILANG[tingkat]})${nama && nama.replace(/\s/g, "").toUpperCase() !== ROMAWI[tingkat] ? ` — rombel ${nama}` : ""}` : nama ?? "-";
+  tingkat ? `${romawi(tingkat)} (${TERBILANG[tingkat]})${nama && ![romawiAsli(tingkat), String(tingkat)].includes(nama.replace(/\s/g, "").toUpperCase()) ? ` — rombel ${nama}` : ""}` : nama ?? "-";
 
 function tglId(s?: string | null) {
   if (!s) return "";

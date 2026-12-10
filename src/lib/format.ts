@@ -18,7 +18,19 @@ export function sapaan(): string {
   return "Selamat malam";
 }
 
+// Tampilan tingkat kelas mengikuti setelan sekolah: Romawi (V) atau angka (5).
+let gayaKelas: "romawi" | "angka" = (() => { try { return localStorage.getItem("sidianri-gaya-kelas") === "angka" ? "angka" : "romawi"; } catch { return "romawi"; } })();
+export function aturGayaKelas(g?: string | null) {
+  const baru = g === "angka" ? "angka" : "romawi";
+  gayaKelas = baru;
+  try { localStorage.setItem("sidianri-gaya-kelas", baru); } catch { /* abaikan */ }
+}
+/** Tingkat kelas untuk tampilan (Romawi atau angka sesuai setelan sekolah). */
 export function romawi(n: number): string {
+  return gayaKelas === "angka" ? String(n) : ROMAWI[n] ?? String(n);
+}
+/** Selalu Romawi (bulan pada nomor surat, dsb.). */
+export function romawiAsli(n: number): string {
   return ROMAWI[n] ?? String(n);
 }
 

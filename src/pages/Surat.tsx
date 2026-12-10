@@ -1,4 +1,5 @@
 // Persuratan murid: keterangan aktif, daftar nilai rapor, SKL, rekomendasi, pindah, keluar. Nomor otomatis per tahun, riwayat, QR keaslian.
+import { marginSekolah, teksMargin } from "../lib/halaman";
 import { useWatermark } from "../lib/watermark";
 import { PengaturWatermark } from "../components/PengaturWatermark";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -97,12 +98,12 @@ export default function Surat() {
 
   // kertas cetak
   const kertas = sekolah.data?.kertas ?? "F4";
-  const margin = sekolah.data?.margin_mm ?? 20;
+  const margin = teksMargin(marginSekolah(sekolah.data));
   useEffect(() => {
     if (!lihat) return;
     const el = document.createElement("style");
     const [w, h] = UKURAN[kertas];
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}mm; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [lihat, kertas, margin]);
@@ -181,7 +182,7 @@ export default function Surat() {
             </div>
             <div ref={wadah}>
               <div className="pratinjau">
-                <div className={"area-cetak" + wm.kelas} style={{ zoom, ...wm.gaya, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: `${margin}mm` }}>
+                <div className={"area-cetak" + wm.kelas} style={{ zoom, ...wm.gaya, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
                   <DokumenSurat s={lihat} sekolah={sekolah.data} />
                 </div>
               </div>

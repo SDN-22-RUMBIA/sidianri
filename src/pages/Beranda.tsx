@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlarmClock, ArrowRight, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
+import { AlarmClock, ArrowRight, BellRing, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
-import { usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
+import { useAgenda, useHariLibur, usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
-import { hariIni, keDate } from "../lib/tanggal";
+import { geser, hariIni, keDate } from "../lib/tanggal";
 import { daftarMenu, type ItemMenu } from "../lib/menu";
 import { useFokusSekolah } from "../lib/raporPendidikan";
 import { LABEL_PERAN } from "../lib/types";
@@ -155,6 +155,53 @@ function PengingatKunci() {
         </Lembar>
       )}
     </>
+  );
+}
+
+/** Pengingat otomatis: kehadiran guru, jurnal, agenda dekat, pembagian rapor, izin dan rapor yang menunggu. */
+function Pengingat() {
+  const { profil, isPimpinan, akses } = useAuth();
+  const { semester } = usePeriodeAktif();
+  const sekolah = useSekolah();
+  const libur = useHariLibur();
+  const agenda = useAgenda();
+  const hari = hariIni();
+  const h = keDate(hari).getDay();
+  const hariSekolah = !(h === 0 || ((sekolah.data?.hari_sekolah ?? 6) === 5 && h === 6) || (libur.data ?? []).some((l) => l.tanggal === hari));
+  const pendidik = Boolean(profil?.peran.some((x) => x !== "superadmin"));
+  const mengajar = (akses?.rombel_terkait?.length ?? 0) > 0;
+  const q = useQuery({
+    enabled: Boolean(profil) && hariSekolah !== undefined,
+    queryKey: ["pengingat", hari, profil?.id, isPimpinan, semester?.id],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const hadir = pendidik && hariSekolah ? await hitung("absensi_guru", (x) => x.eq("guru_id", profil!.id).eq("tanggal", hari)) : 1;
+      const jurnal = mengajar && hariSekolah && new Date().getHours() >= 10 ? await hitung("jurnal_mengajar", (x) => x.eq("guru_id", profil!.id).eq("tanggal", hari)) : 1;
+      const izin = isPimpinan ? await hitung("absensi_guru", (x) => x.eq("izin_status", "menunggu")) : 0;
+      const rapor = isPimpinan && semester ? await hitung("rapor", (x) => x.eq("semester_id", semester.id).eq("status", "diajukan")) : 0;
+      return { hadir, jurnal, izin, rapor };
+    },
+  });
+  const dekat = (agenda.data ?? []).filter((a) => a.selesai >= hari && a.mulai <= geser(hari, 7)).slice(0, 3);
+  const sisaRapor = semester?.tanggal_rapor ? Math.round((keDate(semester.tanggal_rapor).getTime() - keDate(hari).getTime()) / 86400000) : null;
+  const butir: { ke: string; teks: string; warna?: string }[] = [];
+  if (q.data && !q.data.hadir) butir.push({ ke: "/kehadiran-guru", teks: "Kehadiran Anda hari ini belum ditandai", warna: "#1E8E4F" });
+  if (q.data && !q.data.jurnal) butir.push({ ke: "/jurnal", teks: "Jurnal mengajar hari ini belum diisi", warna: "#6D3FD6" });
+  if (q.data?.izin) butir.push({ ke: "/kehadiran-guru", teks: `${q.data.izin} ajuan izin guru menunggu persetujuan`, warna: "#B05A00" });
+  if (q.data?.rapor) butir.push({ ke: "/pantauan", teks: `${q.data.rapor} rapor siswa diajukan, menunggu persetujuan`, warna: "#C62828" });
+  if (sisaRapor !== null && sisaRapor >= 0 && sisaRapor <= 14) butir.push({ ke: "/rapor", teks: sisaRapor === 0 ? "Hari ini pembagian rapor" : `Pembagian rapor ${sisaRapor} hari lagi (${tanggalPanjang(semester!.tanggal_rapor)})`, warna: "#1E5AA8" });
+  for (const a of dekat) butir.push({ ke: "/kalender", teks: `${a.judul} · ${a.mulai <= hari ? "sedang berlangsung" : tanggalPanjang(a.mulai, true)}`, warna: "#F0841F" });
+  if (!butir.length) return null;
+  return (
+    <div className="kartu" style={{ gap: 4 }}>
+      <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}><BellRing size={20} color="var(--biru)" /> Pengingat</h2>
+      {butir.map((b, i) => (
+        <Link key={i} to={b.ke} className="baris-orang" style={{ minHeight: 48, textDecoration: "none", color: "var(--teks)", borderLeft: `4px solid ${b.warna ?? "var(--biru)"}` }}>
+          <span className="teks" style={{ fontSize: 15 }}>{b.teks}</span>
+          <ChevronRight size={18} />
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -405,6 +452,7 @@ export default function Beranda() {
             <PendaftaranBaru />
             <LaporanBaru />
             <PengingatKunci />
+            <Pengingat />
             <Spanduk />
             <div className="kartu menonjol" data-tur="menu">
               <div className="kartu-judul">

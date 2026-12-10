@@ -52,6 +52,10 @@ export interface Sekolah {
   format_nomor_sertifikat: string;
   format_nomor_surat: string;
   kode_surat: Record<string, string>;
+  margin?: { atas: number; bawah: number; kiri: number; kanan: number } | null;
+  gaya_kelas?: "romawi" | "angka";
+  persetujuan_lisan?: boolean;
+  izin_buka_maks?: number;
 }
 
 export interface Profil {
@@ -72,6 +76,7 @@ export interface Profil {
   pendidikan?: "SMA" | "D1" | "D2" | "D3" | "D4" | "S1" | "S2" | "S3" | null;
   golongan?: string | null;
   sertifikasi?: boolean;
+  nuptk?: string | null;
 }
 
 export interface TahunAjaran {
@@ -467,4 +472,77 @@ export interface NilaiKokurikuler {
   semester_id: string;
   dimensi: Dimensi;
   capaian: Capaian;
+}
+
+export type JenisAgenda = "kegiatan" | "ujian" | "rapat" | "rapor" | "lainnya";
+export const LABEL_AGENDA: Record<JenisAgenda, string> = { kegiatan: "Kegiatan", ujian: "Ujian/asesmen", rapat: "Rapat", rapor: "Pembagian rapor", lainnya: "Lainnya" };
+export interface Agenda {
+  id: string;
+  mulai: string;
+  selesai: string;
+  judul: string;
+  jenis: JenisAgenda;
+  keterangan: string | null;
+  dibuat_oleh: string | null;
+}
+
+export type StatusGuru = "H" | "S" | "I" | "DL" | "C" | "A";
+export const LABEL_STATUS_GURU: Record<StatusGuru, string> = { H: "Hadir", S: "Sakit", I: "Izin", DL: "Dinas luar", C: "Cuti", A: "Tanpa keterangan" };
+export interface AbsensiGuru {
+  id: string;
+  guru_id: string;
+  tanggal: string;
+  status: StatusGuru;
+  jam_datang: string | null;
+  keterangan: string | null;
+  izin_status: "menunggu" | "disetujui" | "ditolak" | null;
+  catatan_kepsek: string | null;
+  dicatat_oleh: string | null;
+  diputuskan_oleh: string | null;
+}
+
+export interface TautanRapor {
+  id: string;
+  token: string;
+  siswa_id: string;
+  semester_id: string;
+  kedaluwarsa: string;
+  dicabut: boolean;
+  dibuka: number;
+  terakhir_dibuka: string | null;
+}
+
+export type StatusBantuan = "usulan" | "penerima" | "cair" | "tidak_layak" | "dicabut";
+export const LABEL_BANTUAN: Record<StatusBantuan, string> = { usulan: "Diusulkan", penerima: "Penerima", cair: "Sudah cair", tidak_layak: "Tidak layak", dicabut: "Dicabut" };
+export interface BantuanSiswa {
+  id: string;
+  siswa_id: string;
+  tahun_ajaran_id: string;
+  program: string;
+  status: StatusBantuan;
+  nominal: number | null;
+  tahap: string | null;
+  tanggal_cair: string | null;
+  keterangan: string | null;
+}
+
+export type JenisRapat = "dinas" | "komite" | "orang_tua" | "kkg" | "lainnya";
+export const LABEL_RAPAT: Record<JenisRapat, string> = { dinas: "Rapat dinas guru", komite: "Rapat komite", orang_tua: "Rapat orang tua murid", kkg: "KKG", lainnya: "Lainnya" };
+export interface Rapat {
+  id: string;
+  tanggal: string;
+  waktu: string | null;
+  tempat: string | null;
+  judul: string;
+  jenis: JenisRapat;
+  pimpinan_rapat: string | null;
+  notulis: string | null;
+  agenda: string | null;
+  pembahasan: string | null;
+  keputusan: string | null;
+  tindak_lanjut: string | null;
+  peserta: string[];
+  peserta_lain: string | null;
+  dibuat_oleh: string | null;
+  diubah_pada: string;
 }

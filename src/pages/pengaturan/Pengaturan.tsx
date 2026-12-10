@@ -11,6 +11,7 @@ export default function Pengaturan() {
           <BarisMenu ke="/pengaturan/sekolah" ikon={Building2} warna="#1E5AA8" latar="#E4EDFA" judul="Profil sekolah dan kop" ket="NPSN, kepala sekolah, logo, kertas cetak" />
           <BarisMenu ke="/pengaturan/tahun-ajaran" ikon={CalendarRange} warna="#A85F00" latar="#FFF1D6" judul="Tahun ajaran dan semester" ket="Semester aktif, tanggal rapor, batas input" />
           <BarisMenu ke="/pengaturan/pengguna" ikon={UserCog} warna="#6D3FD6" latar="#EDE9FE" judul="Akun guru dan peran" ket="Tambah guru, username, reset sandi, impor Excel" />
+          <BarisMenu ke="/pengaturan/impor-ptk" ikon={FileSpreadsheet} warna="#0E7484" latar="#DDF3F6" judul="Impor data guru (PTK Dapodik)" ket="Isi NIP, NUPTK, status, pendidikan, golongan dari Excel Dapodik" />
           <BarisMenu ke="/pengaturan/drive" ikon={HardDrive} warna="#14804A" latar="#E3F4EA" judul="Google Drive dan cadangan" ket="Cadangan harian, unduh semua data, pulihkan dari berkas" />
           <BarisMenu ke="/pengaturan/log" ikon={History} warna="#4A5D80" latar="#EEF2F8" judul="Log aktivitas" ket="Siapa mengubah apa dan kapan" />
         </div>
