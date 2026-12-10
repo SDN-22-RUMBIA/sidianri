@@ -3,7 +3,7 @@
 // NIK, nomor KK, dan rekening bank di file Dapodik diabaikan dan tidak pernah disimpan.
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileUp, UserCog } from "lucide-react";
+import { CheckCircle2, FileUp, Save, UserCog } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePengguna } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
@@ -147,7 +147,7 @@ export default function ImporPtk() {
               <span>{baris.length} PTK terbaca · {cocok.length - tanpaAkun.length} cocok dengan akun · {akanUbah.length} akan diperbarui</span>
               <label className="saklar"><input type="checkbox" checked={timpa} onChange={(e) => setTimpa(e.target.checked)} />Timpa data yang sudah terisi (bila tidak dicentang, hanya isian kosong yang diisi)</label>
               {selesai !== null ? <Pesan jenis="berhasil"><CheckCircle2 size={16} style={{ verticalAlign: "-3px" }} /> {selesai} data guru diperbarui. Lihat hasilnya di Statistik sekolah.</Pesan> : (
-                <button className="tombol utama" disabled={!akanUbah.length || proses} onClick={terapkan}>{proses ? "Menyimpan…" : `Perbarui ${akanUbah.length} guru`}</button>
+                <button className="tombol utama" disabled={!akanUbah.length || proses} onClick={terapkan}><Save size={18} /> {proses ? "Menyimpan…" : `Perbarui ${akanUbah.length} guru`}</button>
               )}
             </div>
             <div className="daftar-menu">

@@ -2,10 +2,11 @@
 import { marginSekolah, teksMargin } from "../lib/halaman";
 import { useWatermark } from "../lib/watermark";
 import { PengaturWatermark } from "../components/PengaturWatermark";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSignature, Printer, Ban, BookOpen } from "lucide-react";
+import { ArrowLeft, Ban, BookOpen, Eye, FileSignature, RefreshCw } from "lucide-react";
+import { JendelaCetak } from "../components/JendelaCetak";
 import { useAuth } from "../lib/auth";
 import { useAnggota, useMapel, usePeriodeAktif, useRombel, useSekolah, useSemester, useSiswa, useTahunAjaran } from "../lib/data";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -44,8 +45,7 @@ export default function Surat() {
   const [lihat, setLihat] = useState<DataSuratRow | null>(null);
   const [batal, setBatal] = useState<{ s: DataSuratRow; alasan: string } | null>(null);
   const [cariR, setCariR] = useState("");
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [jendela, setJendela] = useState(false);
   const wm = useWatermark("surat");
   const bolehBuat = isPimpinan || (akses?.rombel_wali.length ?? 0) > 0;
 
@@ -107,12 +107,6 @@ export default function Surat() {
     document.head.appendChild(el);
     return () => el.remove();
   }, [lihat, kertas, margin]);
-  useLayoutEffect(() => {
-    const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((UKURAN[kertas][0] / 25.4) * 96)));
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  }, [kertas, lihat]);
 
   const set = (k: keyof DataSurat, v: string) => setIsian({ ...isian, [k]: v });
 
@@ -174,19 +168,17 @@ export default function Surat() {
               <div className="kecil-teks redup">Nomor {lihat.nomor} · {lihat.data?.nama} · {tanggalPanjang(lihat.tanggal)}{lihat.alasan_batal ? ` · Alasan batal: ${lihat.alasan_batal}` : ""}</div>
               <div className="baris-tombol">
                 <PengaturWatermark wm={wm} nama="surat" />
-                <button className="tombol utama" onClick={() => window.print()}><Printer size={20} /> Cetak / simpan PDF</button>
-                <button className="tombol kedua" onClick={() => setLihat(null)}>Kembali</button>
+                <button className="tombol utama" onClick={() => setJendela(true)}><Eye size={20} /> Pratinjau & cetak</button>
+                <button className="tombol kedua" onClick={() => setLihat(null)}><ArrowLeft size={18} /> Kembali</button>
                 {isPimpinan && !lihat.dibatalkan && <button className="tombol tipis" onClick={() => setBatal({ s: lihat, alasan: "" })}><Ban size={18} /> Batalkan</button>}
               </div>
-              <p className="kecil-teks redup">Kertas {kertas}. Tanda tangan dan stempel dibubuhkan setelah dicetak. QR di kiri bawah membuka halaman pemeriksaan keaslian.</p>
             </div>
-            <div ref={wadah}>
-              <div className="pratinjau">
-                <div className={"area-cetak" + wm.kelas} style={{ zoom, ...wm.gaya, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
-                  <DokumenSurat s={lihat} sekolah={sekolah.data} />
-                </div>
-              </div>
-            </div>
+            {jendela && (
+              <JendelaCetak judul={`Pratinjau: ${labelSurat(lihat.jenis)}`} kertas={kertas} tutup={() => setJendela(false)} kelas={wm.kelas}
+                gaya={{ ...wm.gaya, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
+                <DokumenSurat s={lihat} sekolah={sekolah.data} />
+              </JendelaCetak>
+            )}
           </>
         ) : (
           <>
@@ -221,7 +213,7 @@ export default function Surat() {
                         <div className="tebal">{m.nama}</div>
                         <div className="kecil-teks redup">NISN {m.nisn || "-"} · {m.rombel ? `Kelas ${kelasLengkap(m.rombel.tingkat, m.rombel.nama)}` : "Tidak di rombel aktif"} · {m.status}</div>
                       </div>
-                      <button className="tombol tipis" onClick={() => setSid("")}>Ganti</button>
+                      <button className="tombol tipis" onClick={() => setSid("")}><RefreshCw size={18} /> Ganti</button>
                     </div>
                   ) : (
                     <>
@@ -242,20 +234,20 @@ export default function Surat() {
                     <Isian label="Tanggal surat" type="date" value={tgl} onChange={(e) => setTgl(e.target.value || hariIni())} />
                     <Isian label="Tempat" value={tempat} onChange={(e) => setTempat(e.target.value)} />
                   </div>
-                  {jenis === "aktif" && <Isian label="Keperluan (boleh kosong)" value={isian.keperluan ?? ""} onChange={(e) => set("keperluan", e.target.value)} placeholder="mis. pengajuan Program Indonesia Pintar (PIP)" />}
+                  {jenis === "aktif" && <Isian label="Keperluan (boleh kosong)" value={isian.keperluan ?? ""} onChange={(e) => set("keperluan", e.target.value)} placeholder="contoh: pengajuan Program Indonesia Pintar (PIP)" />}
                   {jenis === "rekomendasi" && <>
-                    <Isian label="Direkomendasikan untuk" value={isian.keperluan ?? ""} onChange={(e) => set("keperluan", e.target.value)} placeholder="mis. mengikuti seleksi Olimpiade Sains Nasional tingkat kabupaten" />
-                    <Isian label="Keunggulan murid (boleh kosong)" value={isian.catatan ?? ""} onChange={(e) => set("catatan", e.target.value)} placeholder="mis. berprestasi di bidang matematika" />
+                    <Isian label="Direkomendasikan untuk" value={isian.keperluan ?? ""} onChange={(e) => set("keperluan", e.target.value)} placeholder="contoh: mengikuti seleksi Olimpiade Sains Nasional tingkat kabupaten" />
+                    <Isian label="Keunggulan murid (boleh kosong)" value={isian.catatan ?? ""} onChange={(e) => set("catatan", e.target.value)} placeholder="contoh: berprestasi di bidang matematika" />
                   </>}
                   {jenis === "skl" && <>
                     <div className="kisi-isian dua">
                       <Isian label="Tanggal penetapan kelulusan" type="date" value={isian.tanggal_peristiwa ?? ""} onChange={(e) => set("tanggal_peristiwa", e.target.value)} />
-                      <Isian label="Rata-rata nilai (boleh kosong)" value={isian.rata ?? ""} onChange={(e) => set("rata", e.target.value)} placeholder="mis. 85,40" />
+                      <Isian label="Rata-rata nilai (boleh kosong)" value={isian.rata ?? ""} onChange={(e) => set("rata", e.target.value)} placeholder="contoh: 85,40" />
                     </div>
                     <Isian label="Nomor SK kelulusan (boleh kosong)" value={isian.nomor_sk ?? ""} onChange={(e) => set("nomor_sk", e.target.value)} />
                   </>}
                   {jenis === "pindah" && <>
-                    <Isian label="Sekolah tujuan" value={isian.sekolah_tujuan ?? ""} onChange={(e) => set("sekolah_tujuan", e.target.value)} placeholder="mis. UPT SD Negeri 5 Bangkala" />
+                    <Isian label="Sekolah tujuan" value={isian.sekolah_tujuan ?? ""} onChange={(e) => set("sekolah_tujuan", e.target.value)} placeholder="contoh: UPT SD Negeri 5 Bangkala" />
                     <Isian label="Alamat sekolah tujuan" value={isian.alamat_tujuan ?? ""} onChange={(e) => set("alamat_tujuan", e.target.value)} />
                     <div className="kisi-isian dua">
                       <Isian label="Tanggal pindah" type="date" value={isian.tanggal_peristiwa ?? ""} onChange={(e) => set("tanggal_peristiwa", e.target.value)} />
@@ -265,7 +257,7 @@ export default function Surat() {
                   </>}
                   {jenis === "keluar" && <div className="kisi-isian dua">
                     <Isian label="Tanggal keluar" type="date" value={isian.tanggal_peristiwa ?? ""} onChange={(e) => set("tanggal_peristiwa", e.target.value)} />
-                    <Isian label="Alasan" value={isian.alasan ?? ""} onChange={(e) => set("alasan", e.target.value)} placeholder="mis. mengundurkan diri atas permintaan orang tua" />
+                    <Isian label="Alasan" value={isian.alasan ?? ""} onChange={(e) => set("alasan", e.target.value)} placeholder="contoh: mengundurkan diri atas permintaan orang tua" />
                   </div>}
                   {jenis === "nilai" && (m ? nilaiMurid.isLoading ? <Memuat /> : semTersedia.length === 0 ? <Pesan jenis="peringatan">Belum ada nilai rapor tersimpan untuk murid ini.</Pesan> : (
                     <div className="isian"><span>Semester yang dicantumkan</span>
@@ -307,9 +299,9 @@ export default function Surat() {
       </main>
       {batal && (
         <Lembar judul="Batalkan surat" tutup={() => setBatal(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setBatal(null)}>Tidak</button><button className="tombol bahaya" onClick={batalkan}>Batalkan surat</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setBatal(null)}>Tidak</button><button className="tombol bahaya" onClick={batalkan}><Ban size={18} /> Batalkan surat</button></>}>
           <Pesan jenis="peringatan">Nomor {batal.s.nomor} tetap tercatat; surat ditandai DIBATALKAN dan pemeriksaan QR menampilkan statusnya.</Pesan>
-          <Isian label="Alasan pembatalan" value={batal.alasan} onChange={(e) => setBatal({ ...batal, alasan: e.target.value })} placeholder="mis. salah tanggal lahir, diganti surat baru" />
+          <Isian label="Alasan pembatalan" value={batal.alasan} onChange={(e) => setBatal({ ...batal, alasan: e.target.value })} placeholder="contoh: salah tanggal lahir, diganti surat baru" />
         </Lembar>
       )}
     </>

@@ -2,7 +2,7 @@
 // Nomor rekening tidak dicatat di aplikasi.
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { Download, FileUp, HandCoins, Plus, Trash2 } from "lucide-react";
+import { Download, FileUp, HandCoins, Hourglass, Plus, Save, Trash2, Wallet, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { usePeriodeAktif, useSekolah } from "../lib/data";
 import { useMuridTerlihat } from "../lib/kelas";
@@ -10,7 +10,7 @@ import { supabase, pesanGalat } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../lib/excel";
 import { LABEL_BANTUAN, type BantuanSiswa, type StatusBantuan } from "../lib/types";
-import { Cari, Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
+import { Cari, Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, UbinStat, useToast } from "../components/ui";
 
 const PROGRAM = ["PIP", "KIP", "PKH", "BAZNAS", "Beasiswa daerah", "Bantuan seragam"];
 const rupiah = (n: number | null) => (n === null ? "" : "Rp" + n.toLocaleString("id-ID"));
@@ -126,9 +126,9 @@ export default function Bantuan() {
       <KepalaHalaman judul="Bantuan murid (PIP)" sub={tahunAjaran ? `Tahun pelajaran ${tahunAjaran.nama}` : undefined} />
       <main className="isi">
         <div className="kisi-statistik">
-          <div className="kartu ubin-stat"><strong>{penerima}</strong><span>murid penerima</span></div>
-          <div className="kartu ubin-stat"><strong>{(data.data ?? []).filter((b) => b.status === "usulan").length}</strong><span>masih diusulkan</span></div>
-          {isPimpinan && <div className="kartu ubin-stat"><strong style={{ fontSize: 20 }}>{rupiah(totalCair) || "Rp0"}</strong><span>sudah cair</span></div>}
+          <UbinStat ikon={HandCoins} warna="hijau" nilai={penerima} label="murid penerima" />
+          <UbinStat ikon={Hourglass} warna="oranye" nilai={(data.data ?? []).filter((b) => b.status === "usulan").length} label="masih diusulkan" />
+          {isPimpinan && <UbinStat ikon={Wallet} warna="biru" kecil nilai={rupiah(totalCair) || "Rp0"} label="sudah cair" />}
         </div>
         {isPimpinan && (
           <div className="baris-tombol">
@@ -165,7 +165,7 @@ export default function Bantuan() {
       </main>
       {form && (
         <Lembar judul={form.id ? "Ubah bantuan" : "Catat bantuan"} tutup={() => setForm(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setForm(null)}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button></>}>
           <Pilihan label="Murid" nilai={form.siswa_id ?? ""} kosong="Pilih murid" ubah={(v) => setForm({ ...form, siswa_id: v })}
             pilihan={murid.map((m) => ({ nilai: m.id, label: `${m.rombel ? m.rombel.nama + " · " : ""}${m.nama}` }))} />
           <label className="isian"><span>Program</span>
@@ -176,7 +176,7 @@ export default function Bantuan() {
             pilihan={Object.entries(LABEL_BANTUAN).map(([k, l]) => ({ nilai: k, label: l }))} />
           <div className="kisi-isian dua">
             <Isian label="Nominal (Rp, opsional)" inputMode="numeric" value={form.nominal ?? ""} onChange={(e) => { const n = e.target.value.replace(/[^0-9]/g, ""); setForm({ ...form, nominal: n ? Math.min(100000000, Number(n)) : null }); }} />
-            <Isian label="Tahap (opsional)" value={form.tahap ?? ""} onChange={(e) => setForm({ ...form, tahap: e.target.value })} placeholder="mis. 1" />
+            <Isian label="Tahap (opsional)" value={form.tahap ?? ""} onChange={(e) => setForm({ ...form, tahap: e.target.value })} placeholder="contoh: 1" />
             <Isian label="Tanggal cair (opsional)" type="date" value={form.tanggal_cair ?? ""} onChange={(e) => setForm({ ...form, tanggal_cair: e.target.value })} />
           </div>
           <label className="isian"><span>Keterangan (opsional)</span><textarea rows={2} value={form.keterangan ?? ""} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} /></label>

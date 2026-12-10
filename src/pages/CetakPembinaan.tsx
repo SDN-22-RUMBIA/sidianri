@@ -1,9 +1,9 @@
 // Cetak pembinaan (rahasia): berita acara kunjungan rumah satu kegiatan, atau rekap pembinaan satu murid.
 import { marginSekolah, teksMargin } from "../lib/halaman";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useAnggota, usePengguna, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
 import { supabase } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
@@ -15,6 +15,7 @@ import { Halaman, TandaTangan } from "../cetak/DokumenRapor";
 import { kelasLengkap } from "../lib/surat";
 import { KepalaHalaman, Memuat, Pesan } from "../components/ui";
 import "../cetak/cetak.css";
+import { JendelaCetak } from "../components/JendelaCetak";
 
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -45,8 +46,7 @@ export default function CetakPembinaan() {
       return (data ?? []) as Pembinaan[];
     },
   });
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [lihat, setLihat] = useState(false);
   const kertas = sekolah.data?.kertas ?? "F4";
   const margin = teksMargin(marginSekolah(sekolah.data));
   useEffect(() => {
@@ -56,12 +56,6 @@ export default function CetakPembinaan() {
     document.head.appendChild(el);
     return () => el.remove();
   }, [kertas, margin]);
-  useLayoutEffect(() => {
-    const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((UKURAN[kertas][0] / 25.4) * 96)));
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  }, [kertas]);
 
   const s = siswa.data?.find((x) => x.id === sid);
   const a = anggota.data?.find((x) => x.siswa_id === sid);
@@ -82,12 +76,11 @@ export default function CetakPembinaan() {
       <main className="isi lebar">
         <div className="kartu tanpa-cetak" style={{ gap: 8 }}>
           <Pesan jenis="peringatan">Dokumen pembinaan bersifat rahasia: simpan di map pembinaan, jangan dibagikan lewat WhatsApp atau media sosial.</Pesan>
-          <button className="tombol utama" disabled={memuat} onClick={() => window.print()}><Printer size={20} /> Cetak / simpan PDF</button>
+          <button className="tombol utama" disabled={memuat} onClick={() => setLihat(true)}><Eye size={20} /> Pratinjau & cetak</button>
         </div>
-        <div ref={wadah}>
-          {memuat ? <Memuat /> : !s ? <Pesan>Murid tidak ditemukan atau Anda tidak berhak melihatnya.</Pesan> : (
-            <div className="pratinjau">
-              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
+        <div>
+          {memuat ? <Memuat /> : !s ? <Pesan>Murid tidak ditemukan atau Anda tidak berhak melihatnya.</Pesan> : lihat && (
+            <JendelaCetak judul="Pratinjau: Laporan pembinaan" kertas={kertas} lanskap={false} tutup={() => setLihat(false)} gaya={{ ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
                 <Halaman>
                   <div style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: "12pt" }}>
                     <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk!} skala={0.85} /></div>
@@ -168,8 +161,7 @@ export default function CetakPembinaan() {
                     )}
                   </div>
                 </Halaman>
-              </div>
-            </div>
+            </JendelaCetak>
           )}
         </div>
       </main>

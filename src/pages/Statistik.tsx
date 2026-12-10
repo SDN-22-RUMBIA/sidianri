@@ -1,7 +1,9 @@
 // Statistik kondisi sekolah (murid dan guru) untuk admin dan kepala sekolah: dilihat, dicetak, atau diunduh Excel.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AksiCetak, JendelaCetak, UKURAN_KERTAS } from "../components/JendelaCetak";
+import { marginSekolah, teksMargin } from "../lib/halaman";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Download, Printer, Users } from "lucide-react";
+import { BarChart3, Download, Eye, FileSpreadsheet, GraduationCap, School, Users } from "lucide-react";
 import { useAnggota, useMapel, usePengampu, usePengguna, useRombel, useSekolah, useSiswa } from "../lib/data";
 import { usePeriodeLihat } from "../lib/periode";
 import { supabase } from "../lib/supabase";
@@ -9,7 +11,7 @@ import { unduhExcel } from "../lib/excel";
 import { tanggalPanjang } from "../lib/format";
 import { hariIni } from "../lib/tanggal";
 import { Kop } from "../components/Kop";
-import { KepalaHalaman, Memuat } from "../components/ui";
+import { KepalaHalaman, Memuat, UbinStat } from "../components/ui";
 import { TandaTangan } from "../cetak/DokumenRapor";
 import type { Profil, Siswa } from "../lib/types";
 import "../cetak/cetak.css";
@@ -33,6 +35,24 @@ function kelompok<T>(daftar: T[], kunci: (x: T) => string | null | undefined, jk
   }
   const hasil = [...m.values()];
   return urutan ? hasil.sort((a, b) => (urutan.indexOf(a.label) + 1 || 99) - (urutan.indexOf(b.label) + 1 || 99)) : hasil.sort((a, b) => jumlah(b) - jumlah(a));
+}
+
+function TabelLayar({ judul, kolom, baris }: { judul: string; kolom: string; baris: Baris[] }) {
+  const tL = baris.reduce((a, b) => a + b.L, 0), tP = baris.reduce((a, b) => a + b.P, 0);
+  return (
+    <div className="kartu" style={{ gap: 8 }}>
+      <h2 style={{ fontSize: 16 }}>{judul}</h2>
+      <div className="bungkus-tabel">
+        <table className="tabel">
+          <thead><tr><th>{kolom}</th><th className="angka">L</th><th className="angka">P</th><th className="angka">Jumlah</th></tr></thead>
+          <tbody>
+            {baris.map((b) => <tr key={b.label}><td>{b.label}</td><td className="angka">{b.L}</td><td className="angka">{b.P}</td><td className="angka tebal">{jumlah(b)}</td></tr>)}
+            <tr style={{ background: "#f6f9fd", fontWeight: 800 }}><td>Jumlah</td><td className="angka">{tL}</td><td className="angka">{tP}</td><td className="angka">{tL + tP}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
 
 function Tabel({ judul, kolom = "Uraian", baris, tambahan }: { judul: string; kolom?: string; baris: Baris[]; tambahan?: string }) {
@@ -64,15 +84,16 @@ export default function Statistik() {
   const pengampu = usePengampu(p.semester?.id);
   const mapel = useMapel();
   const [per] = useState(hariIni());
-  // pratinjau kertas F4 dikecilkan agar muat di layar HP
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
-  useLayoutEffect(() => {
-    const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((215 / 25.4) * 96)));
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  });
+  const [lihat, setLihat] = useState(false);
+  const kertas = sekolah.data?.kertas ?? "F4";
+  const [kw, kh] = UKURAN_KERTAS[kertas];
+  const margin = teksMargin(marginSekolah(sekolah.data));
+  useEffect(() => {
+    const el = document.createElement("style");
+    el.textContent = `@page { size: ${kw}mm ${kh}mm; margin: ${margin}; }`;
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [kw, kh, margin]);
   const mutasi = useQuery({
     enabled: Boolean(p.tahunAjaran),
     queryKey: ["mutasi-statistik", p.tahunAjaran?.id],
@@ -174,18 +195,28 @@ export default function Statistik() {
         {memuat ? <Memuat /> : (
           <>
             <div className="kisi-statistik">
-              <div className="kartu ubin-stat"><Users size={22} color="var(--biru)" /><strong>{d.murid.length}</strong><span>Murid · L {jL} / P {jP}</span></div>
-              <div className="kartu ubin-stat"><Users size={22} color="#1E9E5A" /><strong>{d.pendidik.length}</strong><span>Guru · L {gL} / P {gP}</span></div>
-              <div className="kartu ubin-stat"><BarChart3 size={22} color="#C2620C" /><strong>{daftarRombel.length}</strong><span>Rombel · rata-rata {daftarRombel.length ? Math.round(d.murid.length / daftarRombel.length) : 0} murid</span></div>
-              <div className="kartu ubin-stat"><BarChart3 size={22} color="#6D3FD6" /><strong>{d.pendidik.length ? `1 : ${Math.round(d.murid.length / d.pendidik.length)}` : "-"}</strong><span>Rasio guru : murid</span></div>
+              <UbinStat ikon={Users} warna="biru" nilai={d.murid.length} label={`Murid · L ${jL} / P ${jP}`} />
+              <UbinStat ikon={GraduationCap} warna="hijau" nilai={d.pendidik.length} label={`Guru · L ${gL} / P ${gP}`} />
+              <UbinStat ikon={School} warna="oranye" nilai={daftarRombel.length} label={`Rombel · rata-rata ${daftarRombel.length ? Math.round(d.murid.length / daftarRombel.length) : 0} murid`} />
+              <UbinStat ikon={BarChart3} warna="ungu" nilai={d.pendidik.length ? `1 : ${Math.round(d.murid.length / d.pendidik.length)}` : "-"} label="Rasio guru : murid" />
             </div>
-            {d.tanpaJk > 0 && <p className="kecil-teks redup" style={{ margin: 0 }}>{d.tanpaJk} murid/guru belum diisi jenis kelaminnya, jadi tidak masuk kolom L/P. Data guru dilengkapi di Akun (oleh guru sendiri) atau Pengaturan → Akun guru.</p>}
+            {d.tanpaJk > 0 && <p className="kecil-teks redup" style={{ margin: 0 }}>{d.tanpaJk} murid/guru belum diisi jenis kelaminnya.</p>}
             <div className="baris-tombol">
-              <button className="tombol utama" onClick={() => window.print()}><Printer size={20} /> Cetak / simpan PDF</button>
+              <button className="tombol utama" onClick={() => setLihat(true)}><Eye size={20} /> Pratinjau & cetak</button>
               <button className="tombol kedua" onClick={unduh}><Download size={20} /> Unduh Excel</button>
             </div>
-            <div className="pratinjau" ref={wadah}>
-              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: "215mm", ["--tinggi" as string]: "330mm", ["--margin" as string]: "15mm" }}>
+            <div className="kisi-tabel-stat">
+              {([
+                ["Murid per rombel", "Rombel", d.perRombel], ["Murid per tingkat", "Tingkat", d.perTingkat], ["Murid per agama", "Agama", d.agama],
+                ["Murid per usia", "Usia", d.usiaMurid], ["Mutasi murid", "Jenis", d.mutasi], ["Guru per status", "Status", d.guruStatus],
+                ["Guru per pendidikan", "Pendidikan", d.guruPendidikan], ["Guru per sertifikasi", "Sertifikasi", d.guruSertifikasi],
+                ["Guru per tugas", "Tugas", d.guruTugas], ["Guru per usia", "Usia", d.usiaGuru],
+              ] as [string, string, Baris[]][]).map(([j, k, b]) => <TabelLayar key={j} judul={j} kolom={k} baris={b} />)}
+            </div>
+            {lihat && (
+              <JendelaCetak judul="Pratinjau: Statistik sekolah" kertas={kertas} tutup={() => setLihat(false)}
+                gaya={{ ["--lebar" as string]: `${kw}mm`, ["--tinggi" as string]: `${kh}mm`, ["--margin" as string]: margin }}
+                aksi={<AksiCetak ikon={<FileSpreadsheet size={22} />} label="Unduh Excel" warna="hijau" onClick={unduh} />}>
                 <section className="halaman-cetak">
                   {sk && <Kop sekolah={sk} />}
                   <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt", margin: "4mm 0 1mm" }}>STATISTIK KEADAAN MURID DAN GURU</div>
@@ -201,11 +232,15 @@ export default function Statistik() {
                   <Tabel judul="C. Murid per agama" kolom="Agama" baris={d.agama} />
                   <Tabel judul="D. Murid per usia" kolom="Usia" baris={d.usiaMurid} />
                   <Tabel judul="E. Mutasi murid tahun ajaran ini" kolom="Jenis" baris={d.mutasi} />
+                </section>
+                <section className="halaman-cetak">
                   <Tabel judul="F. Guru per status kepegawaian" kolom="Status" baris={d.guruStatus} />
                   <Tabel judul="G. Guru per pendidikan terakhir" kolom="Pendidikan" baris={d.guruPendidikan} />
                   <Tabel judul="H. Guru per sertifikasi" kolom="Sertifikasi" baris={d.guruSertifikasi} />
                   <Tabel judul="I. Guru per tugas" kolom="Tugas" baris={d.guruTugas} />
                   <Tabel judul="J. Guru per usia" kolom="Usia" baris={d.usiaGuru} />
+                </section>
+                <section className="halaman-cetak">
                   <div className="judul-bagian">K. Daftar guru</div>
                   <table className="tabel-cetak" style={{ marginBottom: "6mm" }}>
                     <thead><tr><th>No</th><th>Nama / NIP</th><th>L/P</th><th>Status</th><th>Pend.</th><th>Gol.</th><th>Serti- fikasi</th><th>Tugas</th></tr></thead>
@@ -223,8 +258,8 @@ export default function Statistik() {
                     <TandaTangan atas={`${sk?.kabupaten?.replace(/^Kab(upaten)?\.?\s*/i, "") || ""}, ${tanggalPanjang(per)}`} jabatan="Kepala Sekolah," nama={sk?.kepala_nama ?? ""} nip={sk?.kepala_nip ?? null} />
                   </div>
                 </section>
-              </div>
-            </div>
+              </JendelaCetak>
+            )}
           </>
         )}
       </main>

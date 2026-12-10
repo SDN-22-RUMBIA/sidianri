@@ -3,7 +3,7 @@ import { sebutan, useSebutNama } from "../lib/sebutNama";
 import { PilihSebutNama } from "../components/PilihSebutNama";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, Download, FileText, Lock, Plus, Printer, Unlock, Wand2 } from "lucide-react";
+import { ClipboardCheck, Download, FileText, Lock, PencilLine, Plus, Printer, Unlock, Wand2, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
 import { useCatatanSikap, useTemplatSikap, rekapSikap } from "../lib/sikap";
@@ -21,7 +21,7 @@ import { tanggalPanjang } from "../lib/format";
 import { simpanAtauAntre } from "../lib/antrean";
 import type { Rapor as DataRapor } from "../lib/types";
 import { cekKelengkapan, teksKurang, useKelengkapanKelas } from "../lib/penilaian";
-import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
+import { IkonLabel, Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
 /** Hal yang tidak boleh ada di catatan wali kelas: angka nilai, juara/peringkat lomba, penghargaan. */
 const TERLARANG_CATATAN = [/\b\d{2,3}\b/, /\bnilai(nya)?\s+(rata|akhir|ujian|ulangan|rapor|\d)/i, /\bnilainya\b/i, /\bjuara\b/i, /\bperingkat\b/i, /\branking\b/i, /\bpenghargaan\b/i, /\bmedali\b/i, /\bpiala\b/i, /\bpiagam\b/i];
@@ -402,7 +402,7 @@ export default function Rapor() {
             <KartuBukaKunci r={r} semester={semester} bisaIsi={boleh} />
             <div className="pilih-chip" role="tablist" data-tur="tab-rapor" style={{ overflowX: "auto", flexWrap: "nowrap", paddingBottom: 4 }}>
               {TAB.map((t) => (
-                <button key={t.k} role="tab" aria-selected={tab === t.k} className={"chip" + (tab === t.k ? " terpilih" : "")} onClick={() => setTab(t.k)} style={{ flex: "none" }}>{t.l}</button>
+                <button key={t.k} role="tab" aria-selected={tab === t.k} className={"chip" + (tab === t.k ? " terpilih" : "")} onClick={() => setTab(t.k)} style={{ flex: "none" }}><IkonLabel teks={t.l} />{t.l}</button>
               ))}
             </div>
 
@@ -507,7 +507,6 @@ export default function Rapor() {
                       <button className="tombol kedua" onClick={() => setTemplat("kokurikuler")}><Wand2 size={20} /> Isi yang kosong dengan templat</button>
                     )}
                     {tab === "catatan" && <>
-                      <p className="kecil-teks redup">Draf disusun dari TP yang dikuasai, sikap menonjol, kokurikuler, ekskul, dan kehadiran tiap anak: kekuatan + bukti + satu harapan. Draf tidak menyebut angka nilai, juara lomba, atau penghargaan. Wajib dibaca dan disunting.</p>
                       {boleh && <PilihSebutNama contoh={isi.murid[0] ? panggilan(isi.murid[0]) : "Rafa"} />}
                     </>}
                     <div className="daftar-menu">
@@ -649,7 +648,7 @@ export default function Rapor() {
       </main>
       {templat && (
         <Lembar judul={templat === "kokurikuler" ? "Templat kokurikuler" : "Templat catatan wali kelas"} tutup={() => setTemplat(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setTemplat(null)}>Batal</button><button className="tombol utama" onClick={terapkanTemplat}>Isi yang kosong</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setTemplat(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={terapkanTemplat}><PencilLine size={18} /> Isi yang kosong</button></>}>
           <Pesan>Tulis {"{nama}"} untuk nama panggilan murid. Hanya murid yang belum terisi yang diisi; sesudahnya sunting supaya tiap anak berbeda.</Pesan>
           <label className="isian">
             <span>Teks</span>
@@ -662,8 +661,8 @@ export default function Rapor() {
       )}
       {ekskulBaru !== null && (
         <Lembar judul="Tambah ekstrakurikuler" tutup={() => setEkskulBaru(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setEkskulBaru(null)}>Batal</button><button className="tombol utama" onClick={tambahEkskul}>Tambah</button></>}>
-          <Isian label="Nama ekskul" value={ekskulBaru} onChange={(e) => setEkskulBaru(e.target.value)} placeholder="mis. Tari daerah, Tahfiz, Sepak bola" />
+          kaki={<><button className="tombol kedua" onClick={() => setEkskulBaru(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={tambahEkskul}><Plus size={18} /> Tambah</button></>}>
+          <Isian label="Nama ekskul" value={ekskulBaru} onChange={(e) => setEkskulBaru(e.target.value)} placeholder="contoh: Tari daerah, Tahfiz, Sepak bola" />
           <div className="isian">
             <span>Jenis</span>
             <div className="pilih-chip">

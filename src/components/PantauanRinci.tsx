@@ -1,3 +1,4 @@
+import { Printer, X } from "lucide-react";
 // Bagian rinci dasbor kepala sekolah: murid perlu perhatian, perbandingan antarkelas per mapel, rincian nilai satu kelas, calon murid teladan.
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -112,7 +113,7 @@ export function PerbandinganMapel({ d, buka }: { d: DataPantauan; buka: (r: Romb
           </tbody>
         </table>
       </div>
-      <p className="kecil-teks redup">Angka oranye = rata-rata kelas di bawah KKTP. Ketuk nama kelas untuk rincian nilai per murid.</p>
+      <p className="kecil-teks redup">Angka oranye = rata-rata kelas di bawah KKTP.</p>
     </div>
   );
 }
@@ -124,7 +125,7 @@ export function RincianKelas({ r, d, tutup }: { r: Rombel; d: DataPantauan; tutu
   const murid = d.anggota.filter((a) => a.rombel_id === r.id).sort((a, b) => (a.no_absen ?? 999) - (b.no_absen ?? 999));
   const nilai = (sid: string, mid: string) => d.nilai.find((n) => n.siswa_id === sid && n.mapel_id === mid)?.nilai ?? null;
   return (
-    <Lembar judul={`Rincian nilai kelas ${r.nama}`} tutup={tutup} kaki={<><Link className="tombol kedua" to={`/cetak?kelas=${r.id}&jenis=leger`}>Cetak leger</Link><button className="tombol utama" onClick={tutup}>Tutup</button></>}>
+    <Lembar judul={`Rincian nilai kelas ${r.nama}`} tutup={tutup} kaki={<><Link className="tombol kedua" to={`/cetak?kelas=${r.id}&jenis=leger`}><Printer size={18} /> Cetak leger</Link><button className="tombol utama" onClick={tutup}><X size={18} /> Tutup</button></>}>
       <div className="bungkus-tabel">
         <table className="tabel" style={{ fontSize: 13 }}>
           <thead><tr><th>Murid</th>{mp.map((m) => <th key={m.id} className="angka" title={m.nama}>{m.singkatan || m.nama.slice(0, 6)}</th>)}<th className="angka">Rata</th></tr></thead>

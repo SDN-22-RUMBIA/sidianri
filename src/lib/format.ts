@@ -47,3 +47,17 @@ export function rapikan<T extends Record<string, unknown>>(o: T): T {
 }
 
 export const urutNama = (a: { nama: string }, b: { nama: string }) => a.nama.localeCompare(b.nama, "id");
+
+/** Nomor induk murid untuk cetakan: NISN bila ada, selain itu NIS (tidak pernah keduanya). */
+export function nomorMurid(s: { nisn?: string | null; nis?: string | null }): { label: "NISN" | "NIS"; nilai: string } {
+  const nisn = (s.nisn ?? "").trim(), nis = (s.nis ?? "").trim();
+  if (nisn) return { label: "NISN", nilai: nisn };
+  if (nis) return { label: "NIS", nilai: nis };
+  return { label: "NISN", nilai: "-" };
+}
+/** Judul kolom nomor induk untuk daftar murid: NISN bila ada murid ber-NISN, NIS bila semuanya hanya ber-NIS. */
+export function judulNomor(daftar: { nisn?: string | null; nis?: string | null }[]): string {
+  const adaNisn = daftar.some((x) => (x.nisn ?? "").trim());
+  const adaNis = daftar.some((x) => !(x.nisn ?? "").trim() && (x.nis ?? "").trim());
+  return adaNisn && adaNis ? "NISN/NIS" : adaNisn || !adaNis ? "NISN" : "NIS";
+}

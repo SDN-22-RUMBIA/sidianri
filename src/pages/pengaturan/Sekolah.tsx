@@ -1,7 +1,9 @@
 import { JENIS_SURAT } from "../../lib/surat";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Bold, Download, ImagePlus, Link2, Plus, Save, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, CalendarCheck2, CalendarX2, Check, Download, ImagePlus, Link2, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { hariAktif, NAMA_HARI_PEKAN } from "../../lib/tanggal";
 import { useSekolah } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { perkecilGambar, unggahDrive, useGambar } from "../../lib/gambar";
@@ -98,6 +100,7 @@ export default function SekolahHal() {
   const [proses, setProses] = useState(false);
   const fileSetelan = useRef<HTMLInputElement>(null);
   useEffect(() => { if (q.data) setD(q.data); }, [q.data]);
+  useEffect(() => { if (q.data && window.location.hash) window.setTimeout(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start", behavior: "smooth" }), 150); }, [q.data]);
 
   if (!d) return <><KepalaHalaman judul="Profil sekolah" /><Memuat /></>;
   const set = <K extends keyof Sekolah>(k: K, v: Sekolah[K]) => setD({ ...d, [k]: v });
@@ -168,7 +171,7 @@ export default function SekolahHal() {
           <div className="kisi-isian dua">
             <Isian label="Nama sekolah" {...teks("nama")} />
             <Isian label="NPSN" inputMode="numeric" {...teks("npsn")} />
-            <Isian label="NSS" {...teks("nss")} bantuan="Bila ada" />
+            <Isian label="NSS" {...teks("nss")} />
             <Isian label="Akreditasi" {...teks("akreditasi")} />
             <Isian label="Alamat (jalan)" {...teks("alamat")} />
             <Isian label="Desa/kelurahan" {...teks("desa")} />
@@ -214,15 +217,34 @@ export default function SekolahHal() {
           </div>
         </div>
 
+        <div className="kartu" id="hari-efektif">
+          <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><CalendarCheck2 size={22} /> Hari efektif</h2>
+          <div className="isian">
+            <span>Hari aktif belajar setiap pekan</span>
+            <div className="pilih-chip">
+              {NAMA_HARI_PEKAN.map((nama, i) => {
+                const n = i + 1;
+                const aktif = hariAktif(d).includes(n);
+                return (
+                  <button key={n} type="button" className={"chip" + (aktif ? " terpilih" : "")} onClick={() => {
+                    const baru = aktif ? hariAktif(d).filter((x) => x !== n) : [...hariAktif(d), n].sort();
+                    if (!baru.length) return;
+                    setD({ ...d, hari_aktif: baru, hari_sekolah: baru.includes(6) ? 6 : 5 });
+                  }}>{aktif ? <Check size={16} /> : <X size={16} />} {nama}</button>
+                );
+              })}
+            </div>
+          </div>
+          <Link to="/kalender" className="tombol kedua" style={{ alignSelf: "flex-start" }}><CalendarX2 size={20} /> Atur hari libur & tidak efektif di Kalender</Link>
+        </div>
+
         <div className="kartu">
-          <h2>Kertas cetak dan hari sekolah</h2>
+          <h2>Kertas cetak</h2>
           <div className="kisi-isian dua">
             <Pilihan label="Ukuran kertas" nilai={d.kertas} ubah={(v) => set("kertas", v as "A4" | "F4")}
               pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
-            <Pilihan label="Hari sekolah per pekan" nilai={d.hari_sekolah} ubah={(v) => set("hari_sekolah", Number(v) as 5 | 6)}
-              pilihan={[{ nilai: 6, label: "6 hari (Senin–Sabtu)" }, { nilai: 5, label: "5 hari (Senin–Jumat)" }]} bantuan="Dipakai untuk menghitung hari efektif absensi" />
             <Pilihan label="Tulisan tingkat kelas" nilai={d.gaya_kelas ?? "romawi"} ubah={(v) => set("gaya_kelas", v as "romawi" | "angka")}
-              pilihan={[{ nilai: "romawi", label: "Romawi (Kelas V)" }, { nilai: "angka", label: "Angka (Kelas 5)" }]} bantuan="Dipakai di rapor, surat, dan semua layar" />
+              pilihan={[{ nilai: "romawi", label: "Romawi (Kelas V)" }, { nilai: "angka", label: "Angka (Kelas 5)" }]} />
           </div>
           {(d.gaya_kelas ?? "romawi") !== (q.data?.gaya_kelas ?? "romawi") && (
             <Pesan>Setelah disimpan, nama rombel tahun ini bisa disesuaikan sekalian (mis. “V A” menjadi “5 A”) dengan tombol di bawah.</Pesan>
@@ -234,7 +256,7 @@ export default function SekolahHal() {
           </div>
           {!d.margin ? (
             <Isian label="Margin semua sisi (mm)" type="number" min={5} max={50} value={d.margin_mm}
-              onChange={(e) => set("margin_mm", Number(e.target.value))} bantuan="Standar 20 mm (2 cm)" />
+              onChange={(e) => set("margin_mm", Number(e.target.value))} />
           ) : (
             <div className="kisi-isian dua">
               {(["atas", "bawah", "kiri", "kanan"] as const).map((k) => (
@@ -243,21 +265,18 @@ export default function SekolahHal() {
               ))}
             </div>
           )}
-          <p className="kecil-teks redup">Dokumen lanskap (leger, daftar hadir) memakai margin paling besar 12 mm supaya tabel muat. Orientasi bisa diganti di layar Cetak.</p>
         </div>
 
         <div className="kartu">
           <h2>Persetujuan rapor dan kunci semester</h2>
           <label className="saklar"><input type="checkbox" checked={d.persetujuan_lisan !== false} onChange={(e) => set("persetujuan_lisan", e.target.checked)} />
             Wali kelas boleh memakai “sudah disetujui secara lisan” (pakta integritas)</label>
-          <p className="kecil-teks redup">Bila dimatikan, rapor hanya bisa disetujui kepala sekolah lewat aplikasi.</p>
           <Isian label="Lama izin buka kunci paling lama (hari)" type="number" min={1} max={14} value={d.izin_buka_maks ?? 7}
-            onChange={(e) => set("izin_buka_maks", Math.max(1, Math.min(14, Number(e.target.value) || 1)))} bantuan="Pilihan lama izin untuk guru dan kepala sekolah dibatasi sampai angka ini (1–14 hari)" />
+            onChange={(e) => set("izin_buka_maks", Math.max(1, Math.min(14, Number(e.target.value) || 1)))} />
         </div>
 
         <div className="kartu">
           <h2>File setelan</h2>
-          <p className="kecil-teks redup">Simpan semua setelan sekolah (identitas, kop, kertas, nomor surat, watermark di perangkat ini) ke satu file. Berguna sebelum mengganti operator atau untuk memulihkan setelan.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="tombol kedua" onClick={unduhSetelan}><Download size={20} /> Unduh file setelan</button>
             <button className="tombol kedua" onClick={() => fileSetelan.current?.click()}><Upload size={20} /> Pakai file setelan</button>
@@ -267,7 +286,6 @@ export default function SekolahHal() {
 
         <div className="kartu">
           <h2>Modul</h2>
-          <p className="kecil-teks redup">Modul yang dimatikan tidak tampil di menu. Datanya tetap tersimpan.</p>
           {([["p5", "Rapor P5 (projek profil pelajar Pancasila)"], ["sertifikat", "Prestasi dan sertifikat"], ["rapor_pendidikan", "Rapor Pendidikan sekolah"], ["surat", "Persuratan"]] as const).map(([k, l]) => (
             <label key={k} className="saklar">
               <input type="checkbox" checked={d.modul?.[k] !== false} onChange={(e) => set("modul", { ...(d.modul ?? {}), [k]: e.target.checked })} />{l}

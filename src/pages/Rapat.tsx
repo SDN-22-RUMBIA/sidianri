@@ -1,7 +1,7 @@
 // Notulen rapat dan daftar hadir: dicatat guru/kepala sekolah, dicetak dengan kop, dan diunduh Excel.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, NotebookPen, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Eye, NotebookPen, Plus, Printer, Save, Trash2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { usePengguna, useSekolah } from "../lib/data";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -15,6 +15,7 @@ import { Halaman, TandaTangan } from "../cetak/DokumenRapor";
 import { pendidikAktif } from "./KehadiranGuru";
 import { Cari, Isian, KepalaHalaman, Kosong, Memuat, Pilihan, useToast } from "../components/ui";
 import "../cetak/cetak.css";
+import { JendelaCetak } from "../components/JendelaCetak";
 
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 type Form = Partial<DataRapat>;
@@ -88,13 +89,13 @@ export default function Rapat() {
             <h2 style={{ margin: 0 }}>{form.id ? "Ubah notulen" : "Notulen baru"}</h2>
             <div className="kisi-isian dua">
               <Isian label="Tanggal" type="date" value={form.tanggal ?? ""} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} />
-              <Isian label="Waktu" value={form.waktu ?? ""} placeholder="mis. 10.00–12.00 WITA" onChange={(e) => setForm({ ...form, waktu: e.target.value })} />
+              <Isian label="Waktu" value={form.waktu ?? ""} placeholder="contoh: 10.00–12.00 WITA" onChange={(e) => setForm({ ...form, waktu: e.target.value })} />
               <Pilihan label="Jenis rapat" nilai={form.jenis ?? "dinas"} ubah={(v) => setForm({ ...form, jenis: v as JenisRapat })} pilihan={Object.entries(LABEL_RAPAT).map(([k, l]) => ({ nilai: k, label: l }))} />
-              <Isian label="Tempat" value={form.tempat ?? ""} placeholder="mis. Ruang guru" onChange={(e) => setForm({ ...form, tempat: e.target.value })} />
+              <Isian label="Tempat" value={form.tempat ?? ""} placeholder="contoh: Ruang guru" onChange={(e) => setForm({ ...form, tempat: e.target.value })} />
               <Isian label="Pimpinan rapat" value={form.pimpinan_rapat ?? ""} onChange={(e) => setForm({ ...form, pimpinan_rapat: e.target.value })} />
               <Isian label="Notulis" value={form.notulis ?? ""} onChange={(e) => setForm({ ...form, notulis: e.target.value })} />
             </div>
-            <Isian label="Judul / perihal rapat" value={form.judul ?? ""} placeholder="mis. Persiapan pembagian rapor semester 1" onChange={(e) => setForm({ ...form, judul: e.target.value })} />
+            <Isian label="Judul / perihal rapat" value={form.judul ?? ""} placeholder="contoh: Persiapan pembagian rapor semester 1" onChange={(e) => setForm({ ...form, judul: e.target.value })} />
             <Teks label="Agenda (satu per baris)" nilai={form.agenda} ubah={(v) => setForm({ ...form, agenda: v })} baris={3} />
             <Teks label="Pembahasan / jalannya rapat" nilai={form.pembahasan} ubah={(v) => setForm({ ...form, pembahasan: v })} baris={6} />
             <Teks label="Keputusan / kesepakatan (satu per baris)" nilai={form.keputusan} ubah={(v) => setForm({ ...form, keputusan: v })} baris={4} />
@@ -114,7 +115,7 @@ export default function Rapat() {
             </div>
             <Teks label="Peserta lain (satu nama per baris, mis. komite, orang tua)" nilai={form.peserta_lain} ubah={(v) => setForm({ ...form, peserta_lain: v })} baris={3} />
             <div className="baris-tombol">
-              {bolehUbah(form) && <button className="tombol utama" onClick={simpan}>Simpan</button>}
+              {bolehUbah(form) && <button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button>}
               {form.id && <button className="tombol kedua" onClick={() => setCetak(form as DataRapat)}><Printer size={20} /> Cetak notulen & daftar hadir</button>}
               {form.id && bolehUbah(form) && <button className="tombol kedua" style={{ color: "var(--merah)" }} onClick={() => hapus(form as DataRapat)}><Trash2 size={20} /> Hapus</button>}
             </div>
@@ -154,8 +155,7 @@ function CetakRapat({ x, kembali }: { x: DataRapat; kembali: () => void }) {
   const sk = sekolah.data;
   const kertas = sk?.kertas ?? "F4";
   const margin = teksMargin(marginSekolah(sk));
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [lihat, setLihat] = useState(true);
   useEffect(() => {
     const el = document.createElement("style");
     const [w, h] = UKURAN[kertas];
@@ -163,12 +163,6 @@ function CetakRapat({ x, kembali }: { x: DataRapat; kembali: () => void }) {
     document.head.appendChild(el);
     return () => el.remove();
   }, [kertas, margin]);
-  useLayoutEffect(() => {
-    const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((UKURAN[kertas][0] / 25.4) * 96)));
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  }, [kertas]);
   const peserta = [
     ...x.peserta.map((id) => guru.data?.find((g) => g.id === id)).filter(Boolean).map((g) => ({ nama: g!.nama, ket: g!.jabatan || (g!.nip ? `NIP ${g!.nip}` : "Guru") })),
     ...(x.peserta_lain ?? "").split("\n").map((t) => t.trim()).filter(Boolean).map((t) => ({ nama: t, ket: "" })),
@@ -190,11 +184,10 @@ function CetakRapat({ x, kembali }: { x: DataRapat; kembali: () => void }) {
     <>
       <KepalaHalaman judul="Cetak notulen" sub={x.judul} kembali={false} aksi={<button className="tombol kedua kecil" onClick={kembali}><ArrowLeft size={18} /> Kembali</button>} />
       <main className="isi lebar">
-        <div className="kartu tanpa-cetak"><button className="tombol utama" onClick={() => window.print()} disabled={!sk}><Printer size={20} /> Cetak / simpan PDF</button></div>
-        <div ref={wadah}>
-          {!sk ? <Memuat /> : (
-            <div className="pratinjau">
-              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
+        <div className="kartu tanpa-cetak"><button className="tombol utama" onClick={() => setLihat(true)} disabled={!sk}><Eye size={20} /> Pratinjau & cetak</button></div>
+        <div>
+          {!sk ? <Memuat /> : lihat && (
+            <JendelaCetak judul={`Pratinjau: Notulen · ${x.judul}`} kertas={kertas} lanskap={false} tutup={() => setLihat(false)} gaya={{ ["--lebar" as string]: `${UKURAN[kertas][0]}mm`, ["--tinggi" as string]: `${UKURAN[kertas][1]}mm`, ["--margin" as string]: margin }}>
                 <Halaman>
                   <div style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: "12pt" }}>
                     <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>
@@ -240,8 +233,7 @@ function CetakRapat({ x, kembali }: { x: DataRapat; kembali: () => void }) {
                     </div>
                   </div>
                 </Halaman>
-              </div>
-            </div>
+            </JendelaCetak>
           )}
         </div>
       </main>

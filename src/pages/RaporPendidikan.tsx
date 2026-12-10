@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePeriodeAktif, useRombel } from "../lib/data";
-import { ArrowDown, ArrowUp, ExternalLink, FileUp, Flag, GraduationCap, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, FileUp, Flag, GraduationCap, Minus, PencilLine, Save, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { bacaExcel } from "../lib/excel";
@@ -179,7 +179,7 @@ export default function RaporPendidikanHal() {
                   <p style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{f.langkah_guru || f.inspirasi || ringkas(f.kegiatan, 420) || "-"}</p>
                 </div>
                 <RekapFokus fokusId={f.id} />
-                <Link to="/jurnal" className="tombol kedua kecil" style={{ alignSelf: "flex-start" }}>Isi refleksi di jurnal hari ini</Link>
+                <Link to="/jurnal" className="tombol kedua kecil" style={{ alignSelf: "flex-start" }}><PencilLine size={18} /> Isi refleksi di jurnal hari ini</Link>
               </div>
             ))}
 
@@ -258,7 +258,7 @@ export default function RaporPendidikanHal() {
 
       {baca && (
         <Lembar judul="Periksa hasil bacaan" lebar tutup={() => setBaca(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setBaca(null)}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}>{proses ? "Menyimpan…" : "Simpan"}</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setBaca(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}><Save size={18} /> {proses ? "Menyimpan…" : "Simpan"}</button></>}>
           <Pesan>Periksa dulu sebelum disimpan. Bila angka atau kategori tampak tertukar, beri tahu pengembang; file ini dibaca otomatis dari {baca.sumber}.</Pesan>
           {baca.catatan.map((c) => <Pesan key={c} jenis="peringatan">{c}</Pesan>)}
           <div className="kisi-isian dua">
@@ -287,7 +287,7 @@ export default function RaporPendidikanHal() {
 
       {langkah && (
         <Lembar judul="Langkah untuk guru" tutup={() => setLangkah(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setLangkah(null)}>Batal</button>
+          kaki={<><button className="tombol kedua" onClick={() => setLangkah(null)}><X size={18} /> Batal</button>
             <button className="tombol utama" onClick={async () => { await ubahRek(langkah.r, { langkah_guru: langkah.teks.trim() || null }); setLangkah(null); }}>Simpan</button></>}>
           <p className="kecil-teks"><strong>{langkah.r.indikator}</strong></p>
           <Pesan>Tulis 3–5 langkah praktis dalam bahasa sederhana yang bisa langsung dilakukan guru di kelas. Tampil di kartu fokus dan beranda guru.</Pesan>

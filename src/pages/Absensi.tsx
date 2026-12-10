@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Save } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { GuruPengganti } from "../components/GuruPengganti";
 import { bukaWa, nomorOrtu, salamPembuka } from "../lib/wa";
@@ -10,13 +10,13 @@ import { useAuth } from "../lib/auth";
 import { useAbsensi, useHariLibur, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { barisMenunggu, simpanAtauAntre } from "../lib/antrean";
-import { akhirBulan, awalBulan, geser, hariEfektif, hariIni, keDate } from "../lib/tanggal";
+import { akhirBulan, awalBulan, geser, hariAktif, hariAktifBelajar, hariEfektif, hariIni, keDate } from "../lib/tanggal";
 const tanggalPendek = (t: string) => { const [y, m, d] = t.split("-").map(Number); return `${d} ${["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][m - 1]} ${y}`; };
-import { tanggalPanjang } from "../lib/format";
+import { judulNomor, nomorMurid, tanggalPanjang } from "../lib/format";
 import { pesanGalat } from "../lib/supabase";
 import { unduhExcel } from "../lib/excel";
 import type { StatusHadir } from "../lib/types";
-import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan, useDaring, useToast } from "../components/ui";
+import { IkonLabel, KepalaHalaman, Kosong, Memuat, Pesan, Pilihan, useDaring, useToast } from "../components/ui";
 
 const OPSI: { k: StatusHadir; label: string; warna: string; teks: string }[] = [
   { k: "H", label: "Hadir", warna: "#1E8E4F", teks: "#14693A" },
@@ -86,7 +86,7 @@ export default function Absensi() {
   const bolehPengganti = Boolean(r && (isPimpinan || r && isWali(r)));
   const absen = useAbsensi(rid, awal, akhir);
   const setLibur = useMemo(() => new Set((libur.data ?? []).map((l) => l.tanggal)), [libur.data]);
-  const hariSekolah = sekolah.data?.hari_sekolah ?? 6;
+  const hariSekolah = hariAktif(sekolah.data);
 
   // gabungkan data server dengan yang masih menunggu di HP
   const dataHari = useMemo(() => {
@@ -107,18 +107,18 @@ export default function Absensi() {
 
   const sudahDiisi = dataHari.size > 0;
   const hariIniIso = hariIni();
-  const libur_ = setLibur.has(tanggal) ? libur.data?.find((l) => l.tanggal === tanggal)?.keterangan : null;
-  const minggu = keDate(tanggal).getDay() === 0 || (hariSekolah === 5 && keDate(tanggal).getDay() === 6);
-
-  // tanggal efektif bulan ini (sampai hari ini) yang belum diisi
-  const tertunda = useMemo(() => {
-    if (!semester?.tanggal_mulai) return [];
-    const dari = awalBulan(tanggal) < semester.tanggal_mulai ? semester.tanggal_mulai : awalBulan(tanggal);
-    const sampai = [akhirBulan(tanggal), hariIniIso, semester.tanggal_selesai ?? "9999-12-31"].sort()[0];
-    const terisi = new Set((absen.data ?? []).map((a) => a.tanggal));
-    barisMenunggu("absensi_harian").filter((b) => b.rombel_id === rid).forEach((b) => terisi.add(b.tanggal as string));
-    return hariEfektif(dari, sampai, hariSekolah, setLibur).filter((t) => !terisi.has(t));
-  }, [semester, tanggal, absen.data, setLibur, hariSekolah, rid, hariIniIso, status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const liburIni = libur.data?.find((l) => l.tanggal === tanggal);
+  const efektif = hariAktifBelajar(tanggal, hariSekolah, setLibur);
+  // batas tanggal: dalam semester aktif, tidak melewati hari ini; terkunci setelah tanggal kunci otomatis (kecuali dibuka/admin)
+  const tglMin = semester?.tanggal_mulai ?? undefined;
+  const tglMaks = [hariIniIso, semester?.tanggal_selesai ?? "9999-12-31"].sort()[0];
+  const terkunci = Boolean(!isAdmin && semester?.kunci_otomatis && hariIniIso > semester.kunci_otomatis);
+  const bisaIsi = boleh && efektif && !terkunci;
+  const pindahTgl = (n: number) => {
+    const t = geser(tanggal, n);
+    if ((tglMin && t < tglMin) || t > tglMaks) return;
+    setTanggal(t);
+  };
 
   const hitung = (k: StatusHadir) => Object.values(isian).filter((v) => v === k).length;
 
@@ -157,11 +157,11 @@ export default function Absensi() {
     await unduhExcel(`Rekap absensi ${r?.nama} ${batasRekap.label}`.replace(/[/\\:]/g, "-"), [{
       nama: "Rekap",
       kolom: [
-        { judul: "No", kunci: "no", lebar: 6 }, { judul: "Nama murid", kunci: "nama", lebar: 32 }, { judul: "NISN", kunci: "nisn", lebar: 14 },
+        { judul: "No", kunci: "no", lebar: 6 }, { judul: judulNomor(isi.murid), kunci: "nisn", lebar: 14 }, { judul: "Nama murid", kunci: "nama", lebar: 32 },
         { judul: "Hadir", kunci: "H", lebar: 8 }, { judul: "Sakit", kunci: "S", lebar: 8 }, { judul: "Izin", kunci: "I", lebar: 8 },
         { judul: "Alpa", kunci: "A", lebar: 8 }, { judul: "% hadir", kunci: "persen", lebar: 10 },
       ],
-      data: rekap.map((x) => ({ no: x.s.no_absen ?? "", nama: x.s.nama, nisn: x.s.nisn ?? "", H: x.H, S: x.S, I: x.I, A: x.A, persen: x.total ? Math.round((x.H / x.total) * 100) + "%" : "" })),
+      data: rekap.map((x) => ({ no: x.s.no_absen ?? "", nama: x.s.nama, nisn: nomorMurid(x.s).nilai, H: x.H, S: x.S, I: x.I, A: x.A, persen: x.total ? Math.round((x.H / x.total) * 100) + "%" : "" })),
     }], [`Kelas ${r?.nama}, ${batasRekap.label} (${batasRekap.dari} s.d. ${batasRekap.sampai}). Hari efektif sampai hari ini: ${efektifBulan.length}; hari yang sudah diabsen: ${hariTerisi}.`]);
   }
 
@@ -169,7 +169,7 @@ export default function Absensi() {
 
   return (
     <>
-      <KepalaHalaman judul={r ? `Absensi Kelas ${r.nama}` : "Absensi"} sub={tab === "harian" ? tanggalPanjang(tanggal, true) : tab === "pengganti" ? "Guru pengganti" : undefined} />
+      <KepalaHalaman judul={r ? `Absensi Kelas ${r.nama}` : "Absensi"} sub={tab === "pengganti" ? "Guru pengganti" : undefined} />
       <main className="isi">
         {kelas.length === 0 ? (
           <div className="kartu"><Kosong ikon={ClipboardCheck} judul="Belum ada kelas" ket="Absensi harian diisi oleh wali kelas." /></div>
@@ -177,9 +177,9 @@ export default function Absensi() {
           <>
             {kelas.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={kelas.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
             <div className="pilih-chip" role="tablist" data-tur="tab-absensi">
-              {!arsip && <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}>Isi harian</button>}
-              <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap</button>
-              {bolehPengganti && !arsip && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}>Guru pengganti</button>}
+              {!arsip && <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}><IkonLabel teks="Isi harian" />Isi harian</button>}
+              <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}><IkonLabel teks="Rekap" />Rekap</button>
+              {bolehPengganti && !arsip && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}><IkonLabel teks="Guru pengganti" />Guru pengganti</button>}
             </div>
 
             {tab === "pengganti" && r && bolehPengganti && (
@@ -191,40 +191,40 @@ export default function Absensi() {
 
             {tab === "harian" && (
               <>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <button className="tombol-ikon" aria-label="Hari sebelumnya" onClick={() => setTanggal(geser(tanggal, -1))}><ChevronLeft /></button>
-                  <label className="isian" style={{ flex: 1 }}>
-                    <input type="date" value={tanggal} max={hariIniIso} onChange={(e) => e.target.value && setTanggal(e.target.value)} aria-label="Tanggal absensi" />
+                <div className="pilih-tanggal">
+                  <button className="tombol-ikon" aria-label="Hari sebelumnya" disabled={Boolean(tglMin && tanggal <= tglMin)} onClick={() => pindahTgl(-1)}><ChevronLeft /></button>
+                  <label className="tanggal-lengkap" title="Ketuk untuk memilih tanggal">
+                    <CalendarDays size={22} />
+                    <span>
+                      <strong>{tanggalPanjang(tanggal, true)}</strong>
+                      <small>{tanggal === hariIniIso ? "Hari ini" : efektif ? "Hari efektif" : "Bukan hari efektif"}</small>
+                    </span>
+                    <input type="date" value={tanggal} min={tglMin} max={tglMaks} aria-label="Tanggal absensi"
+                      onChange={(e) => e.target.value && setTanggal(e.target.value)}
+                      onClick={(e) => { try { (e.target as HTMLInputElement).showPicker?.(); } catch { /* abaikan */ } }} />
                   </label>
-                  <button className="tombol-ikon" aria-label="Hari berikutnya" disabled={tanggal >= hariIniIso} onClick={() => setTanggal(geser(tanggal, 1))}><ChevronRight /></button>
+                  <button className="tombol-ikon" aria-label="Hari berikutnya" disabled={tanggal >= tglMaks} onClick={() => pindahTgl(1)}><ChevronRight /></button>
                 </div>
                 {!daring && (
                   <Pesan jenis="peringatan"><WifiOff size={16} style={{ display: "none" }} />Sedang offline. Absensi tetap tersimpan di HP dan terkirim otomatis saat ada sinyal.</Pesan>
                 )}
-                {(libur_ || minggu) && <Pesan jenis="peringatan">{libur_ ? `Hari libur: ${libur_}.` : "Hari ini bukan hari sekolah."} Absensi tidak perlu diisi.</Pesan>}
+                {!efektif && (
+                  <Pesan jenis="peringatan">
+                    <strong>{liburIni ? `${liburIni.jenis === "tidak_efektif" ? "Tidak ada kegiatan belajar" : "Hari libur"}: ${liburIni.keterangan}.` : "Bukan hari aktif belajar."}</strong> Absensi murid tidak bisa diisi pada tanggal ini.
+                  </Pesan>
+                )}
+                {terkunci && <Pesan jenis="peringatan">Semester sudah terkunci sejak {tanggalPanjang(semester!.kunci_otomatis!)}. Absensi hanya bisa dilihat.</Pesan>}
                 {lihatSaja && <Pesan>Absensi harian diisi wali kelas. Anda hanya dapat melihat.</Pesan>}
                 {r && isPengganti(r) && <Pesan>Anda bertugas sebagai guru pengganti di kelas ini.</Pesan>}
-                {tertunda.length > 0 && boleh && (
-                  <div className="kartu" style={{ background: "#FFF6D6", gap: 8 }}>
-                    <div className="tebal" style={{ display: "flex", gap: 8, alignItems: "center" }}><CalendarDays size={20} color="#A85F00" /> Isi data yang tertunda ({tertunda.length} hari)</div>
-                    <div className="pilih-chip">
-                      {tertunda.slice(-8).map((t) => (
-                        <button key={t} className={"chip" + (t === tanggal ? " terpilih" : "")} onClick={() => setTanggal(t)}>
-                          {tanggalPanjang(t, true).replace(/ \d{4}$/, "").replace(/^(\w+),/, (_m, h: string) => h.slice(0, 3) + ",")}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 8 }}>
+                {efektif && <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 8 }}>
                   {OPSI.map((o) => (
                     <div key={o.k} className="kartu" style={{ padding: "8px 4px", gap: 0, textAlign: "center", alignItems: "center" }}>
                       <span style={{ fontSize: 24, fontWeight: 800, color: o.teks }}>{hitung(o.k)}</span>
                       <span style={{ fontSize: 13, fontWeight: 700, color: o.teks }}>{o.label}</span>
                     </div>
                   ))}
-                </div>
-                {isi.memuat || absen.isLoading ? <Memuat /> : isi.murid.length === 0 ? <Kosong ikon={ClipboardCheck} judul="Kelas ini belum punya murid" /> : (
+                </div>}
+                {!efektif ? null : isi.memuat || absen.isLoading ? <Memuat /> : isi.murid.length === 0 ? <Kosong ikon={ClipboardCheck} judul="Kelas ini belum punya murid" /> : (
                   <div className="daftar-menu">
                     {isi.murid.map((s, i) => (
                       <div key={s.id} className="kartu" data-tur={i === 0 ? "absen-murid" : undefined} style={{ padding: 12, gap: 10 }}>
@@ -241,10 +241,10 @@ export default function Absensi() {
                           {OPSI.map((o) => {
                             const pilih = isian[s.id] === o.k;
                             return (
-                              <button key={o.k} disabled={!boleh} aria-pressed={pilih}
+                              <button key={o.k} disabled={!bisaIsi} aria-pressed={pilih}
                                 onClick={() => { setIsian({ ...isian, [s.id]: o.k }); setUbah(true); setStatus(""); }}
                                 style={{
-                                  minHeight: 46, borderRadius: 10, border: 0, fontWeight: 700, fontSize: 15, cursor: boleh ? "pointer" : "default",
+                                  minHeight: 46, borderRadius: 10, border: 0, fontWeight: 700, fontSize: 15, cursor: bisaIsi ? "pointer" : "default",
                                   background: pilih ? o.warna : "transparent", color: pilih ? "#fff" : "#4A5D80",
                                   boxShadow: pilih ? "0 2px 6px rgba(14,42,87,.18)" : "none",
                                 }}>
@@ -257,8 +257,8 @@ export default function Absensi() {
                     ))}
                   </div>
                 )}
-                {boleh && isi.murid.length > 0 && (
-                  <div style={{ position: "sticky", bottom: "calc(84px + env(safe-area-inset-bottom))", background: "var(--latar)", padding: "8px 0", display: "flex", flexDirection: "column", gap: 6 }}>
+                {bisaIsi && isi.murid.length > 0 && (
+                  <div style={{ position: "sticky", bottom: "var(--lekat-bawah)", background: "var(--latar)", padding: "8px 0", display: "flex", flexDirection: "column", gap: 6 }}>
                     {status && !ubah && (
                       <div style={{ textAlign: "center", fontWeight: 700, color: "var(--hijau-teks)", display: "flex", justifyContent: "center", gap: 6, alignItems: "center" }}>
                         <Check size={18} /> {status === "terkirim" ? "Absensi tersimpan" : "Tersimpan di HP · menunggu dikirim"}
@@ -266,7 +266,7 @@ export default function Absensi() {
                     )}
                     {!status && sudahDiisi && !ubah && <div style={{ textAlign: "center" }} className="redup kecil-teks">Absensi tanggal ini sudah diisi. Ubah lalu simpan ulang bila perlu.</div>}
                     <button className="tombol utama penuh" data-tur="absen-simpan" onClick={simpan} style={{ minHeight: 56, fontSize: 18 }}>
-                      {sudahDiisi && !ubah ? "Simpan ulang absensi" : "Simpan absensi"}
+                      <Save size={18} /> {sudahDiisi && !ubah ? "Simpan ulang absensi" : "Simpan absensi"}
                     </button>
                   </div>
                 )}

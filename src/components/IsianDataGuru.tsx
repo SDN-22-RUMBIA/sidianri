@@ -25,8 +25,8 @@ export function IsianDataGuru({ d, ubah }: { d: DataGuru; ubah: (d: DataGuru) =>
         pilihan={STATUS_PEGAWAI.map((x) => ({ nilai: x, label: x === "GTT" ? "GTT (guru tidak tetap)" : x }))} />
       <Pilihan label="Pendidikan terakhir" nilai={d.pendidikan ?? ""} ubah={(v) => ubah({ ...d, pendidikan: (v || null) as DataGuru["pendidikan"] })} kosong="Pilih"
         pilihan={PENDIDIKAN.map((x) => ({ nilai: x, label: x === "SMA" ? "SMA/sederajat" : x }))} />
-      <Isian label="Golongan" value={d.golongan ?? ""} onChange={(e) => ubah({ ...d, golongan: e.target.value })} placeholder="mis. III/b atau IX" bantuan="Kosongkan bila tidak ada" />
-      <Isian label="NUPTK" inputMode="numeric" value={d.nuptk ?? ""} onChange={(e) => ubah({ ...d, nuptk: e.target.value.replace(/\D/g, "").slice(0, 16) })} bantuan="16 angka; kosongkan bila belum ada" />
+      <Isian label="Golongan" value={d.golongan ?? ""} onChange={(e) => ubah({ ...d, golongan: e.target.value })} placeholder="contoh: III/b atau IX" />
+      <Isian label="NUPTK" inputMode="numeric" value={d.nuptk ?? ""} onChange={(e) => ubah({ ...d, nuptk: e.target.value.replace(/\D/g, "").slice(0, 16) })} />
       <label className="saklar" style={{ alignSelf: "end", minHeight: 52 }}>
         <input type="checkbox" checked={d.sertifikasi} onChange={(e) => ubah({ ...d, sertifikasi: e.target.checked })} />Sudah bersertifikat pendidik
       </label>

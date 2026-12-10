@@ -1,18 +1,19 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { marginSekolah, teksMargin } from "../lib/halaman";
 import { AreaTtd } from "../cetak/DokumenRapor";
 import { useSearchParams } from "react-router-dom";
-import { Printer } from "lucide-react";
+import { Eye, Printer } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { usePengguna, usePeriodeAktif, useRombel, useSekolah } from "../lib/data";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
-import { romawi, tanggalPanjang } from "../lib/format";
+import { nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import { LABEL_NILAI_P5, TINGKAT_P5 } from "../lib/p5";
 import type { Sekolah } from "../lib/types";
 import { useDataP5 } from "./P5";
 import { Kop } from "../components/Kop";
 import { KepalaHalaman, Kosong, Memuat, Pilihan } from "../components/ui";
 import "../cetak/cetak.css";
+import { JendelaCetak } from "../components/JendelaCetak";
 
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 
@@ -30,8 +31,7 @@ export default function CetakP5() {
   const [mid, setMid] = useState("semua");
   const [kertas, setKertas] = useState<"F4" | "A4">("F4");
   const [kop, setKop] = useState(true);
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [lihat, setLihat] = useState(false);
 
   useEffect(() => { if (!rid && kelas.length) setRid(kelas[0].id); }, [kelas, rid]);
   useEffect(() => { if (sekolah.data) setKertas(sekolah.data.kertas); }, [sekolah.data]);
@@ -40,12 +40,6 @@ export default function CetakP5() {
   const { projek, nilai, catatan } = useDataP5(rid, semester?.id);
   const margin = teksMargin(marginSekolah(sekolah.data));
   const [w, h] = UKURAN[kertas];
-  useLayoutEffect(() => {
-    const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((w / 25.4) * 96)));
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  }, [w]);
   useEffect(() => {
     const el = document.createElement("style");
     el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
@@ -71,12 +65,11 @@ export default function CetakP5() {
             <Pilihan label="Kertas" nilai={kertas} ubah={(v) => setKertas(v as "F4" | "A4")} pilihan={[{ nilai: "F4", label: "F4" }, { nilai: "A4", label: "A4" }]} />
           </div>
           <label className="saklar"><input type="checkbox" checked={kop} onChange={(e) => setKop(e.target.checked)} />Tampilkan kop sekolah</label>
-          <button className="tombol utama" onClick={() => window.print()} disabled={!daftarProjek.length || !murid.length}><Printer size={20} /> Cetak / simpan PDF</button>
+          <button className="tombol utama" onClick={() => setLihat(true)} disabled={!daftarProjek.length || !murid.length}><Eye size={20} /> Pratinjau & cetak</button>
         </div>
-        <div ref={wadah}>
-          {projek.isLoading || nilai.isLoading || catatan.isLoading || isi.memuat ? <Memuat /> : !daftarProjek.length ? <div className="kartu"><Kosong ikon={Printer} judul="Kelas ini belum memiliki projek P5" /></div> : (
-            <div className="pratinjau">
-              <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
+        <div>
+          {projek.isLoading || nilai.isLoading || catatan.isLoading || isi.memuat ? <Memuat /> : !daftarProjek.length ? <div className="kartu"><Kosong ikon={Printer} judul="Kelas ini belum memiliki projek P5" /></div> : lihat && (
+            <JendelaCetak judul={`Pratinjau: Rapor P5${r ? " · Kelas " + r.nama : ""}`} kertas={kertas} lanskap={false} tutup={() => setLihat(false)} gaya={{ ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
                 {murid.map((s) => (
                   <section key={s.id} className="halaman-cetak">
                     {kop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>}
@@ -86,7 +79,7 @@ export default function CetakP5() {
                     <table className="tabel-identitas" style={{ width: "100%" }}><tbody>
                       <tr><td style={{ width: "32mm" }}>Nama murid</td><td style={{ width: "3mm" }}>:</td><td style={{ fontWeight: 700 }}>{s.nama}</td>
                         <td style={{ width: "28mm" }}>Kelas / Fase</td><td style={{ width: "3mm" }}>:</td><td>{r ? `${romawi(r.tingkat)} (${r.nama}) / ${r.fase}` : "-"}</td></tr>
-                      <tr><td>NISN</td><td>:</td><td>{s.nisn || "-"}</td><td>Semester</td><td>:</td><td>{semester?.nomor ?? "-"}</td></tr>
+                      <tr><td>{nomorMurid(s).label}</td><td>:</td><td>{nomorMurid(s).nilai}</td><td>Semester</td><td>:</td><td>{semester?.nomor ?? "-"}</td></tr>
                       <tr><td>Sekolah</td><td>:</td><td>{sk.nama}</td><td>Tahun pelajaran</td><td>:</td><td>{tahunAjaran?.nama ?? "-"}</td></tr>
                     </tbody></table>
 
@@ -153,8 +146,7 @@ export default function CetakP5() {
                     </div>
                   </section>
                 ))}
-              </div>
-            </div>
+            </JendelaCetak>
           )}
         </div>
       </main>

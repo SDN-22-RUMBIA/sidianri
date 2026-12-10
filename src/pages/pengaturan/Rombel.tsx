@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDownAZ, Plus, School, Trash2, UserMinus, UserPlus, Users, Wand2 } from "lucide-react";
+import { ArrowDownAZ, ArrowLeft, Pencil, Plus, Save, School, Trash2, UserMinus, UserPlus, Users, Wand2, X } from "lucide-react";
 import { useAnggota, usePengguna, usePeriodeAktif, useRombel, useSiswa, useTahunAjaran } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { romawi, urutNama } from "../../lib/format";
@@ -45,7 +45,7 @@ function FormRombel({ r, taId, tutup }: { r?: Rombel; taId: string; tutup: () =>
 
   return (
     <Lembar judul={r ? `Ubah rombel ${r.nama}` : "Tambah rombel"} tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses || !nama.trim()}>Simpan</button></>}>
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan} disabled={proses || !nama.trim()}><Save size={18} /> Simpan</button></>}>
       <div className="isian">
         <span>Tingkat kelas</span>
         <div className="pilih-chip">
@@ -57,7 +57,7 @@ function FormRombel({ r, taId, tutup }: { r?: Rombel; taId: string; tutup: () =>
           ))}
         </div>
       </div>
-      <Isian label="Nama rombel" value={nama} onChange={(e) => setNama(e.target.value)} bantuan="Contoh: IV A. Tercetak di rapor." />
+      <Isian label="Nama rombel" value={nama} onChange={(e) => setNama(e.target.value)} />
       <Pilihan label="Wali kelas" nilai={wali} ubah={setWali} kosong="— Belum ditentukan —"
         pilihan={(guru.data ?? []).filter((g) => g.aktif).map((g) => ({ nilai: g.id, label: g.nama }))} />
       {r && <button className="tombol bahaya" onClick={hapus}><Trash2 size={20} /> Hapus rombel</button>}
@@ -113,7 +113,7 @@ function AnggotaRombel({ r, semuaRombel, tutup }: { r: Rombel; semuaRombel: Romb
   if (tambah) {
     return (
       <Lembar judul={`Tambah murid ke ${r.nama}`} tutup={() => setTambah(false)}
-        kaki={<><button className="tombol kedua" onClick={() => setTambah(false)}>Kembali</button><button className="tombol utama" disabled={!pilih.length} onClick={masukkan}>Masukkan {pilih.length || ""} murid</button></>}>
+        kaki={<><button className="tombol kedua" onClick={() => setTambah(false)}><ArrowLeft size={18} /> Kembali</button><button className="tombol utama" disabled={!pilih.length} onClick={masukkan}><UserPlus size={18} /> Masukkan {pilih.length || ""} murid</button></>}>
         <Pesan>Hanya murid aktif yang belum punya rombel di tahun ajaran ini yang ditampilkan.</Pesan>
         <Cari nilai={cari} ubah={setCari} />
         {calon.length === 0 ? <Kosong ikon={Users} judul="Tidak ada murid tersisa" ket="Tambah murid baru di menu Data murid atau impor dari Dapodik." /> : (
@@ -204,7 +204,7 @@ export default function RombelHal() {
                   <div className="ket">{namaGuru(r.wali_kelas_id) ? `Wali: ${namaGuru(r.wali_kelas_id)}` : "Wali kelas belum ditentukan"} · {jumlah(r.id)} murid</div>
                 </span>
                 <button className="tombol kedua kecil" onClick={() => setLihat(r)}><Users size={18} /> Murid</button>
-                <button className="tombol tipis" onClick={() => setForm(r)}>Ubah</button>
+                <button className="tombol tipis" onClick={() => setForm(r)}><Pencil size={18} /> Ubah</button>
               </div>
             ))}
           </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, MessageCircle, UserCheck, X } from "lucide-react";
+import { KeyRound, MessageCircle, Plus, Save, UserCheck, UserPlus, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { bukaWa, salamPembuka } from "../lib/wa";
 import { useSekolah } from "../lib/data";
@@ -88,7 +88,7 @@ export function GuruPengganti({ r }: { r: Rombel }) {
         <h2 style={{ display: "flex", gap: 8, alignItems: "center" }}><UserCheck size={20} color="var(--biru)" /> Guru pengganti</h2>
         <div style={{ display: "flex", gap: 6 }}>
           <button className="tombol kedua kecil" onClick={() => setKodeForm({ mulai: hariIni(), selesai: hariIni(), alasan: "", guru_id: "" })}><KeyRound size={16} /> Kode</button>
-          <button className="tombol kedua kecil" onClick={() => setBuka(true)}>Tunjuk</button>
+          <button className="tombol kedua kecil" onClick={() => setBuka(true)}><UserPlus size={18} /> Tunjuk</button>
         </div>
       </div>
       {(kodeQ.data ?? []).map((k) => (
@@ -116,20 +116,20 @@ export function GuruPengganti({ r }: { r: Rombel }) {
       ))}
       {kodeForm && (
         <Lembar judul={`Kode guru pengganti kelas ${r.nama}`} tutup={() => setKodeForm(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setKodeForm(null)}>Batal</button><button className="tombol utama" onClick={buatKode}>Buat kode</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setKodeForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={buatKode}><Plus size={18} /> Buat kode</button></>}>
           <Pesan>Kode 6 angka berlaku 24 jam dan hanya bisa dipakai satu guru. Guru yang memasukkan kode bisa mengisi absensi dan jurnal kelas ini pada tanggal di bawah.</Pesan>
           <div className="kisi-isian dua">
             <Isian label="Mulai" type="date" value={kodeForm.mulai} onChange={(e) => setKodeForm({ ...kodeForm, mulai: e.target.value })} />
             <Isian label="Sampai" type="date" value={kodeForm.selesai} onChange={(e) => setKodeForm({ ...kodeForm, selesai: e.target.value })} />
           </div>
-          <Isian label="Alasan (opsional)" value={kodeForm.alasan} onChange={(e) => setKodeForm({ ...kodeForm, alasan: e.target.value })} placeholder="mis. diklat, sakit" />
+          <Isian label="Alasan (opsional)" value={kodeForm.alasan} onChange={(e) => setKodeForm({ ...kodeForm, alasan: e.target.value })} placeholder="contoh: diklat, sakit" />
           <Pilihan label="Kirim ke guru (opsional)" nilai={kodeForm.guru_id} ubah={(v) => setKodeForm({ ...kodeForm, guru_id: v })} kosong="— Pilih nanti di WhatsApp —"
             pilihan={(guru.data ?? []).filter((g) => g.aktif && g.id !== r.wali_kelas_id).map((g) => ({ nilai: g.id, label: g.nama + (g.no_wa ? "" : " (belum ada no. WA)") }))} />
         </Lembar>
       )}
       {kodeBaru && (
         <Lembar judul="Kode siap dibagikan" tutup={() => setKodeBaru(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setKodeBaru(null)}>Tutup</button>
+          kaki={<><button className="tombol kedua" onClick={() => setKodeBaru(null)}><X size={18} /> Tutup</button>
             <button className="tombol wa" onClick={() => bukaWa(teksMinta(kodeBaru.kode, kodeBaru.mulai, kodeBaru.selesai, kodeBaru.guru_id), guru.data?.find((g) => g.id === kodeBaru.guru_id)?.no_wa)}>
               <MessageCircle size={20} /> Kirim lewat WhatsApp</button></>}>
           <div style={{ textAlign: "center", fontSize: 44, fontWeight: 800, letterSpacing: 10, color: "var(--biru-tua)", padding: "8px 0" }}>{kodeBaru.kode}</div>
@@ -138,14 +138,14 @@ export function GuruPengganti({ r }: { r: Rombel }) {
       )}
       {buka && (
         <Lembar judul={`Guru pengganti kelas ${r.nama}`} tutup={() => setBuka(false)}
-          kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button></>}>
           <Pilihan label="Guru pengganti" nilai={d.guru_id} ubah={(v) => setD({ ...d, guru_id: v })} kosong="— Pilih guru —"
             pilihan={(guru.data ?? []).filter((g) => g.aktif && g.id !== r.wali_kelas_id).map((g) => ({ nilai: g.id, label: g.nama }))} />
           <div className="kisi-isian dua">
             <Isian label="Mulai" type="date" value={d.mulai} onChange={(e) => setD({ ...d, mulai: e.target.value })} />
             <Isian label="Sampai" type="date" value={d.selesai} onChange={(e) => setD({ ...d, selesai: e.target.value })} />
           </div>
-          <Isian label="Alasan (opsional)" value={d.alasan} onChange={(e) => setD({ ...d, alasan: e.target.value })} placeholder="mis. diklat, sakit" />
+          <Isian label="Alasan (opsional)" value={d.alasan} onChange={(e) => setD({ ...d, alasan: e.target.value })} placeholder="contoh: diklat, sakit" />
         </Lembar>
       )}
     </div>
@@ -179,7 +179,7 @@ export function MasukkanKodePengganti() {
       <button className="tombol tipis" style={{ alignSelf: "flex-start" }} onClick={() => setBuka(true)}><KeyRound size={18} /> Punya kode guru pengganti?</button>
       {buka && (
         <Lembar judul="Masukkan kode guru pengganti" tutup={() => setBuka(false)}
-          kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}>Batal</button><button className="tombol utama" disabled={proses} onClick={kirim}>{proses ? "Memeriksa…" : "Pakai kode"}</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}><X size={18} /> Batal</button><button className="tombol utama" disabled={proses} onClick={kirim}><KeyRound size={18} /> {proses ? "Memeriksa…" : "Pakai kode"}</button></>}>
           <Pesan>Kode 6 angka diberikan wali kelas yang berhalangan. Setelah dipakai, Anda bisa mengisi absensi dan jurnal kelas itu sementara.</Pesan>
           <input inputMode="numeric" autoFocus value={kode} onChange={(e) => setKode(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-label="Kode 6 angka" placeholder="••••••"
             style={{ fontSize: 36, fontWeight: 800, letterSpacing: 12, textAlign: "center", minHeight: 64, borderRadius: 14, border: "2px solid var(--garis)" }} />

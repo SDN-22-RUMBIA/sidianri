@@ -4,7 +4,7 @@ import { PilihSebutNama } from "../../components/PilihSebutNama";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ClipboardList, Download, FileUp, Plus, Printer, Sparkles, X } from "lucide-react";
+import { Check, ClipboardList, Download, FileUp, Pencil, Plus, Printer, Save, Sparkles, Trash2, X } from "lucide-react";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { simpanAtauAntre } from "../../lib/antrean";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../../lib/excel";
@@ -109,12 +109,12 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
       )}
       {form && (
         <Lembar judul={form.id ? `Ubah ${form.kode}` : "Tujuan pembelajaran"} tutup={() => setForm(null)}
-          kaki={<>{form.id && <button className="tombol bahaya" onClick={hapus}>Hapus</button>}<button className="tombol kedua" onClick={() => setForm(null)}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
+          kaki={<>{form.id && <button className="tombol bahaya" onClick={hapus}><Trash2 size={18} /> Hapus</button>}<button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button></>}>
           <Isian label="Kode" value={form.kode ?? ""} placeholder={`TP${tp.length + 1}`} onChange={(e) => setForm({ ...form, kode: e.target.value })} />
           <label className="isian"><span>Rumusan TP</span>
-            <textarea rows={3} value={form.rumusan ?? ""} onChange={(e) => setForm({ ...form, rumusan: e.target.value })} placeholder="mis. Peserta didik dapat menyelesaikan masalah volume kubus dan balok." /></label>
+            <textarea rows={3} value={form.rumusan ?? ""} onChange={(e) => setForm({ ...form, rumusan: e.target.value })} placeholder="contoh: Peserta didik dapat menyelesaikan masalah volume kubus dan balok." /></label>
           <Isian label="Rumusan singkat untuk kalimat rapor" value={form.ringkas ?? ""} onChange={(e) => setForm({ ...form, ringkas: e.target.value })}
-            placeholder="mis. menyelesaikan masalah volume kubus dan balok" bantuan="Dipakai pada deskripsi: “…menunjukkan penguasaan yang baik dalam [rumusan singkat]”." />
+            placeholder="contoh: menyelesaikan masalah volume kubus dan balok" />
           {(fokus.data ?? []).length > 0 && (
             <Pilihan label="Mendukung fokus Rapor Pendidikan (opsional)" nilai={form.rp_fokus_id ?? ""} ubah={(v) => setForm({ ...form, rp_fokus_id: v || null })}
               kosong="— Tidak terkait fokus —" pilihan={(fokus.data ?? []).map((f) => ({ nilai: f.id, label: f.indikator.length > 70 ? f.indikator.slice(0, 68) + "…" : f.indikator }))} />
@@ -123,7 +123,7 @@ export function TabTP({ r, m, sid, boleh, d }: Dasar) {
       )}
       {tempel !== null && (
         <Lembar judul="Tempel banyak TP" tutup={() => setTempel(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setTempel(null)}>Batal</button><button className="tombol utama" onClick={simpanTempel}>Tambahkan</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setTempel(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpanTempel}><Plus size={18} /> Tambahkan</button></>}>
           <Pesan>Satu TP per baris. Boleh menambahkan rumusan singkat setelah tanda | (garis tegak).</Pesan>
           <textarea rows={8} value={tempel} onChange={(e) => setTempel(e.target.value)} autoFocus
             placeholder={"Mengenal bilangan cacah sampai 1.000 | mengenal bilangan sampai 1.000\nMenjumlahkan dan mengurangkan bilangan | penjumlahan dan pengurangan"}
@@ -283,7 +283,7 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
                   <h2 style={{ fontSize: 18 }}>{LABEL_JENIS[k.jenis]} · {k.judul}</h2>
                   <div className="kecil-teks redup">{k.tp_id ? `TP: ${d.tp.data?.find((t) => t.id === k.tp_id)?.kode ?? ""} · ` : ""}{terisi}/{murid.length} terisi</div>
                 </div>
-                {boleh && <button className="tombol kedua kecil" onClick={() => setForm(k)}>Ubah</button>}
+                {boleh && <button className="tombol kedua kecil" onClick={() => setForm(k)}><Pencil size={18} /> Ubah</button>}
               </div>
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {murid.map((s, i) => (
@@ -299,28 +299,26 @@ export function TabInput({ r, m, sid, boleh, murid, terkunci, d }: Dasar) {
                   </label>
                 ))}
               </div>
-              <p className="kecil-teks redup">Tersimpan otomatis saat pindah kotak. Tekan Enter untuk lanjut ke murid berikutnya. Kotak merah = masih kosong; rapor tidak bisa diajukan sebelum terisi.</p>
             </div>
           )}
         </>
       )}
       {form && (
         <Lembar judul={form.id ? "Ubah penilaian" : "Penilaian baru"} tutup={() => setForm(null)}
-          kaki={<>{form.id && <button className="tombol bahaya" onClick={hapusKomponen}>Hapus</button>}<button className="tombol kedua" onClick={() => setForm(null)}>Batal</button><button className="tombol utama" onClick={simpanKomponen}>Simpan</button></>}>
+          kaki={<>{form.id && <button className="tombol bahaya" onClick={hapusKomponen}><Trash2 size={18} /> Hapus</button>}<button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpanKomponen}><Save size={18} /> Simpan</button></>}>
           <div className="isian"><span>Jenis</span>
             <div className="pilih-chip">
               {URUT_JENIS.map((j) => <button key={j} type="button" className={"chip" + (form.jenis === j ? " terpilih" : "")}
                 onClick={() => setForm({ ...form, jenis: j, judul: form.id ? form.judul : j === "sts" ? "STS" : j === "sas" ? "SAS" : `${SINGKAT_JENIS[j]} ${komponen.filter((x) => x.jenis === j).length + 1}` })}>{LABEL_JENIS[j]}</button>)}
             </div>
           </div>
-          <Isian label="Judul" value={form.judul ?? ""} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="mis. UH 1 Pecahan, Praktik membaca" />
+          <Isian label="Judul" value={form.judul ?? ""} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="contoh: UH 1 Pecahan, Praktik membaca" />
           <Isian label="Tanggal (boleh kosong)" type="date" value={form.tanggal ?? ""} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} />
           <Pilihan label="TP yang dinilai (boleh kosong)" nilai={form.tp_id ?? ""} ubah={(v) => setForm({ ...form, tp_id: v || null })} kosong="— Tanpa TP —"
             pilihan={(d.tp.data ?? []).map((t) => {
               const st = statusTP(t.id, d.diajarkan, komponen);
               return { nilai: t.id, label: `${st === "siap" ? "★ " : ""}${t.kode} · ${t.ringkas || t.rumusan}`.slice(0, 80) + (st === "siap" ? " (siap dinilai)" : "") };
             })} />
-          {!(d.tp.data ?? []).length && <small className="redup">Isi Daftar TP dulu agar penilaian bisa dikaitkan ke TP dan centang capaian terisi otomatis.</small>}
         </Lembar>
       )}
     </>
@@ -502,7 +500,7 @@ export function TabRemedi({ r, m, sid, boleh, murid, nilaiAkhir, remedi, segarka
                   <input inputMode="numeric" defaultValue={rm?.nilai_perbaikan ?? ""} disabled={!boleh}
                     onBlur={(e) => { const v = e.target.value.trim(); const a = v === "" ? null : Number(v); if (a !== (rm?.nilai_perbaikan ?? null) && (a === null || (a >= 0 && a <= 100))) simpan(s, { nilai_perbaikan: a, tanggal: rm?.tanggal ?? new Date().toISOString().slice(0, 10) }); }} /></label>
                 <label className="isian"><span>Catatan</span>
-                  <input defaultValue={rm?.catatan ?? ""} disabled={!boleh} placeholder="mis. tes ulang TP2, tugas perbaikan"
+                  <input defaultValue={rm?.catatan ?? ""} disabled={!boleh} placeholder="contoh: tes ulang TP2, tugas perbaikan"
                     onBlur={(e) => { if (e.target.value.trim() !== (rm?.catatan ?? "")) simpan(s, { catatan: e.target.value.trim() || null }); }} /></label>
               </div>
             </div>
@@ -538,7 +536,7 @@ export function KartuBobot({ r, m, sid, boleh, d }: Dasar) {
         ))}
       </div>
       <p className="kecil-teks redup">Jumlah {total}. Nilai akhir = rata-rata tiap jenis × bobotnya, dibagi jumlah bobot jenis yang sudah ada nilainya. Kehadiran memakai persentase hadir dari absensi harian semester ini.</p>
-      {boleh && b && <button className="tombol utama kecil" onClick={simpan}>Simpan bobot</button>}
+      {boleh && b && <button className="tombol utama kecil" onClick={simpan}><Save size={18} /> Simpan bobot</button>}
     </details>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Megaphone, MessageCircle, Plus, Trash2, Users } from "lucide-react";
+import { Megaphone, MessageCircle, Pencil, Plus, Save, Trash2, Users, X } from "lucide-react";
 import { bukaWa } from "../lib/wa";
 import { usePengguna } from "../lib/data";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -72,7 +72,7 @@ export default function Pengumuman() {
                   <div className="baris-tombol">
                     <button className="tombol kedua kecil" onClick={() => setLihat(p)}><Users size={18} /> Dibaca {p.pembaca.length} dari {target.length}</button>
                     <button className="tombol wa kecil" onClick={() => bukaWa(`*Pengumuman: ${p.judul}*\n${tanggalPanjang(p.mulai, true)}\n\n${p.isi.length > 600 ? p.isi.slice(0, 600) + "…\n(Selengkapnya di aplikasi SIDIANRI)" : p.isi}`)}><MessageCircle size={16} /> WA</button>
-                    <button className="tombol tipis" onClick={() => setForm(p)}>Ubah</button>
+                    <button className="tombol tipis" onClick={() => setForm(p)}><Pencil size={18} /> Ubah</button>
                     <button className="tombol-ikon" style={{ width: 44, height: 44, background: "#fdecec", color: "var(--merah)" }} aria-label="Hapus" onClick={() => hapus(p)}><Trash2 size={18} /></button>
                   </div>
                 </div>
@@ -83,8 +83,8 @@ export default function Pengumuman() {
       </main>
       {form && (
         <Lembar judul={form.id ? "Ubah pengumuman" : "Pengumuman baru"} tutup={() => setForm(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setForm(null)}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
-          <Isian label="Judul" value={form.judul ?? ""} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="mis. Batas input nilai semester 1" />
+          kaki={<><button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button></>}>
+          <Isian label="Judul" value={form.judul ?? ""} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="contoh: Batas input nilai semester 1" />
           <label className="isian"><span>Isi pengumuman</span><textarea rows={6} value={form.isi ?? ""} onChange={(e) => setForm({ ...form, isi: e.target.value })} /></label>
           <div className="isian">
             <span>Ditujukan kepada</span>

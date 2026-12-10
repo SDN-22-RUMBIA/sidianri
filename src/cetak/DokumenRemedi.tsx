@@ -1,5 +1,5 @@
 // Format remedi / perbaikan nilai per murid: No, mapel, KKTP, nilai akhir, nilai perbaikan, catatan, paraf guru.
-import { romawi, tanggalPanjang } from "../lib/format";
+import { nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import type { MuridKelas } from "../lib/kelas";
 import type { Remedi } from "../lib/penilaian";
 import { Kop } from "../components/Kop";
@@ -22,7 +22,7 @@ export function FormatRemedi({ k, s, remedi, hanyaBawah }: { k: KonteksRapor; s:
       <table className="tabel-identitas" style={{ width: "100%", marginBottom: "3mm" }}><tbody>
         <tr><td style={{ width: "32mm" }}>Nama murid</td><td style={{ width: "3mm" }}>:</td><td style={{ fontWeight: 700 }}>{s.nama}</td>
           <td style={{ width: "22mm" }}>Kelas</td><td style={{ width: "3mm" }}>:</td><td>{romawi(k.rombel.tingkat)} ({k.rombel.nama})</td></tr>
-        <tr><td>NISN / NIS</td><td>:</td><td>{s.nisn || "-"} / {s.nis || "-"}</td><td>Sekolah</td><td>:</td><td>{k.sekolah.nama}</td></tr>
+        <tr><td>{nomorMurid(s).label}</td><td>:</td><td>{nomorMurid(s).nilai}</td><td>Sekolah</td><td>:</td><td>{k.sekolah.nama}</td></tr>
       </tbody></table>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
@@ -40,7 +40,7 @@ export function FormatRemedi({ k, s, remedi, hanyaBawah }: { k: KonteksRapor; s:
               <td style={{ ...td, textAlign: "center" }}>{i + 1}</td>
               <td style={td}>{b.m.nama}</td>
               <td style={{ ...td, textAlign: "center" }}>{b.m.kktpEfektif}</td>
-              <td style={{ ...td, textAlign: "center", fontWeight: b.bawah ? 700 : 400 }}>{b.na ?? ""}</td>
+              <td style={{ ...td, textAlign: "center", fontWeight: b.bawah ? 700 : 400, color: b.bawah && k.tandaiMerah ? "#C62828" : undefined }}>{b.na ?? ""}</td>
               <td style={{ ...td, textAlign: "center", fontWeight: 700 }}>{b.r?.nilai_perbaikan ?? ""}</td>
               <td style={{ ...td, fontSize: "9.5pt", height: "11mm" }}>{b.r?.catatan ?? ""}</td>
               <td style={td} />

@@ -1,7 +1,7 @@
 // Admin: pendaftaran akun guru yang menunggu persetujuan, plus pesan WhatsApp berisi data masuk.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MessageCircle, UserCheck, X } from "lucide-react";
+import { Check, CheckCircle2, Copy, MessageCircle, UserCheck, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useSekolah } from "../lib/data";
 import { kelolaPengguna, pesanGalat, supabase } from "../lib/supabase";
@@ -52,7 +52,7 @@ export function KartuDataMasuk({ nama, email, username, sandi, noWa, ulang }: { 
       </div>
       <button className="tombol wa penuh" onClick={() => bukaWa(teks, noWa)}><MessageCircle size={20} /> Kirim ke WhatsApp {nama.split(",")[0]}</button>
       {!nomorWa(noWa) && <p className="kecil-teks redup" style={{ margin: 0 }}>Nomor WhatsApp guru belum ada; WhatsApp akan meminta Anda memilih kontak.</p>}
-      <button className="tombol kedua penuh" onClick={() => { navigator.clipboard?.writeText(teks); kabar("Pesan tersalin", "berhasil"); }}>Salin pesan</button>
+      <button className="tombol kedua penuh" onClick={() => { navigator.clipboard?.writeText(teks); kabar("Pesan tersalin", "berhasil"); }}><Copy size={18} /> Salin pesan</button>
     </>
   );
 }
@@ -71,7 +71,7 @@ function Setujui({ d, tutup }: { d: Pendaftaran; tutup: () => void }) {
   });
   if (jadi) {
     return (
-      <Lembar judul="Akun diaktifkan" tutup={tutup} kaki={<button className="tombol utama" onClick={tutup}>Selesai</button>}>
+      <Lembar judul="Akun diaktifkan" tutup={tutup} kaki={<button className="tombol utama" onClick={tutup}><CheckCircle2 size={18} /> Selesai</button>}>
         <Pesan jenis="berhasil">Akun {d.nama} sudah aktif. Kirim data masuk ini lewat WhatsApp sebagai konfirmasi.</Pesan>
         <KartuDataMasuk nama={d.nama} email={d.email} username={jadi.username} sandi={sandi} noWa={d.no_wa} />
       </Lembar>
@@ -79,7 +79,7 @@ function Setujui({ d, tutup }: { d: Pendaftaran; tutup: () => void }) {
   }
   return (
     <Lembar judul={`Setujui ${d.nama}`} tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button>
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button>
         <button className="tombol utama" disabled={!peran.length || sandi.length < 8 || setuju.isPending} onClick={() => setuju.mutate()}><UserCheck size={20} /> {setuju.isPending ? "Mengaktifkan…" : "Aktifkan akun"}</button></>}>
       <div className="isian">
         <span>Peran</span>
@@ -89,11 +89,11 @@ function Setujui({ d, tutup }: { d: Pendaftaran; tutup: () => void }) {
               onClick={() => setPeran(peran.includes(p) ? peran.filter((x) => x !== p) : [...peran, p])}>{LABEL_PERAN[p]}</button>
           ))}
         </div>
-        <small>Diminta: {d.peran_diminta.map((p) => LABEL_PERAN[p]).join(", ") || "—"}. Kelas wali dan mapel diatur di Rombel dan Guru pengampu.</small>
+        <small>Diminta: {d.peran_diminta.map((p) => LABEL_PERAN[p]).join(", ") || "—"}</small>
       </div>
       <div className="kisi-isian dua">
-        <Isian label="Username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))} bantuan="Kosongkan agar dibuat dari email" />
-        <Isian label="Kata sandi sementara" value={sandi} onChange={(e) => setSandi(e.target.value)} bantuan="Minimal 8 karakter; guru diminta menggantinya" />
+        <Isian label="Username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))} />
+        <Isian label="Kata sandi sementara" value={sandi} onChange={(e) => setSandi(e.target.value)} />
       </div>
     </Lembar>
   );
@@ -114,7 +114,7 @@ function Tolak({ d, tutup }: { d: Pendaftaran; tutup: () => void }) {
   });
   return (
     <Lembar judul={`Tolak ${d.nama}?`} tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol hapus" disabled={tolak.isPending} onClick={() => tolak.mutate()}>Tolak pendaftaran</button></>}>
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol hapus" disabled={tolak.isPending} onClick={() => tolak.mutate()}><X size={18} /> Tolak pendaftaran</button></>}>
       <label className="isian"><span>Alasan (opsional)</span>
         <textarea value={alasan} maxLength={300} onChange={(e) => setAlasan(e.target.value)} placeholder="Contoh: bukan guru di sekolah ini, atau sudah punya akun." /></label>
       {d.no_wa && <button className="tombol wa" onClick={() => bukaWa(`${salamPembuka()}, Bapak/Ibu ${d.nama}.\n\nPendaftaran akun SIDIANRI Anda belum dapat kami setujui${alasan.trim() ? `: ${alasan.trim()}` : "."}\nSilakan hubungi operator sekolah bila ada pertanyaan.\n\nTerima kasih.`, d.no_wa)}>

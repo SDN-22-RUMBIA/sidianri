@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
-import { Camera, LogOut as Keluar, BookUser } from "lucide-react";
+import { BookUser, Camera, LogOut as Keluar, NotebookPen, Save, X } from "lucide-react";
 import { hariIni } from "../lib/tanggal";
 import { perkecilGambar, unggahDrive, useGambar } from "../lib/gambar";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,7 @@ import { supabase, pesanGalat } from "../lib/supabase";
 import { rapikan } from "../lib/format";
 import { AGAMA, KELOMPOK, KOLOM_SISWA, type KolomSiswa } from "../lib/kolomSiswa";
 import type { Siswa } from "../lib/types";
-import { Isian, Lembar, Pesan, Pilihan, useToast } from "./ui";
+import { IkonLabel, Isian, Lembar, Pesan, Pilihan, useToast } from "./ui";
 
 const KOSONG: Partial<Siswa> = { nama: "", status: "aktif", jk: null };
 
@@ -64,7 +64,6 @@ function FotoMurid({ siswa, boleh }: { siswa: Siswa; boleh: boolean }) {
           <button type="button" className="tombol kedua kecil" onClick={() => ref.current?.click()} disabled={proses}>
             <Camera size={18} /> {proses ? "Mengunggah…" : url ? "Ganti foto" : "Ambil/pilih foto"}
           </button>
-          <p className="kecil-teks redup" style={{ marginTop: 4 }}>Pas foto 3×4 untuk rapor</p>
         </div>
       )}
       <input ref={ref} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pilih(e.target.files?.[0])} />
@@ -153,9 +152,9 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
       judul={siswa ? siswa.nama : "Murid baru"}
       tutup={tutup}
       kaki={bolehUbah ? (
-        <><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}>{proses ? "Menyimpan…" : "Simpan"}</button></>
+        <><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}><Save size={18} /> {proses ? "Menyimpan…" : "Simpan"}</button></>
       ) : (
-        <button className="tombol kedua" onClick={tutup}>Tutup</button>
+        <button className="tombol kedua" onClick={tutup}><X size={18} /> Tutup</button>
       )}
     >
       {siswa && <FotoMurid siswa={siswa} boleh={bolehUbah} />}
@@ -183,13 +182,13 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
           <div className="kisi-isian dua">
             <Isian label="Tanggal efektif" type="date" value={keluar.tanggal} onChange={(e) => setKeluar({ ...keluar, tanggal: e.target.value })} />
             <Isian label={keluar.jenis === "pindah" ? "Sekolah tujuan" : "Sekolah tujuan (bila ada)"} value={keluar.sekolah} onChange={(e) => setKeluar({ ...keluar, sekolah: e.target.value })} />
-            <Isian label="Alasan" value={keluar.alasan} onChange={(e) => setKeluar({ ...keluar, alasan: e.target.value })} placeholder="mis. ikut orang tua pindah tugas" />
+            <Isian label="Alasan" value={keluar.alasan} onChange={(e) => setKeluar({ ...keluar, alasan: e.target.value })} placeholder="contoh: ikut orang tua pindah tugas" />
             <Isian label="Nomor surat (bila ada)" value={keluar.nomor} onChange={(e) => setKeluar({ ...keluar, nomor: e.target.value })} />
           </div>
           <Pesan>Murid tidak lagi muncul di daftar kelas aktif, tetapi seluruh riwayat nilai dan rapornya tetap tersimpan.</Pesan>
           <div className="baris-tombol">
-            <button type="button" className="tombol kedua" onClick={() => setKeluar(null)}>Batal</button>
-            <button type="button" className="tombol hapus" onClick={simpanKeluar} disabled={proses}>Catat mutasi</button>
+            <button type="button" className="tombol kedua" onClick={() => setKeluar(null)}><X size={18} /> Batal</button>
+            <button type="button" className="tombol hapus" onClick={simpanKeluar} disabled={proses}><NotebookPen size={18} /> Catat mutasi</button>
           </div>
         </div>
       )}
@@ -208,7 +207,7 @@ export function MuridForm({ siswa, rombelId, bolehUbah, tutup }: { siswa?: Siswa
       {!bolehUbah && <Pesan>Anda hanya dapat melihat data murid ini. Perubahan dilakukan wali kelas atau operator.</Pesan>}
       <div className="pilih-chip" role="tablist">
         {KELOMPOK.map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={bagian === k} className={"chip" + (bagian === k ? " terpilih" : "")} onClick={() => setBagian(k)}>{k}</button>
+          <button key={k} type="button" role="tab" aria-selected={bagian === k} className={"chip" + (bagian === k ? " terpilih" : "")} onClick={() => setBagian(k)}><IkonLabel teks={k} />{k}</button>
         ))}
       </div>
       <fieldset disabled={!bolehUbah} style={{ border: 0, padding: 0, margin: 0 }}>

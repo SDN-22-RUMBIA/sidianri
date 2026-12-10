@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlarmClock, ArrowRight, BellRing, ChevronRight, HelpCircle, NotebookPen, Search, Star, X } from "lucide-react";
+import { AlarmClock, ArrowRight, BellRing, ChevronRight, Clock, GraduationCap, HelpCircle, NotebookPen, School, Search, Star, Users, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { useAgenda, useHariLibur, usePengumumanAktif, usePeriodeAktif, useRombel, useSekolah, useSiswa } from "../lib/data";
 import { romawi, sapaan, tanggalPanjang } from "../lib/format";
-import { geser, hariIni, keDate } from "../lib/tanggal";
-import { daftarMenu, type ItemMenu } from "../lib/menu";
+import { geser, hariAktif, hariAktifBelajar, hariIni, keDate } from "../lib/tanggal";
+import { useMenuSaya, type ItemMenu } from "../lib/menu";
 import { useFokusSekolah } from "../lib/raporPendidikan";
 import { LABEL_PERAN } from "../lib/types";
 import { Merek } from "../components/Logo";
 import { IkonWarna, type NamaIkon } from "../components/IkonWarna";
-import { Lembar, Pesan, StatusSinkron } from "../components/ui";
+import { Lembar, Pesan, StatusSinkron, UbinStat } from "../components/ui";
 import { MasukkanKodePengganti } from "../components/GuruPengganti";
 import { usePendaftaranMenunggu } from "../components/PendaftaranAkun";
 
@@ -44,9 +44,9 @@ function RingkasSekolah() {
         <span className="redup kecil-teks" style={{ display: "flex", alignItems: "center", gap: 2 }}>Statistik lengkap <ChevronRight size={16} /></span>
       </div>
       <div className="kisi-statistik">
-        <div className="ubin-stat" style={{ display: "flex", flexDirection: "column" }}><strong>{j?.murid ?? "…"}</strong><span>murid aktif</span></div>
-        <div className="ubin-stat" style={{ display: "flex", flexDirection: "column" }}><strong>{j?.guru ?? "…"}</strong><span>akun guru aktif</span></div>
-        <div className="ubin-stat" style={{ display: "flex", flexDirection: "column" }}><strong>{j?.rombel ?? "…"}</strong><span>rombel {tahunAjaran?.nama}</span></div>
+        <UbinStat ikon={Users} warna="biru" nilai={j?.murid ?? "…"} label="murid aktif" />
+        <UbinStat ikon={GraduationCap} warna="hijau" nilai={j?.guru ?? "…"} label="akun guru aktif" />
+        <UbinStat ikon={School} warna="oranye" nilai={j?.rombel ?? "…"} label={`rombel ${tahunAjaran?.nama ?? ""}`} />
       </div>
     </Link>
   );
@@ -149,7 +149,7 @@ function PengingatKunci() {
       </Link>
       {jendela && (
         <Lembar judul={sisa === 1 ? "Besok data semester terkunci" : "Seminggu lagi data semester terkunci"} tutup={tutup}
-          kaki={<><button className="tombol kedua" onClick={tutup}>Nanti saja</button><Link className="tombol utama" to={isPimpinan ? "/pantauan" : "/nilai"} onClick={tutup}>{isPimpinan ? "Buka Pantauan" : "Buka Nilai"}</Link></>}>
+          kaki={<><button className="tombol kedua" onClick={tutup}><Clock size={18} /> Nanti saja</button><Link className="tombol utama" to={isPimpinan ? "/pantauan" : "/nilai"} onClick={tutup}><ArrowRight size={18} /> {isPimpinan ? "Buka Pantauan" : "Buka Nilai"}</Link></>}>
           <Pesan jenis={mendesak ? "salah" : "peringatan"}>Kunci otomatis: {tanggalPanjang(tanggal)}.</Pesan>
           <p>{isi}</p>
         </Lembar>
@@ -166,8 +166,7 @@ function Pengingat() {
   const libur = useHariLibur();
   const agenda = useAgenda();
   const hari = hariIni();
-  const h = keDate(hari).getDay();
-  const hariSekolah = !(h === 0 || ((sekolah.data?.hari_sekolah ?? 6) === 5 && h === 6) || (libur.data ?? []).some((l) => l.tanggal === hari));
+  const hariSekolah = hariAktifBelajar(hari, hariAktif(sekolah.data), new Set((libur.data ?? []).map((l) => l.tanggal)));
   const pendidik = Boolean(profil?.peran.some((x) => x !== "superadmin"));
   const mengajar = (akses?.rombel_terkait?.length ?? 0) > 0;
   const q = useQuery({
@@ -360,7 +359,7 @@ function Spanduk() {
         </button>
       </div>
       {buka && (
-        <Lembar judul={buka.judul} tutup={() => setBuka(null)} kaki={<button className="tombol utama" onClick={() => setBuka(null)}>Tutup</button>}>
+        <Lembar judul={buka.judul} tutup={() => setBuka(null)} kaki={<button className="tombol utama" onClick={() => setBuka(null)}><X size={18} /> Tutup</button>}>
           <div className="kecil-teks redup">{buka.tanggal}</div>
           <p style={{ whiteSpace: "pre-wrap" }}>{buka.detail}</p>
         </Lembar>
@@ -433,14 +432,11 @@ function HasilCari({ q, menu }: { q: string; menu: ItemMenu[] }) {
 }
 
 export default function Beranda() {
-  const { profil, isAdmin, isPimpinan, akses } = useAuth();
+  const { profil, isAdmin, isPimpinan } = useAuth();
   const sekolah = useSekolah();
   const [q, setQ] = useState("");
   const peranUtama = profil?.peran?.[0];
-  const wali = (akses?.rombel_wali?.length ?? 0) > 0;
-  const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
-  const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
-  const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan, surat: sekolah.data?.modul?.surat });
+  const menu = useMenuSaya();
   const layarLebar = useLayarLebar();
 
   return (

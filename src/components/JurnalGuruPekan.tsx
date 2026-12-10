@@ -1,7 +1,7 @@
 // Pantauan: keterisian jurnal per guru pekan ini, dan catatan kepala sekolah pada jurnal.
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, Save, X } from "lucide-react";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { useMapel, usePengguna, useRombel } from "../lib/data";
 import { geser, hariIni, keDate } from "../lib/tanggal";
@@ -52,7 +52,6 @@ export function JurnalGuruPekan({ tahunAjaranId, hariPekan }: { tahunAjaranId?: 
   return (
     <div className="kartu">
       <h2>Jurnal mengajar per guru · pekan ini</h2>
-      <p className="kecil-teks redup" style={{ margin: 0 }}>Hari terisi dari {hariPekan.length} hari sekolah sejak Senin. Ketuk nama guru untuk membaca jurnalnya dan memberi catatan.</p>
       <div className="daftar-menu">
         {perGuru.map(({ g, milik, hariIsi }) => {
           const p = hariPekan.length ? Math.round((hariIsi / hariPekan.length) * 100) : 0;
@@ -86,8 +85,7 @@ export function JurnalGuruPekan({ tahunAjaranId, hariPekan }: { tahunAjaranId?: 
       </div>
       {catatan && (
         <Lembar judul="Catatan kepala sekolah" tutup={() => setCatatan(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setCatatan(null)}>Batal</button><button className="tombol utama" onClick={simpanCatatan}>Simpan</button></>}>
-          <p className="kecil-teks redup" style={{ margin: 0 }}>Catatan tampil di jurnal guru dan ikut tercetak di rekap jurnal. Kosongkan untuk menghapus.</p>
+          kaki={<><button className="tombol kedua" onClick={() => setCatatan(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpanCatatan}><Save size={18} /> Simpan</button></>}>
           <label className="isian"><span>Catatan</span>
             <textarea value={catatan.teks} maxLength={500} onChange={(e) => setCatatan({ ...catatan, teks: e.target.value })} placeholder="Contoh: Refleksi sudah baik. Tambahkan tindak lanjut untuk murid yang belum tuntas." /></label>
         </Lembar>

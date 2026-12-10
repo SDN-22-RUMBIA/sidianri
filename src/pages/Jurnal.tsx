@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Printer } from "lucide-react";
+import { Printer, Save, X } from "lucide-react";
 import { BookOpen, ChevronLeft, ChevronRight, Download, MessageCircle, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { bukaWa } from "../lib/wa";
 import { useSekolah } from "../lib/data";
@@ -17,7 +17,7 @@ import type { AbsensiMapel, Jurnal as DataJurnal, StatusHadir } from "../lib/typ
 import { useQuery } from "@tanstack/react-query";
 import { useDaftarTP } from "../lib/penilaian";
 import { PilihRentang, useRentang } from "../components/PilihRentang";
-import { KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
+import { IkonLabel, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 
 const JAM = ["1–2", "3–4", "5–6", "7–8"];
 const UNGU = "#6D3FD6";
@@ -134,7 +134,7 @@ function SemuaJurnal() {
       ))}
       {catat && (
         <Lembar judul="Catatan kepala sekolah" tutup={() => setCatat(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setCatat(null)}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setCatat(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button></>}>
           <p className="redup">Kelas {kelas(catat.rombel_id)} · {tanggalPanjang(catat.tanggal, true)} · jam {catat.jam_ke}</p>
           <Area label="Catatan untuk guru" nilai={teks} ubah={setTeks} baris={4} />
         </Lembar>
@@ -318,9 +318,9 @@ export default function Jurnal() {
       <KepalaHalaman judul="Jurnal mengajar" sub={tab === "isi" ? `${tanggalPanjang(tanggal, true)}${r ? ` · Kelas ${r.nama}` : ""}` : undefined} />
       <main className="isi">
         <div className="pilih-chip" role="tablist" data-tur="tab-jurnal">
-          {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "isi"} className={"chip" + (tab === "isi" ? " terpilih" : "")} onClick={() => setTab("isi")}>Isi jurnal</button>}
-          {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap saya</button>}
-          {isPimpinan && <button role="tab" aria-selected={tab === "semua"} className={"chip" + (tab === "semua" ? " terpilih" : "")} onClick={() => setTab("semua")}>Semua guru</button>}
+          {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "isi"} className={"chip" + (tab === "isi" ? " terpilih" : "")} onClick={() => setTab("isi")}><IkonLabel teks="Isi jurnal" />Isi jurnal</button>}
+          {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}><IkonLabel teks="Rekap saya" />Rekap saya</button>}
+          {isPimpinan && <button role="tab" aria-selected={tab === "semua"} className={"chip" + (tab === "semua" ? " terpilih" : "")} onClick={() => setTab("semua")}><IkonLabel teks="Semua guru" />Semua guru</button>}
         </div>
 
         {tab === "semua" && <SemuaJurnal />}
@@ -372,14 +372,13 @@ export default function Jurnal() {
                       );
                     })}
                   </div>
-                  <small className="redup">TP yang dipilih tercatat sudah diajarkan dan muncul sebagai “siap dinilai” di menu Nilai.</small>
                 </div>
               ) : (
                 <Pesan>Daftar TP mapel ini belum diisi. Isi di menu Nilai → Daftar TP supaya TP bisa dipilih di sini.</Pesan>
               )}
               <label className="isian">
                 <span>{(daftarTP.data ?? []).length ? (d.tp_id ? "Materi/sub-bahasan (boleh kosong)" : "Atau tulis materi sendiri") : "Tujuan pembelajaran / materi"}</span>
-                <input list="saran-tp" value={d.tp} onChange={(e) => setD({ ...d, tp: e.target.value })} placeholder="mis. Menentukan pecahan senilai dengan gambar" />
+                <input list="saran-tp" value={d.tp} onChange={(e) => setD({ ...d, tp: e.target.value })} placeholder="contoh: Menentukan pecahan senilai dengan gambar" />
                 <datalist id="saran-tp">{saranTp.map((t) => <option key={t} value={t} />)}</datalist>
               </label>
               <Area label="Kegiatan pembelajaran" nilai={d.kegiatan} ubah={(v) => setD({ ...d, kegiatan: v })} />
@@ -430,7 +429,7 @@ export default function Jurnal() {
             </div>
 
             <button className="tombol penuh" onClick={simpan} disabled={proses} style={{ minHeight: 56, fontSize: 18, background: UNGU, color: "#fff" }}>
-              {d.id ? "Simpan perubahan jurnal" : "Simpan jurnal"}
+              <Save size={18} /> {d.id ? "Simpan perubahan jurnal" : "Simpan jurnal"}
             </button>
             {d.id && <button className="tombol tipis" onClick={() => { setD({ ...KOSONG, mapel_id: d.mapel_id }); setLebih(false); }}>Batal ubah</button>}
 

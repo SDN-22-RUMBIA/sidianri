@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileSpreadsheet, FileUp, RotateCcw } from "lucide-react";
+import { CheckCheck, CheckCircle2, FileSpreadsheet, FileUp, RotateCcw } from "lucide-react";
 import { usePeriodeAktif, useRombel, useSiswa } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { bacaExcel } from "../../lib/excel";
@@ -259,7 +259,7 @@ export default function ImporDapodik() {
             <div className="baris-tombol">
               <button className="tombol kedua" onClick={() => setUrai(null)} disabled={Boolean(proses)}><RotateCcw size={20} /> Pilih file lain</button>
               <button className="tombol utama" onClick={terapkan} disabled={Boolean(proses) || rencana.siswa.length === 0}>
-                Terapkan ({rencana.siswa.length} murid)
+                <CheckCheck size={18} /> Terapkan ({rencana.siswa.length} murid)
               </button>
             </div>
           </>

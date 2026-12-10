@@ -1,7 +1,7 @@
 // Rencana pembinaan per murid per tahun ajaran: jenis masalah, tujuan, rencana tindakan, status Aktif/Selesai. Rahasia; tidak dikirim lewat WA.
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Plus, Save } from "lucide-react";
 import { usePeriodeAktif } from "../lib/data";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { LABEL_MASALAH, type RencanaPembinaan } from "../lib/types";
@@ -55,7 +55,7 @@ export function RencanaMurid({ siswaId, boleh }: { siswaId: string; boleh: boole
             {q.data.rencana && <div className="kecil-teks" style={{ whiteSpace: "pre-wrap" }}><strong>Rencana:</strong> {q.data.rencana}</div>}
           </>
         )}
-        {boleh && <button className="tombol kedua kecil" style={{ alignSelf: "flex-start" }} onClick={() => setUbah(true)}>{q.data ? "Ubah rencana" : "Buat rencana"}</button>}
+        {boleh && <button className="tombol kedua kecil" style={{ alignSelf: "flex-start" }} onClick={() => setUbah(true)}><Plus size={18} /> {q.data ? "Ubah rencana" : "Buat rencana"}</button>}
       </div>
     );
   }
@@ -67,14 +67,14 @@ export function RencanaMurid({ siswaId, boleh }: { siswaId: string; boleh: boole
           {Object.entries(LABEL_MASALAH).map(([k, l]) => <button key={k} type="button" className={"chip" + (d.masalah?.includes(k) ? " terpilih" : "")} onClick={() => tgl(k)}>{l}</button>)}
         </div>
       </div>
-      <label className="isian"><span>Tujuan pembinaan</span><textarea rows={2} value={d.tujuan ?? ""} onChange={(e) => setD({ ...d, tujuan: e.target.value })} placeholder="mis. Kehadiran murid kembali teratur" /></label>
-      <label className="isian"><span>Rencana tindakan</span><textarea rows={3} value={d.rencana ?? ""} onChange={(e) => setD({ ...d, rencana: e.target.value })} placeholder="mis. Konseling mingguan, kunjungan rumah, komunikasi dengan orang tua" /></label>
+      <label className="isian"><span>Tujuan pembinaan</span><textarea rows={2} value={d.tujuan ?? ""} onChange={(e) => setD({ ...d, tujuan: e.target.value })} placeholder="contoh: Kehadiran murid kembali teratur" /></label>
+      <label className="isian"><span>Rencana tindakan</span><textarea rows={3} value={d.rencana ?? ""} onChange={(e) => setD({ ...d, rencana: e.target.value })} placeholder="contoh: Konseling mingguan, kunjungan rumah, komunikasi dengan orang tua" /></label>
       <div className="pilih-chip">
         {(["aktif", "selesai"] as const).map((k) => <button key={k} type="button" className={"chip" + (d.status === k ? " terpilih" : "")} onClick={() => setD({ ...d, status: k })}>{k === "aktif" ? "Aktif" : "Selesai"}</button>)}
       </div>
       <div className="baris-tombol">
         <button className="tombol kedua kecil" onClick={() => { setD(q.data ?? { masalah: [], status: "aktif" }); setUbah(false); }}>Batal</button>
-        <button className="tombol utama kecil" onClick={simpan}>Simpan rencana</button>
+        <button className="tombol utama kecil" onClick={simpan}><Save size={18} /> Simpan rencana</button>
       </div>
     </div>
   );

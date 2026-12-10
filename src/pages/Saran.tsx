@@ -2,11 +2,11 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bug, Lightbulb, HelpCircle, MessageSquareText, Send } from "lucide-react";
+import { Bug, HelpCircle, Lightbulb, MessageSquareText, Save, Send } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { usePengguna } from "../lib/data";
 import { supabase } from "../lib/supabase";
-import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan, useDaring, useToast } from "../components/ui";
+import { IkonLabel, KepalaHalaman, Kosong, Memuat, Pesan, Pilihan, useDaring, useToast } from "../components/ui";
 
 type Jenis = "masalah" | "saran" | "pertanyaan";
 type Status = "baru" | "diproses" | "selesai";
@@ -75,13 +75,11 @@ function FormKirim({ awalHalaman }: { awalHalaman: string }) {
       <label className="isian">
         <span>Ceritakan singkat</span>
         <textarea value={isi} maxLength={2000} placeholder={J.ph} onChange={(e) => setIsi(e.target.value)} />
-        <small>Tulis apa yang ditekan, apa yang terjadi, dan kapan. Jangan menulis kata sandi. Bila ada tangkapan layar, kirim ke operator lewat WhatsApp.</small>
       </label>
       {!daring && <Pesan jenis="peringatan">Sedang tidak ada sinyal. Laporan bisa dikirim setelah tersambung.</Pesan>}
       <button className="tombol utama penuh" disabled={!daring || isi.trim().length < 5 || kirim.isPending} onClick={() => kirim.mutate()}>
         <Send size={20} /> {kirim.isPending ? "Mengirim…" : "Kirim ke operator"}
       </button>
-      <p className="kecil-teks redup" style={{ margin: 0 }}>Jenis HP dan versi aplikasi ikut terkirim otomatis agar masalah mudah dicari.</p>
     </div>
   );
 }
@@ -111,7 +109,7 @@ function Tanggapi({ u }: { u: UmpanBalik }) {
         <span>Tanggapan untuk guru</span>
         <textarea value={tanggapan} maxLength={1000} style={{ minHeight: 64 }} placeholder="Contoh: Sudah diperbaiki, silakan muat ulang aplikasi." onChange={(e) => setTanggapan(e.target.value)} />
       </label>
-      <button className="tombol kedua" disabled={!berubah || simpan.isPending} onClick={() => simpan.mutate()}>{simpan.isPending ? "Menyimpan…" : "Simpan tanggapan"}</button>
+      <button className="tombol kedua" disabled={!berubah || simpan.isPending} onClick={() => simpan.mutate()}><Save size={18} /> {simpan.isPending ? "Menyimpan…" : "Simpan tanggapan"}</button>
     </div>
   );
 }
@@ -166,10 +164,9 @@ export default function Saran() {
       <main className="isi">
         {pengelola && (
           <div className="pilih-chip" role="tablist">
-            <button role="tab" aria-selected={tab === "semua"} className={"chip" + (tab === "semua" ? " terpilih" : "")} onClick={() => setTab("semua")}>
-              Semua laporan{jumlah("baru") ? ` (${jumlah("baru")} baru)` : ""}
+            <button role="tab" aria-selected={tab === "semua"} className={"chip" + (tab === "semua" ? " terpilih" : "")} onClick={() => setTab("semua")}><IkonLabel teks="Semua laporan" />Semua laporan{jumlah("baru") ? ` (${jumlah("baru")} baru)` : ""}
             </button>
-            <button role="tab" aria-selected={tab === "kirim"} className={"chip" + (tab === "kirim" ? " terpilih" : "")} onClick={() => setTab("kirim")}>Kirim laporan</button>
+            <button role="tab" aria-selected={tab === "kirim"} className={"chip" + (tab === "kirim" ? " terpilih" : "")} onClick={() => setTab("kirim")}><IkonLabel teks="Kirim laporan" />Kirim laporan</button>
           </div>
         )}
 

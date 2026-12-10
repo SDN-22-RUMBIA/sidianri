@@ -1,7 +1,29 @@
 // Daftar menu aplikasi per peran (dipakai beranda dan pencarian).
 import type { NamaIkon } from "../components/IkonWarna";
+import { useAuth } from "./auth";
+import { useSekolah } from "./data";
 
-export type ItemMenu = { ke: string; label: string; ikon: NamaIkon; kata?: string };
+export type Grup = "harian" | "rapor" | "murid" | "pimpinan" | "pengaturan" | "bantuan";
+export type ItemMenu = { ke: string; label: string; ikon: NamaIkon; kata?: string; grup?: Grup };
+
+/** Kelompok menu untuk sidebar laptop (urut tampil). */
+export const GRUP: { id: Grup; label: string }[] = [
+  { id: "harian", label: "Kegiatan harian" },
+  { id: "rapor", label: "Penilaian & rapor" },
+  { id: "murid", label: "Kesiswaan" },
+  { id: "pimpinan", label: "Pimpinan" },
+  { id: "pengaturan", label: "Pengaturan" },
+  { id: "bantuan", label: "Bantuan" },
+];
+
+const GRUP_MENU: Record<string, Grup> = {
+  "/absensi": "harian", "/absensi?tab=pengganti": "harian", "/jurnal": "harian", "/kehadiran-guru": "harian", "/kalender": "harian", "/rapat": "harian",
+  "/nilai": "rapor", "/rapor": "rapor", "/sikap": "rapor", "/grafik": "rapor", "/kokurikuler": "rapor", "/p5": "rapor", "/cetak": "rapor",
+  "/kelas": "murid", "/catatan": "murid", "/prestasi": "murid", "/pembinaan": "murid", "/surat": "murid", "/bantuan": "murid",
+  "/pantauan": "pimpinan", "/statistik": "pimpinan", "/pengumuman": "pimpinan", "/rapor-pendidikan": "pimpinan", "/pengaturan/log": "pimpinan",
+  "/pengaturan": "pengaturan", "/pengaturan/kenaikan": "pengaturan", "/periode": "pengaturan",
+  "/saran": "bantuan", "/panduan": "bantuan",
+};
 
 export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boolean; bina: boolean; p5?: boolean; sertifikat?: boolean; raporPendidikan?: boolean; surat?: boolean }): ItemMenu[] {
   const m: ItemMenu[] = [
@@ -37,5 +59,15 @@ export function daftarMenu(o: { isAdmin: boolean; isPimpinan: boolean; wali: boo
     { ke: "/saran", label: "Saran & masalah", ikon: "saran", kata: "lapor masalah error saran usul pertanyaan bantuan uji coba" },
     { ke: "/panduan", label: "Panduan", ikon: "panduan", kata: "bantuan cara" },
   ];
-  return m;
+  return m.map((x) => ({ ...x, grup: GRUP_MENU[x.ke] ?? "bantuan" }));
+}
+
+/** Menu yang boleh dipakai pengguna yang sedang masuk. */
+export function useMenuSaya(): ItemMenu[] {
+  const { profil, isAdmin, isPimpinan, akses } = useAuth();
+  const sekolah = useSekolah();
+  const wali = (akses?.rombel_wali?.length ?? 0) > 0;
+  const bina = isPimpinan || wali || (akses?.jumlah_asuh ?? 0) > 0;
+  const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
+  return daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan, surat: sekolah.data?.modul?.surat });
 }

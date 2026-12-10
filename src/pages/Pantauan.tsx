@@ -3,14 +3,14 @@ import { usePeriodeLihat } from "../lib/periode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
+import { ArrowLeft, Award, Ban, BookOpen, CheckSquare, ClipboardCheck, Eye, FileCheck2, Lock, Send, UserCheck, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAnggota, useMapel, usePengampu, usePengguna, useRombel } from "../lib/data";
-import { geser, hariEfektif, hariIni, keDate } from "../lib/tanggal";
+import { geser, hariEfektif, hariIni, keDate, hariAktif } from "../lib/tanggal";
 import { useHariLibur, useSekolah } from "../lib/data";
 import { tanggalPanjang } from "../lib/format";
 import type { NilaiAkhir, Rapor } from "../lib/types";
-import { Isian, KepalaHalaman, Lembar, Memuat, Pesan, useToast } from "../components/ui";
+import { Isian, KepalaHalaman, Lembar, Memuat, Pesan, UbinStat, useToast } from "../components/ui";
 import { pesanGalat } from "../lib/supabase";
 import { PermintaanKunciPimpinan } from "../components/PermintaanKunciPimpinan";
 import { JurnalGuruPekan } from "../components/JurnalGuruPekan";
@@ -55,9 +55,9 @@ function PerluPerhatian({ kelas, semesterId }: { kelas: { r: { id: string; nama:
           <span style={{ fontSize: 13, fontWeight: 800, color: "var(--oranye-teks)" }}>PERSETUJUAN LISAN</span>
           <span><b>Kelas {k.r.nama}</b> ({k.wali}) menyetujui rapor lewat pakta integritas{k.tglLisan ? `, persetujuan lisan ${tanggalPanjang(k.tglLisan)}` : ""}.</span>
           <div className="baris-tombol">
-            <button className="tombol utama kecil" onClick={() => putuskan(k.r.id, "tahu")}>Tandai sudah tahu</button>
-            <Link className="tombol kedua kecil" to={`/cetak?kelas=${k.r.id}`}>Lihat rapor</Link>
-            <button className="tombol bahaya kecil" onClick={() => setKembali({ id: k.r.id, nama: k.r.nama, aksi: "batalkan" })}>Batalkan</button>
+            <button className="tombol utama kecil" onClick={() => putuskan(k.r.id, "tahu")}><CheckSquare size={18} /> Tandai sudah tahu</button>
+            <Link className="tombol kedua kecil" to={`/cetak?kelas=${k.r.id}`}><Eye size={18} /> Lihat rapor</Link>
+            <button className="tombol bahaya kecil" onClick={() => setKembali({ id: k.r.id, nama: k.r.nama, aksi: "batalkan" })}><Ban size={18} /> Batalkan</button>
           </div>
         </div>
       ))}
@@ -70,17 +70,17 @@ function PerluPerhatian({ kelas, semesterId }: { kelas: { r: { id: string; nama:
               onClick={async () => { if (await tanya({ judul: `Setujui rapor kelas ${k.r.nama}?`, isi: "Rapor terkunci dan siap dicetak dengan nama dan NIP Bapak/Ibu.", ya: "Setujui" })) putuskan(k.r.id, "setujui"); }}>
               Setujui
             </button>
-            <Link className="tombol kedua kecil" to={`/cetak?kelas=${k.r.id}`}>Lihat rapor</Link>
-            <button className="tombol bahaya kecil" onClick={() => setKembali({ id: k.r.id, nama: k.r.nama, aksi: "kembalikan" })}>Kembalikan</button>
+            <Link className="tombol kedua kecil" to={`/cetak?kelas=${k.r.id}`}><Eye size={18} /> Lihat rapor</Link>
+            <button className="tombol bahaya kecil" onClick={() => setKembali({ id: k.r.id, nama: k.r.nama, aksi: "kembalikan" })}><ArrowLeft size={18} /> Kembalikan</button>
           </div>
         </div>
       ))}
       {kembali && (
         <Lembar judul={`${kembali.aksi === "kembalikan" ? "Kembalikan" : "Batalkan persetujuan"} rapor kelas ${kembali.nama}`} tutup={() => setKembali(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setKembali(null)}>Batal</button>
-            <button className="tombol hapus" onClick={() => { putuskan(kembali.id, kembali.aksi, catatan); setKembali(null); setCatatan(""); }}>Kirim ke wali kelas</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setKembali(null)}><X size={18} /> Batal</button>
+            <button className="tombol hapus" onClick={() => { putuskan(kembali.id, kembali.aksi, catatan); setKembali(null); setCatatan(""); }}><Send size={18} /> Kirim ke wali kelas</button></>}>
           <Pesan>Rapor kembali menjadi draf supaya wali kelas bisa memperbaiki, lalu mengajukan lagi.</Pesan>
-          <Isian label="Apa yang perlu diperbaiki?" value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="mis. catatan wali kelas nomor 5 dan 12 masih sama" />
+          <Isian label="Apa yang perlu diperbaiki?" value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="contoh: catatan wali kelas nomor 5 dan 12 masih sama" />
         </Lembar>
       )}
     </div>
@@ -104,7 +104,6 @@ function TtdDigital() {
     <div className="kartu" style={{ gap: 6 }}>
       <label className="saklar"><input type="checkbox" checked={Boolean(d.ttd_digital)} onChange={(e) => ubah(e.target.checked)} />
         <span><strong>Tanda tangan digital</strong> · cetak gambar tanda tangan dan stempel kepala sekolah di rapor, surat, sertifikat, dan laporan</span></label>
-      <p className="kecil-teks redup" style={{ margin: 0 }}>Gambarnya diunggah operator di Pengaturan → Profil sekolah. Matikan bila dokumen akan ditandatangani basah.</p>
     </div>
   );
 }
@@ -193,7 +192,7 @@ export default function Pantauan() {
   const sisaHari = semester?.kunci_otomatis ? Math.ceil((keDate(semester.kunci_otomatis).getTime() - keDate(hari).getTime()) / 86400000) : null;
   const semuaNilai = (data.data?.nilai ?? []).filter((n) => n.nilai !== null);
   const rataSekolah = semuaNilai.length ? semuaNilai.reduce((a, b) => a + (b.nilai as number), 0) / semuaNilai.length : null;
-  const hariPekan = data.data ? hariEfektif(data.data.senin, hari, sekolah.data?.hari_sekolah ?? 6, new Set((libur.data ?? []).map((l) => l.tanggal))) : [];
+  const hariPekan = data.data ? hariEfektif(data.data.senin, hari, hariAktif(sekolah.data), new Set((libur.data ?? []).map((l) => l.tanggal))) : [];
   const slotJurnal = hariPekan.length * kelas.length;
   const terisiJurnal = data.data ? kelas.reduce((n, k) => n + hariPekan.filter((t) => data.data!.jurnalPekan.has(`${k.r.id}|${t}`)).length, 0) : 0;
   const maks = Math.max(...kelas.map((k) => k.rata), 1);
@@ -217,19 +216,12 @@ export default function Pantauan() {
         <TtdDigital />
         {data.isLoading || rombel.isLoading ? <Memuat /> : (
           <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-              {[
-                ["Rata-rata nilai sekolah", rataSekolah ? rataSekolah.toFixed(1).replace(".", ",") : "–"],
-                ["Kehadiran murid", data.data?.total ? `${(data.data.hadir / data.data.total * 100).toFixed(1).replace(".", ",")}%` : "–"],
-                ["Rapor selesai", `${kelas.filter((k) => k.final).length} dari ${kelas.length} kelas`],
-                ["Absensi hari ini", `${kelas.filter((k) => k.absenHariIni).length} dari ${kelas.length} kelas`],
-                ["Jurnal terisi pekan ini", slotJurnal ? `${persen(terisiJurnal, slotJurnal)}%` : "–"],
-              ].map(([a, b]) => (
-                <div key={a} className="kartu" style={{ gap: 2 }}>
-                  <span className="redup kecil-teks">{a}</span>
-                  <span style={{ fontSize: 26, fontWeight: 800 }}>{b}</span>
-                </div>
-              ))}
+            <div className="kisi-statistik">
+              <UbinStat ikon={Award} warna="biru" nilai={rataSekolah ? rataSekolah.toFixed(1).replace(".", ",") : "–"} label="Rata-rata nilai sekolah" />
+              <UbinStat ikon={UserCheck} warna="hijau" nilai={data.data?.total ? `${(data.data.hadir / data.data.total * 100).toFixed(1).replace(".", ",")}%` : "–"} label="Kehadiran murid" />
+              <UbinStat ikon={FileCheck2} warna="ungu" nilai={`${kelas.filter((k) => k.final).length}/${kelas.length}`} label="Kelas rapor selesai" />
+              <UbinStat ikon={ClipboardCheck} warna="oranye" nilai={`${kelas.filter((k) => k.absenHariIni).length}/${kelas.length}`} label="Kelas sudah absen hari ini" />
+              <UbinStat ikon={BookOpen} warna="teal" nilai={slotJurnal ? `${persen(terisiJurnal, slotJurnal)}%` : "–"} label="Jurnal terisi pekan ini" />
             </div>
 
             {semester && <PerluPerhatian kelas={kelas} semesterId={semester.id} />}

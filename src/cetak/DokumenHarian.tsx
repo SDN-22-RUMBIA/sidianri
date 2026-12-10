@@ -1,8 +1,8 @@
 // Daftar hadir bulanan, blangko daftar hadir, dan rekap jurnal mengajar (siap cetak).
 import { AreaTtd } from "./DokumenRapor";
 import { Kop } from "../components/Kop";
-import { tanggalPanjang } from "../lib/format";
-import { keDate } from "../lib/tanggal";
+import { judulNomor, nomorMurid, tanggalPanjang } from "../lib/format";
+import { hariAktif, hariAktifBelajar, keDate } from "../lib/tanggal";
 import type { MuridKelas } from "../lib/kelas";
 import type { Absensi, Jurnal, Rombel, Sekolah, Semester, TahunAjaran } from "../lib/types";
 
@@ -45,10 +45,7 @@ export function DaftarHadir({ k, absensi, blangko }: { k: KonteksHarian; absensi
   const [y, m] = k.bulan.split("-").map(Number);
   const jumlahHari = new Date(y, m, 0).getDate();
   const hari = Array.from({ length: jumlahHari }, (_, i) => `${k.bulan}-${String(i + 1).padStart(2, "0")}`);
-  const tidakEfektif = (t: string) => {
-    const h = keDate(t).getDay();
-    return h === 0 || (k.sekolah.hari_sekolah === 5 && h === 6) || k.libur.has(t);
-  };
+  const tidakEfektif = (t: string) => !hariAktifBelajar(t, hariAktif(k.sekolah), k.libur);
   const peta = new Map(absensi.map((a) => [`${a.siswa_id}|${a.tanggal}`, a.status]));
   const tandai = (s: string) => (s === "H" ? "•" : s);
   return (
@@ -141,7 +138,7 @@ export function RekapJurnal({ k, jurnal, namaMapel, namaGuru }: { k: KonteksHari
 
 export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tanggal }: {
   sekolah: Sekolah; tahunAjaran: TahunAjaran; denganKop: boolean; tempat: string; tanggal: string | null;
-  baris: { tanggal: string; nama: string; nisn: string | null; jk: string | null; kelas: string; jenis: string; sekolah_lain: string | null; alasan: string | null; nomor_surat: string | null }[];
+  baris: { tanggal: string; nama: string; nisn: string | null; nis?: string | null; jk: string | null; kelas: string; jenis: string; sekolah_lain: string | null; alasan: string | null; nomor_surat: string | null }[];
 }) {
   const label = { masuk: "Masuk", pindah: "Pindah", keluar: "Keluar" } as Record<string, string>;
   return (
@@ -151,12 +148,12 @@ export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tan
       <div style={{ textAlign: "center", marginBottom: "3mm" }}>{sekolah.nama} · Tahun Pelajaran {tahunAjaran.nama}</div>
       <table className="tabel-cetak">
         <thead>
-          <tr><th>No</th><th>Tanggal</th><th>Nama Murid</th><th>NISN</th><th>L/P</th><th>Kelas</th><th>Mutasi</th><th>Sekolah asal/tujuan</th><th>Alasan</th><th>Nomor surat</th></tr>
+          <tr><th>No</th><th>Tanggal</th><th>{judulNomor(baris)}</th><th>Nama Murid</th><th>L/P</th><th>Kelas</th><th>Mutasi</th><th>Sekolah asal/tujuan</th><th>Alasan</th><th>Nomor surat</th></tr>
         </thead>
         <tbody>
           {baris.length === 0 ? <tr><td colSpan={10} className="tengah">Belum ada mutasi pada tahun pelajaran ini</td></tr> : baris.map((b, i) => (
             <tr key={i}>
-              <td className="tengah">{i + 1}</td><td style={{ whiteSpace: "nowrap" }}>{tanggalPanjang(b.tanggal)}</td><td>{b.nama}</td><td>{b.nisn ?? "-"}</td>
+              <td className="tengah">{i + 1}</td><td style={{ whiteSpace: "nowrap" }}>{tanggalPanjang(b.tanggal)}</td><td>{nomorMurid(b).nilai}</td><td>{b.nama}</td>
               <td className="tengah">{b.jk ?? "-"}</td><td className="tengah">{b.kelas || "-"}</td><td>{label[b.jenis] ?? b.jenis}</td>
               <td>{b.sekolah_lain ?? "-"}</td><td>{b.alasan ?? "-"}</td><td>{b.nomor_surat ?? "-"}</td>
             </tr>

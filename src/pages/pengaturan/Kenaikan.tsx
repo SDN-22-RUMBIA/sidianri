@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, GraduationCap, PlayCircle } from "lucide-react";
+import { ArrowRight, Copy, GraduationCap, PlayCircle, Plus } from "lucide-react";
 import { useRombel, useSiswa, useTahunAjaran } from "../../lib/data";
 import { normalRombel } from "../../lib/kolomSiswa";
 import { urutNama } from "../../lib/format";
@@ -155,9 +155,9 @@ export default function Kenaikan() {
             <Pilihan label="Ke tahun pelajaran" nilai={baruId} ubah={(v) => { setBaruId(v); setUbah({}); setHasil(null); }} kosong="— Pilih —"
               pilihan={(ta.data ?? []).filter((t) => t.id !== lamaId).map((t) => ({ nilai: t.id, label: t.nama }))} />
           </div>
-          {!baru && <button className="tombol kedua" onClick={buatTahunBaru}>Buat tahun pelajaran {lama ? `${Number(lama.nama.slice(0, 4)) + 1}/${Number(lama.nama.slice(0, 4)) + 2}` : "baru"}</button>}
+          {!baru && <button className="tombol kedua" onClick={buatTahunBaru}><Plus size={18} /> Buat tahun pelajaran {lama ? `${Number(lama.nama.slice(0, 4)) + 1}/${Number(lama.nama.slice(0, 4)) + 2}` : "baru"}</button>}
           {baru && rBaru.length === 0 && (
-            <button className="tombol kedua" onClick={salinRombel} disabled={!rLama.length}>Salin susunan rombel {lama?.nama} ke {baru.nama}</button>
+            <button className="tombol kedua" onClick={salinRombel} disabled={!rLama.length}><Copy size={18} /> Salin susunan rombel {lama?.nama} ke {baru.nama}</button>
           )}
           {baru && rBaru.length > 0 && <p className="kecil-teks redup">{rBaru.length} rombel di {baru.nama}: {rBaru.map((r) => r.nama).join(", ")}. <Link to="/pengaturan/rombel">Atur rombel dan wali kelas</Link></p>}
         </div>

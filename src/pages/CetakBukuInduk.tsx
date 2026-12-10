@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { marginSekolah, teksMargin } from "../lib/halaman";
 import { AreaTtd } from "../cetak/DokumenRapor";
 import { useParams } from "react-router-dom";
-import { Printer } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useBukuInduk, type KolomRiwayat } from "../lib/bukuInduk";
 import { useSekolah } from "../lib/data";
 import { useGambar } from "../lib/gambar";
@@ -11,6 +11,7 @@ import { LABEL_TINGKAT, type Sekolah } from "../lib/types";
 import { Kop } from "../components/Kop";
 import { KepalaHalaman, Memuat, Pilihan } from "../components/ui";
 import "../cetak/cetak.css";
+import { JendelaCetak } from "../components/JendelaCetak";
 
 const UKURAN = { F4: [215, 330], A4: [210, 297] } as const;
 const KEPUTUSAN = { naik: "Naik", tinggal: "Tinggal", lulus: "Lulus" } as const;
@@ -32,18 +33,11 @@ export default function CetakBukuInduk() {
   const foto = useGambar(data?.siswa.foto_path);
   const [kertas, setKertas] = useState<"F4" | "A4">("F4");
   const [kop, setKop] = useState(true);
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [lihat, setLihat] = useState(false);
   const margin = teksMargin(marginSekolah(sekolah.data, 15));
   const [w, h] = UKURAN[kertas];
 
   useEffect(() => { if (sekolah.data) setKertas(sekolah.data.kertas); }, [sekolah.data]);
-  useLayoutEffect(() => {
-    const hitung = () => setZoom(Math.min(1, ((wadah.current?.clientWidth ?? 800) - 32) / ((w / 25.4) * 96)));
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  }, [w]);
   useEffect(() => {
     const el = document.createElement("style");
     el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
@@ -70,11 +64,11 @@ export default function CetakBukuInduk() {
               pilihan={[{ nilai: "F4", label: "F4 (21,5 × 33 cm)" }, { nilai: "A4", label: "A4 (21 × 29,7 cm)" }]} />
           </div>
           <label className="saklar"><input type="checkbox" checked={kop} onChange={(e) => setKop(e.target.checked)} />Tampilkan kop sekolah</label>
-          <button className="tombol utama" onClick={() => window.print()}><Printer size={20} /> Cetak / simpan PDF</button>
+          <button className="tombol utama" onClick={() => setLihat(true)}><Eye size={20} /> Pratinjau & cetak</button>
         </div>
-        <div ref={wadah}>
-          <div className="pratinjau">
-            <div className="area-cetak" style={{ zoom, ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
+        <div>
+          {lihat && (
+          <JendelaCetak judul={`Pratinjau: Buku induk · ${s.nama}`} kertas={kertas} lanskap={false} tutup={() => setLihat(false)} gaya={{ ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
               <section className="halaman-cetak">
                 {kop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>}
                 <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt" }}>LEMBAR BUKU INDUK MURID</div>
@@ -163,8 +157,8 @@ export default function CetakBukuInduk() {
                   </div>
                 </div>
               </section>
-            </div>
-          </div>
+          </JendelaCetak>
+          )}
         </div>
       </main>
     </>

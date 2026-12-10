@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, BookMarked, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, BookMarked, Plus, Save, Trash2, X } from "lucide-react";
 import { useMapel } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import type { Mapel } from "../../lib/types";
@@ -34,11 +34,11 @@ function FormMapel({ m, urutanBaru, tutup }: { m?: Mapel; urutanBaru: number; tu
 
   return (
     <Lembar judul={m ? m.nama : "Mapel baru"} tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan}>Simpan</button></>}>
-      <Isian label="Nama mata pelajaran" value={d.nama ?? ""} onChange={(e) => setD({ ...d, nama: e.target.value })} bantuan="Tercetak di rapor" />
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button></>}>
+      <Isian label="Nama mata pelajaran" value={d.nama ?? ""} onChange={(e) => setD({ ...d, nama: e.target.value })} />
       <div className="kisi-isian tiga">
         <Isian label="Kode" value={d.kode ?? ""} onChange={(e) => setD({ ...d, kode: e.target.value.toUpperCase() })} />
-        <Isian label="Singkatan" value={d.singkatan ?? ""} onChange={(e) => setD({ ...d, singkatan: e.target.value })} bantuan="Untuk leger" />
+        <Isian label="Singkatan" value={d.singkatan ?? ""} onChange={(e) => setD({ ...d, singkatan: e.target.value })} />
         <Isian label="KKTP bawaan" type="number" min={0} max={100} value={d.kktp ?? 70} onChange={(e) => setD({ ...d, kktp: Number(e.target.value) })} />
       </div>
       <Pilihan label="Kelompok" nilai={d.kelompok} ubah={(v) => setD({ ...d, kelompok: v as Mapel["kelompok"] })}
@@ -55,7 +55,7 @@ function FormMapel({ m, urutanBaru, tutup }: { m?: Mapel; urutanBaru: number; tu
         </div>
       </div>
       <label className="saklar"><input type="checkbox" checked={d.aktif} onChange={(e) => setD({ ...d, aktif: e.target.checked })} />Mapel aktif</label>
-      {m && <button className="tombol bahaya" onClick={hapus}>Hapus mapel</button>}
+      {m && <button className="tombol bahaya" onClick={hapus}><Trash2 size={18} /> Hapus mapel</button>}
     </Lembar>
   );
 }

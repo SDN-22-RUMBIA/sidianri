@@ -3,7 +3,7 @@ import { useSekolah } from "../lib/data";
 import type { ReactNode } from "react";
 import { teksKeputusan } from "../lib/keputusan";
 import { useGambar } from "../lib/gambar";
-import { romawi, tanggalPanjang } from "../lib/format";
+import { judulNomor, nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import type { MapelKelas, MuridKelas } from "../lib/kelas";
 import type { Ekskul, NilaiAkhir, NilaiEkskul, Rapor, Rombel, Sekolah, Semester, TahunAjaran } from "../lib/types";
 import { Kop } from "../components/Kop";
@@ -23,7 +23,13 @@ export interface KonteksRapor {
   tempat: string;
   tanggal: string | null;
   denganKop: boolean;
+  /** cetak nilai di bawah KKTP dengan warna merah */
+  tandaiMerah?: boolean;
 }
+
+/** Gaya sel nilai: merah bila di bawah KKTP dan pilihan tandai merah menyala. */
+export const gayaNilai = (k: Pick<KonteksRapor, "tandaiMerah">, v: number | null | undefined, kktp: number) =>
+  k.tandaiMerah && v !== null && v !== undefined && v < kktp ? { color: "#C62828", fontWeight: 700 } : undefined;
 
 const strip = (v?: string | number | null) => (v === null || v === undefined || v === "" ? "-" : String(v));
 const ANGKA_KATA = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam"];
@@ -101,8 +107,8 @@ export function Sampul({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
           <div style={kotak}>{s.nama.toUpperCase()}</div>
         </div>
         <div>
-          <div style={{ fontSize: "12pt" }}>NISN / NIS</div>
-          <div style={kotak}>{strip(s.nisn)} / {strip(s.nis)}</div>
+          <div style={{ fontSize: "12pt" }}>{nomorMurid(s).label}</div>
+          <div style={kotak}>{nomorMurid(s).nilai}</div>
         </div>
         <div style={{ marginTop: "18mm", fontSize: "14pt", fontWeight: 700 }}>{k.sekolah.nama.toUpperCase()}</div>
         <div style={{ fontSize: "12pt", fontWeight: 700, lineHeight: 1.4 }}>KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH<br />REPUBLIK INDONESIA</div>
@@ -117,7 +123,7 @@ export function Identitas({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const p = pejabat(k, s);
   const baris: [string, string, ReactNode][] = [
     ["1.", "Nama Lengkap Murid", s.nama],
-    ["2.", "NISN / NIS", `${strip(s.nisn)} / ${strip(s.nis)}`],
+    ["2.", nomorMurid(s).label, nomorMurid(s).nilai],
     ["3.", "Tempat, Tanggal Lahir", `${strip(s.tempat_lahir)}, ${s.tanggal_lahir ? tanggalPanjang(s.tanggal_lahir) : "-"}`],
     ["4.", "Jenis Kelamin", s.jk === "L" ? "Laki-laki" : s.jk === "P" ? "Perempuan" : "-"],
     ["5.", "Agama", strip(s.agama)],
@@ -162,7 +168,7 @@ export function Identitas({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
 
 function KepalaLaporan({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const kiri: [string, string][] = [
-    ["Nama Murid", s.nama], ["NISN / NIS", `${strip(s.nisn)} / ${strip(s.nis)}`], ["Sekolah", k.sekolah.nama],
+    ["Nama Murid", s.nama], [nomorMurid(s).label, nomorMurid(s).nilai], ["Sekolah", k.sekolah.nama],
     ["Alamat", [k.sekolah.alamat, k.sekolah.desa, `Kec. ${k.sekolah.kecamatan ?? "-"}`, `Kab. ${k.sekolah.kabupaten ?? "-"}`].filter(Boolean).join(", ")],
   ];
   const kanan: [string, string][] = [
@@ -207,7 +213,7 @@ export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
             const n = k.nilai.find((x) => x.siswa_id === s.id && x.mapel_id === m.id);
             return (
               <tr key={m.id}>
-                <td className="tengah">{i + 1}</td><td>{m.nama}</td><td className="tengah">{strip(n?.nilai)}</td>
+                <td className="tengah">{i + 1}</td><td>{m.nama}</td><td className="tengah" style={gayaNilai(k, n?.nilai, m.kktpEfektif)}>{strip(n?.nilai)}</td>
                 <td style={{ textAlign: "justify" }}>{n?.capaian ?? ""}</td>
               </tr>
             );
@@ -307,7 +313,7 @@ export function Grafik({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
           return (
             <g key={d.m.id}>
               {d.nilai !== null && <rect x={x0} y={y(d.nilai)} width={lb} height={y(0) - y(d.nilai)} fill="#1E5AA8" />}
-              {d.nilai !== null && <text x={x0 + lb / 2} y={y(d.nilai) - 3} fontSize={10} textAnchor="middle" fill="#000">{d.nilai}</text>}
+              {d.nilai !== null && <text x={x0 + lb / 2} y={y(d.nilai) - 3} fontSize={10} textAnchor="middle" fill={k.tandaiMerah && d.nilai < d.m.kktpEfektif ? "#C62828" : "#000"} fontWeight={k.tandaiMerah && d.nilai < d.m.kktpEfektif ? 700 : 400}>{d.nilai}</text>}
               <rect x={x0 + lb + 2} y={y(d.rata)} width={lb} height={y(0) - y(d.rata)} fill="#FFB52E" />
               <text x={x0 + lb + 2 + lb / 2} y={y(d.rata) - 3} fontSize={10} textAnchor="middle" fill="#000">{Math.round(d.rata)}</text>
               <text x={kiri + i * lebarKel + lebarKel / 2} y={H - bawah + 16} fontSize={11} textAnchor="middle" fill="#000">{d.label}</text>
@@ -372,7 +378,7 @@ export function Leger({ k }: { k: KonteksRapor }) {
       <table className="tabel-cetak leger">
         <thead>
           <tr>
-            <th rowSpan={2}>No</th><th rowSpan={2}>Nama Murid</th><th rowSpan={2}>NISN</th>
+            <th rowSpan={2}>No</th><th rowSpan={2}>{judulNomor(k.semuaMurid)}</th><th rowSpan={2}>Nama Murid</th>
             <th colSpan={k.mapel.length}>Nilai Akhir</th>
             <th rowSpan={2}>Jml</th><th rowSpan={2}>Rata</th><th rowSpan={2}>Rank</th><th colSpan={3}>Ketidakhadiran</th><th rowSpan={2}>Ekstrakurikuler</th>
           </tr>
@@ -384,8 +390,8 @@ export function Leger({ k }: { k: KonteksRapor }) {
         <tbody>
           {baris.map((b, i) => (
             <tr key={b.s.id}>
-              <td className="tengah">{b.s.no_absen ?? i + 1}</td><td style={{ whiteSpace: "nowrap" }}>{b.s.nama}</td><td>{b.s.nisn ?? "-"}</td>
-              {b.n.map((v, j) => <td key={j} className="tengah">{strip(v)}</td>)}
+              <td className="tengah">{b.s.no_absen ?? i + 1}</td><td>{nomorMurid(b.s).nilai}</td><td style={{ whiteSpace: "nowrap" }}>{b.s.nama}</td>
+              {b.n.map((v, j) => <td key={j} className="tengah" style={gayaNilai(k, v, k.mapel[j].kktpEfektif)}>{strip(v)}</td>)}
               <td className="tengah">{b.jumlah || "-"}</td><td className="tengah">{b.rata ? b.rata.toFixed(1).replace(".", ",") : "-"}</td>
               <td className="tengah">{rank(b.s.id) ?? "-"}</td>
               <td className="tengah">{b.r?.sakit || "-"}</td><td className="tengah">{b.r?.izin || "-"}</td><td className="tengah">{b.r?.alpa || "-"}</td>
@@ -394,12 +400,12 @@ export function Leger({ k }: { k: KonteksRapor }) {
           ))}
           <tr>
             <td colSpan={3} style={{ fontWeight: 700 }}>Rata-rata kelas</td>
-            {rataMapel.map((v, j) => <td key={j} className="tengah">{v !== null ? v.toFixed(1).replace(".", ",") : "-"}</td>)}
+            {rataMapel.map((v, j) => <td key={j} className="tengah" style={gayaNilai(k, v, k.mapel[j].kktpEfektif)}>{v !== null ? v.toFixed(1).replace(".", ",") : "-"}</td>)}
             <td colSpan={7} />
           </tr>
         </tbody>
       </table>
-      <div style={{ fontSize: "8.5pt", marginTop: "1.5mm" }}>Predikat ekstrakurikuler: SB = Sangat Baik, B = Baik, C = Cukup, PB = Perlu Bimbingan.</div>
+      <div style={{ fontSize: "8.5pt", marginTop: "1.5mm" }}>Predikat ekstrakurikuler: SB = Sangat Baik, B = Baik, C = Cukup, PB = Perlu Bimbingan.{k.tandaiMerah ? " Angka merah = di bawah KKTP." : ""}</div>
       {p && (
         <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "space-between", marginTop: "6mm" }}>
           <TandaTangan atas="Mengetahui," jabatan="Kepala Sekolah," nama={p.kepsekNama} nip={p.kepsekNip} />

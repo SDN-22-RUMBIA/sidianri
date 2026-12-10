@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import "../cetak/cetak.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { Copy, Link2, MessageCircle, Printer, QrCode, Undo2 } from "lucide-react";
+import { Copy, Link2, MessageCircle, Printer, QrCode, Undo2, X } from "lucide-react";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { bukaWa, nomorOrtu, salamPembuka } from "../lib/wa";
 import { tanggalPanjang } from "../lib/format";
@@ -90,7 +90,6 @@ export function TautanOrtu({ r, semester, murid, sekolahNama }: { r: Rombel; sem
   return (
     <div className="kartu" style={{ gap: 10 }}>
       <h2 style={{ margin: 0, display: "flex", gap: 8, alignItems: "center" }}><Link2 size={20} color="var(--biru)" /> Rapor untuk orang tua (tautan/QR)</h2>
-      <p className="kecil-teks redup" style={{ margin: 0 }}>Orang tua membuka rapor di HP tanpa akun. Tautan berlaku 60 hari dan bisa dicabut. Hanya nilai, deskripsi, ekskul, kehadiran, dan catatan wali yang tampil.</p>
       <div className="baris-tombol">
         <button className="tombol utama kecil" onClick={buatSemua}><Link2 size={18} /> Buat tautan semua murid</button>
         {adaTautan.length > 0 && <button className="tombol kedua kecil" onClick={() => setKartu(true)}><Printer size={18} /> Cetak kartu QR</button>}
@@ -128,8 +127,7 @@ export function TautanOrtu({ r, semester, murid, sekolahNama }: { r: Rombel; sem
       )}
       {kartu && (
         <Lembar judul="Kartu QR rapor" tutup={() => setKartu(false)} lebar
-          kaki={<><button className="tombol kedua" onClick={() => setKartu(false)}>Tutup</button><button className="tombol utama" onClick={() => window.print()}><Printer size={18} /> Cetak</button></>}>
-          <p className="kecil-teks redup">Gunting per kartu dan bagikan bersama rapor cetak.</p>
+          kaki={<><button className="tombol kedua" onClick={() => setKartu(false)}><X size={18} /> Tutup</button><button className="tombol utama" onClick={() => window.print()}><Printer size={18} /> Cetak</button></>}>
           {isiKartu}
           {createPortal(<div className="area-cetak hanya-cetak">{isiKartu}</div>, document.body)}
         </Lembar>

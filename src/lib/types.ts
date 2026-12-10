@@ -47,6 +47,8 @@ export interface Sekolah {
   kop_garis: "tunggal" | "ganda" | "tanpa";
   kertas: "A4" | "F4";
   hari_sekolah: 5 | 6;
+  /** hari aktif belajar per pekan, 1 = Senin … 7 = Minggu (null = ikut hari_sekolah) */
+  hari_aktif?: number[] | null;
   margin_mm: number;
   modul: Record<string, boolean>;
   format_nomor_sertifikat: string;
@@ -254,6 +256,8 @@ export interface HariLibur {
   id: string;
   tanggal: string;
   keterangan: string;
+  /** libur = libur nasional/sekolah; tidak_efektif = sekolah buka tetapi tidak ada kegiatan belajar */
+  jenis?: "libur" | "tidak_efektif";
 }
 
 export interface Jurnal {
@@ -474,8 +478,12 @@ export interface NilaiKokurikuler {
   capaian: Capaian;
 }
 
-export type JenisAgenda = "kegiatan" | "ujian" | "rapat" | "rapor" | "lainnya";
-export const LABEL_AGENDA: Record<JenisAgenda, string> = { kegiatan: "Kegiatan", ujian: "Ujian/asesmen", rapat: "Rapat", rapor: "Pembagian rapor", lainnya: "Lainnya" };
+export type JenisAgenda = "kegiatan" | "ujian" | "rapat" | "rapor" | "upacara" | "peringatan" | "kokurikuler" | "lomba" | "pelatihan" | "mpls" | "ekskul" | "supervisi" | "lainnya";
+export const LABEL_AGENDA: Record<JenisAgenda, string> = {
+  kegiatan: "Kegiatan sekolah", ujian: "Ujian/asesmen", rapat: "Rapat", rapor: "Pembagian rapor", upacara: "Upacara",
+  peringatan: "Peringatan hari besar", kokurikuler: "Kokurikuler/projek", lomba: "Lomba", pelatihan: "Pelatihan/KKG",
+  mpls: "MPLS", ekskul: "Ekstrakurikuler", supervisi: "Supervisi/kunjungan", lainnya: "Lainnya",
+};
 export interface Agenda {
   id: string;
   mulai: string;
@@ -483,6 +491,7 @@ export interface Agenda {
   judul: string;
   jenis: JenisAgenda;
   keterangan: string | null;
+  warna?: string | null;
   dibuat_oleh: string | null;
 }
 

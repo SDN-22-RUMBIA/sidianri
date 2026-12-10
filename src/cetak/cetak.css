@@ -49,3 +49,51 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
 }
+
+/* ── Jendela pratinjau cetak (layar penuh, gelap) ── */
+.jendela-cetak { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: rgba(9, 18, 36, .82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: jc-muncul .18s ease; }
+@keyframes jc-muncul { from { opacity: 0; } to { opacity: 1; } }
+.jc-kepala { flex: none; display: flex; align-items: center; gap: 16px; padding: calc(14px + env(safe-area-inset-top)) 20px 14px 28px; background: #1d1f24; color: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.35); flex-wrap: wrap; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+.jc-judul { flex: 1; min-width: 220px; }
+.jc-judul h2 { font-size: 21px; font-weight: 800; margin: 0; color: #fff; }
+.jc-sub { font-size: 14px; color: #c7ccd6; margin-top: 2px; }
+.jc-aksi { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.jc-tombol { position: relative; width: 50px; height: 50px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: #2b2e35; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, transform .1s; }
+.jc-tombol:hover { background: #3a3e47; }
+.jc-tombol:active { transform: scale(.95); }
+.jc-tombol:disabled { opacity: .45; cursor: not-allowed; }
+.jc-tombol.hijau { background: #1e9e5a; border-color: #1e9e5a; }
+.jc-tombol.hijau:hover { background: #22b066; }
+.jc-tombol.biru { background: #2563eb; border-color: #2563eb; width: auto; padding: 0 18px; gap: 8px; font-weight: 800; font-size: 15px; }
+.jc-tombol.biru:hover { background: #3b74f0; }
+.jc-tombol .jc-label { display: none; }
+.jc-tombol.biru .jc-label { display: inline; }
+.jc-tombol:not(.biru):hover .jc-label { display: block; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #000; color: #fff; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px; z-index: 5; pointer-events: none; }
+.jc-zoom { display: flex; align-items: center; height: 50px; border-radius: 14px; background: #2b2e35; border: 1px solid rgba(255,255,255,.14); overflow: hidden; }
+.jc-zoom button { height: 100%; min-width: 40px; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 14px; }
+.jc-zoom button:hover { background: #3a3e47; }
+.jc-zoom .jc-persen { min-width: 56px; }
+.jc-tutup { width: 50px; height: 50px; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 14px; }
+.jc-tutup:hover { background: rgba(255,255,255,.1); }
+.jc-badan { flex: 1; min-height: 0; overflow: auto; padding: 28px 24px 60px; }
+.jc-kertas.pratinjau { background: none; padding: 0; border-radius: 0; overflow: visible; width: max-content; min-width: 100%; }
+.jc-kertas .halaman-cetak { margin: 0 auto 26px !important; box-shadow: 0 10px 40px rgba(0,0,0,.5) !important; }
+@media (max-width: 700px) {
+  .jc-kepala { padding: calc(10px + env(safe-area-inset-top)) 12px 10px 16px; gap: 10px; }
+  .jc-judul h2 { font-size: 17px; }
+  .jc-sub { font-size: 12.5px; }
+  .jc-tombol, .jc-zoom, .jc-tutup { height: 44px; }
+  .jc-tombol { width: 44px; }
+  .jc-zoom button:last-child { display: none; }
+  .jc-badan { padding: 14px 8px 40px; }
+}
+@media print {
+  .jendela-cetak { position: static !important; display: block !important; background: none !important; backdrop-filter: none !important; animation: none !important; }
+  .jc-kepala { display: none !important; }
+  .jc-badan { overflow: visible !important; padding: 0 !important; }
+  .jc-kertas.pratinjau { width: auto !important; min-width: 0 !important; }
+}
+.kalender-cetak { table-layout: fixed; }
+.kalender-cetak td { height: 21mm; padding: 1mm 1.2mm !important; vertical-align: top; }
+.kalender-cetak th { padding: 1.2mm !important; font-size: 10pt !important; }
+.kalender-cetak .kc-item { font-size: 7.5pt; line-height: 1.2; border-radius: 1mm; padding: 0.3mm 1mm; margin-top: 0.6mm; overflow: hidden; }

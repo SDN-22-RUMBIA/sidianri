@@ -1,6 +1,6 @@
 // Kabar ke orang tua lewat WhatsApp (wa.me, tanpa biaya): undangan, prestasi, atau pesan umum. Bukan untuk pembinaan.
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useSekolah } from "../lib/data";
 import { tanggalPanjang } from "../lib/format";
@@ -34,7 +34,7 @@ export function KabarOrtu({ murid, kelas }: { murid: Pick<Siswa, "id" | "nama" |
       <button className="tombol wa" onClick={() => setBuka(true)}><MessageCircle size={20} /> Kabari orang tua</button>
       {buka && (
         <Lembar judul="Kabari orang tua lewat WhatsApp" tutup={() => setBuka(false)}
-          kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}>Tutup</button>
+          kaki={<><button className="tombol kedua" onClick={() => setBuka(false)}><X size={18} /> Tutup</button>
             <button className="tombol wa" disabled={!s} onClick={() => bukaWa(teks, s ? nomorOrtu(s) : null)}><MessageCircle size={20} /> Buka WhatsApp</button></>}>
           <Pilihan label="Murid" nilai={d.sid} ubah={(v) => setD({ ...d, sid: v })} kosong="— Pilih murid —"
             pilihan={murid.map((m) => ({ nilai: m.id, label: m.nama + (nomorOrtu(m) ? "" : " (nomor ortu belum ada)") }))} />
@@ -49,16 +49,15 @@ export function KabarOrtu({ murid, kelas }: { murid: Pick<Siswa, "id" | "nama" |
                 <Isian label="Tanggal" type="date" value={d.tanggal} onChange={(e) => setD({ ...d, tanggal: e.target.value })} />
                 <Isian label="Pukul (WITA)" value={d.jam} onChange={(e) => setD({ ...d, jam: e.target.value })} />
               </div>
-              <Isian label="Tempat" value={d.tempat} onChange={(e) => setD({ ...d, tempat: e.target.value })} placeholder={`mis. Ruang kelas ${kelas ?? ""}`} />
-              <Isian label="Keperluan" value={d.perihal} onChange={(e) => setD({ ...d, perihal: e.target.value })} placeholder="mis. Penerimaan rapor semester 1" />
+              <Isian label="Tempat" value={d.tempat} onChange={(e) => setD({ ...d, tempat: e.target.value })} placeholder={`contoh: Ruang kelas ${kelas ?? ""}`} />
+              <Isian label="Keperluan" value={d.perihal} onChange={(e) => setD({ ...d, perihal: e.target.value })} placeholder="contoh: Penerimaan rapor semester 1" />
             </>
           )}
-          {d.jenis === "prestasi" && <Isian label="Prestasi" value={d.perihal} onChange={(e) => setD({ ...d, perihal: e.target.value })} placeholder="mis. meraih Juara 2 Lomba Cerdas Cermat tingkat kecamatan" />}
+          {d.jenis === "prestasi" && <Isian label="Prestasi" value={d.perihal} onChange={(e) => setD({ ...d, perihal: e.target.value })} placeholder="contoh: meraih Juara 2 Lomba Cerdas Cermat tingkat kecamatan" />}
           {d.jenis === "umum" && <label className="isian"><span>Pesan</span><textarea rows={4} value={d.isi} onChange={(e) => setD({ ...d, isi: e.target.value })} /></label>}
           <Pesan>Pratinjau:</Pesan>
           <div style={{ whiteSpace: "pre-wrap", background: "#E7F6EE", borderRadius: 12, padding: 12, fontSize: 14 }}>{teks}</div>
           {s && !nomorOrtu(s) && <p className="kecil-teks redup">Nomor HP orang tua belum ada di data murid; WhatsApp akan meminta Anda memilih kontak.</p>}
-          <p className="kecil-teks redup">Catatan pembinaan tidak pernah dikirim lewat WhatsApp.</p>
         </Lembar>
       )}
     </>

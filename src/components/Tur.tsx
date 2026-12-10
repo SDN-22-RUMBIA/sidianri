@@ -36,7 +36,7 @@ function susunLangkah(o: Peran): Langkah[] {
   );
 
   // ── Absensi ──
-  tambah(true, { bagian: "Absensi", jalur: "/", sasaran: "[data-tur='nav-absensi']", judul: "Absensi harian", isi: "Tombol bulat di tengah membuka absensi kelas. Isi setiap pagi." });
+  tambah(true, { bagian: "Absensi", jalur: "/", sasaran: "[data-tur='nav-absensi']", judul: "Absensi harian", isi: "Di HP, tombol bulat di tengah membuka absensi kelas. Di laptop, buka kelompok Kegiatan harian di menu samping. Isi setiap pagi pada hari efektif." });
   tambah(o.wali,
     { bagian: "Absensi", jalur: "/absensi", sasaran: "[data-tur='absen-murid']", opsional: true, judul: "Tandai yang tidak hadir", isi: "Semua murid otomatis Hadir. Ketuk Sakit, Izin, atau Alpa hanya untuk murid yang tidak masuk." },
     { bagian: "Absensi", jalur: "/absensi", sasaran: "[data-tur='absen-simpan']", opsional: true, judul: "Simpan absensi", isi: "Tekan Simpan. Tanpa sinyal pun data tersimpan di HP dan terkirim sendiri setelah tersambung." },

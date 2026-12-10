@@ -67,11 +67,11 @@ export default function Akun() {
           <h2>Data diri</h2>
           <div className="kisi-isian dua">
             <Isian label="Nama lengkap dan gelar" value={nama} onChange={(e) => setNama(e.target.value)} />
-            <Isian label="NIP" inputMode="numeric" value={nip} onChange={(e) => setNip(e.target.value)} bantuan="Kosongkan bila belum ada" />
-            <Isian label="Username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))} bantuan="Bisa dipakai untuk masuk selain email" />
-            <Isian label="Nomor WhatsApp" inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="08…" />
+            <Isian label="NIP" inputMode="numeric" value={nip} onChange={(e) => setNip(e.target.value)} />
+            <Isian label="Username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))} />
+            <Isian label="Nomor WhatsApp" inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="contoh: 081234567890" />
           </div>
-          <p className="kecil-teks redup" style={{ margin: 0 }}>Data kepegawaian (untuk statistik dan laporan sekolah):</p>
+          <p className="kecil-teks redup" style={{ margin: 0 }}>Data kepegawaian</p>
           <IsianDataGuru d={dataGuru} ubah={setDataGuru} />
           <button className="tombol utama" onClick={simpanProfil} disabled={proses}><Save size={20} /> Simpan</button>
         </div>
@@ -79,7 +79,7 @@ export default function Akun() {
         <div className="kartu">
           <h2>Ganti kata sandi</h2>
           <div className="kisi-isian dua">
-            <Isian label="Kata sandi baru" type="password" autoComplete="new-password" value={sandi} onChange={(e) => setSandi(e.target.value)} bantuan="Minimal 8 karakter" />
+            <Isian label="Kata sandi baru" type="password" autoComplete="new-password" value={sandi} onChange={(e) => setSandi(e.target.value)} />
             <Isian label="Ulangi kata sandi baru" type="password" autoComplete="new-password" value={sandi2} onChange={(e) => setSandi2(e.target.value)} />
           </div>
           <button className="tombol kedua" onClick={gantiSandi} disabled={proses || !sandi}><KeyRound size={20} /> Ganti kata sandi</button>

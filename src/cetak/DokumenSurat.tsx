@@ -2,7 +2,7 @@
 // Format disusun dari praktik umum surat keterangan SD (identitas murid, pernyataan kepala sekolah, penutup "dipergunakan sebagaimana mestinya").
 import type { ReactNode } from "react";
 import { Kop } from "../components/Kop";
-import { tanggalPanjang } from "../lib/format";
+import { nomorMurid, tanggalPanjang } from "../lib/format";
 import { judulSurat, type Surat } from "../lib/surat";
 import type { Sekolah } from "../lib/types";
 import { Halaman, TandaTangan } from "./DokumenRapor";
@@ -34,7 +34,7 @@ export function DokumenSurat({ s, sekolah }: { s: Surat; sekolah: Sekolah }) {
     </>
   );
   const identitas: [string, ReactNode][] = [
-    ["Nama", d.nama], ["NISN", d.nisn || "-"], ["NIS", d.nis || "-"], ["Tempat, tanggal lahir", d.ttl], ["Jenis kelamin", d.jk],
+    ["Nama", d.nama], [nomorMurid(d).label, nomorMurid(d).nilai], ["Tempat, tanggal lahir", d.ttl], ["Jenis kelamin", d.jk],
     ["Agama", d.agama], ["Kelas", d.kelas], ["Nama orang tua/wali", d.ortu], ["Pekerjaan orang tua/wali", d.pekerjaan_ortu], ["Alamat", d.alamat],
   ];
   const penutup = "Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.";

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookUser, Camera, HeartHandshake, Plus, Printer, Save, UserCheck } from "lucide-react";
+import { BookUser, Camera, HeartHandshake, Pencil, Plus, Printer, Save, Trash2, UserCheck, X } from "lucide-react";
 import { RencanaMurid } from "../components/RencanaPembinaan";
 import { useAuth } from "../lib/auth";
 import { usePengguna, usePeriodeAktif } from "../lib/data";
@@ -189,7 +189,7 @@ export default function Pembinaan() {
               {p.tindak_lanjut && <div className="kecil-teks"><strong>Tindak lanjut:</strong> {p.tindak_lanjut}</div>}
               {p.foto_path && <Foto path={p.foto_path} />}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(p.guru_id === profil?.id || isPimpinan) && <button className="tombol kedua kecil" onClick={() => setForm(p)}>Ubah</button>}
+                {(p.guru_id === profil?.id || isPimpinan) && <button className="tombol kedua kecil" onClick={() => setForm(p)}><Pencil size={18} /> Ubah</button>}
                 {p.jenis === "kunjungan_rumah" && <Link className="tombol kedua kecil" to={`/pembinaan/cetak?murid=${mBuka.id}&ba=${p.id}`}><Printer size={16} /> Berita acara</Link>}
               </div>
             </div>
@@ -200,9 +200,9 @@ export default function Pembinaan() {
       {form && (
         <Lembar judul={form.id ? "Ubah catatan pembinaan" : "Catatan pembinaan"} tutup={() => setForm(null)}
           kaki={<>
-            {form.id && form.guru_id === profil?.id && <button className="tombol bahaya" onClick={() => hapus(form)}>Hapus</button>}
-            <button className="tombol kedua" onClick={() => setForm(null)}>Batal</button>
-            <button className="tombol utama" onClick={simpan} disabled={unggah}>Simpan</button>
+            {form.id && form.guru_id === profil?.id && <button className="tombol bahaya" onClick={() => hapus(form)}><Trash2 size={18} /> Hapus</button>}
+            <button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={simpan} disabled={unggah}><Save size={18} /> Simpan</button>
           </>}>
           <p><strong>{murid.find((m) => m.id === form.siswa_id)?.nama}</strong></p>
           <div className="isian"><span>Jenis kegiatan</span>
@@ -214,13 +214,13 @@ export default function Pembinaan() {
           </div>
           <Isian label="Tanggal" type="date" value={form.tanggal ?? ""} max={hariIni()} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} />
           <Isian label="Topik" value={form.topik ?? ""} onChange={(e) => setForm({ ...form, topik: e.target.value })}
-            placeholder={form.jenis === "kunjungan_rumah" ? "mis. Silaturahmi awal semester, murid sering tidak hadir" : "mis. Motivasi belajar membaca"} />
+            placeholder={form.jenis === "kunjungan_rumah" ? "contoh: Silaturahmi awal semester, murid sering tidak hadir" : "contoh: Motivasi belajar membaca"} />
           {(form.jenis === "kunjungan_rumah" || form.jenis === "komunikasi_ortu") && (
-            <Isian label="Bertemu / berbicara dengan" value={form.bertemu_dengan ?? ""} onChange={(e) => setForm({ ...form, bertemu_dengan: e.target.value })} placeholder="mis. Ibu kandung, nenek" />
+            <Isian label="Bertemu / berbicara dengan" value={form.bertemu_dengan ?? ""} onChange={(e) => setForm({ ...form, bertemu_dengan: e.target.value })} placeholder="contoh: Ibu kandung, nenek" />
           )}
           {form.jenis === "lainnya" && (
             <Isian label="Dirujuk ke (bila rujukan)" value={form.rujukan_ke ?? ""} onChange={(e) => setForm({ ...form, rujukan_ke: e.target.value })}
-              placeholder="mis. Puskesmas Rumbia, psikolog, Dinas Sosial, pengawas" bantuan="Kosongkan bila bukan rujukan." />
+              placeholder="contoh: Puskesmas Rumbia, psikolog, Dinas Sosial, pengawas" />
           )}
           <label className="isian"><span>Hasil / uraian</span>
             <textarea rows={4} value={form.uraian ?? ""} onChange={(e) => setForm({ ...form, uraian: e.target.value })} placeholder="Apa yang dibicarakan dan diketahui." /></label>

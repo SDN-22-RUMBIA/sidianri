@@ -1,3 +1,4 @@
+import { amatiPetunjuk } from "./lib/petunjuk";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -46,3 +47,6 @@ createRoot(document.getElementById("root")!).render(
     }, sisa);
   }
 }
+
+// Setiap isian berlabel otomatis diberi teks petunjuk (placeholder) bila belum ada.
+amatiPetunjuk();

@@ -109,7 +109,7 @@ export default function Grafik() {
                   {!terisi.length ? <Pesan>Belum ada nilai akhir. Isi atau hitung di menu Nilai.</Pesan> : (
                     <>
                       <GrafikBatang data={perMapel} batas={kktpUmum} judulBatas="KKTP" />
-                      <p className="kecil-teks redup">Garis putus-putus = KKTP {kktpUmum}. Batang oranye = rata-rata di bawah KKTP mapel itu. Ketuk batang untuk rinciannya.</p>
+                      <p className="kecil-teks redup">Garis putus-putus = KKTP {kktpUmum}. Batang oranye = rata-rata di bawah KKTP mapel itu.</p>
                       <div className="bungkus-tabel">
                         <table className="tabel">
                           <thead><tr><th>Mapel</th><th>Rata-rata</th><th>KKTP</th><th>Terisi</th><th>Di bawah KKTP</th></tr></thead>
@@ -137,7 +137,7 @@ export default function Grafik() {
                       {!perTP.length ? <Pesan>Daftar TP mapel ini belum diisi.</Pesan> : (
                         <>
                           <GrafikBatang data={perTP} satuan="%" batas={75} judulBatas="75% murid" />
-                          <p className="kecil-teks redup">Garis putus-putus = 75% murid. TP berbatang oranye perlu diulang atau diperkuat. Ketuk batang untuk rumusan TP.</p>
+                          <p className="kecil-teks redup">Garis putus-putus = 75% murid. TP berbatang oranye perlu diulang atau diperkuat.</p>
                         </>
                       )}
                     </div>

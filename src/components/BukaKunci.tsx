@@ -1,7 +1,7 @@
 // Kartu status kunci semester per kelas: guru meminta buka kunci + alasan; kepala sekolah mengizinkan beberapa hari (menu Pantauan).
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock, Unlock } from "lucide-react";
+import { Ban, Lock, Send, Unlock, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { hariIni } from "../lib/tanggal";
@@ -75,7 +75,7 @@ export function KartuBukaKunci({ r, semester, bisaIsi }: { r?: Rombel | null; se
         {menunggu ? (
           <span>
             Permintaan buka kunci {menunggu.hari_diminta} hari sedang menunggu kepala sekolah.{" "}
-            {menunggu.pemohon === profil?.id && <button className="tombol tipis" onClick={() => batal(menunggu.id)}>Batalkan</button>}
+            {menunggu.pemohon === profil?.id && <button className="tombol tipis" onClick={() => batal(menunggu.id)}><Ban size={18} /> Batalkan</button>}
           </span>
         ) : (
           <>
@@ -86,10 +86,10 @@ export function KartuBukaKunci({ r, semester, bisaIsi }: { r?: Rombel | null; se
       </div>
       {form && (
         <Lembar judul={`Minta buka kunci kelas ${r.nama}`} tutup={() => setForm(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setForm(null)}>Batal</button><button className="tombol utama" onClick={kirim}>Kirim permintaan</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={kirim}><Send size={18} /> Kirim permintaan</button></>}>
           <Pesan>Kepala sekolah menerima permintaan ini di menu Pantauan. Semua permintaan dan keputusan tercatat di log.</Pesan>
           <label className="isian"><span>Alasan</span>
-            <textarea rows={3} value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder="mis. Nilai susulan 2 murid yang sakit saat SAS" /></label>
+            <textarea rows={3} value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder="contoh: Nilai susulan 2 murid yang sakit saat SAS" /></label>
           <div className="isian"><span>Lama izin</span>
             <div className="pilih-chip">
               {pilihanHari(sekolah.data?.izin_buka_maks).map((h) => <button key={h} type="button" className={"chip" + (form.hari === h ? " terpilih" : "")} onClick={() => setForm({ ...form, hari: h })}>{h} hari</button>)}

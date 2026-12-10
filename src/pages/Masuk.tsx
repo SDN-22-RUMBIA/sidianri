@@ -65,10 +65,10 @@ function FormDaftar({ kembali }: { kembali: () => void }) {
       <p className="redup kecil-teks" style={{ margin: 0 }}>Isi data Anda. Akun aktif setelah disetujui admin sekolah; kabar persetujuan dikirim lewat WhatsApp.</p>
       {galat && <Pesan jenis="salah">{galat}</Pesan>}
       <Isian label="Nama lengkap dan gelar" value={d.nama} onChange={(e) => setD({ ...d, nama: e.target.value })} required autoComplete="name" placeholder="Contoh: Hasnah, S.Pd." />
-      <Isian label="Email" type="email" inputMode="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} required autoComplete="email" bantuan="Disarankan email belajar.id. Dipakai bila lupa kata sandi." />
-      <Isian label="Nomor WhatsApp" type="tel" inputMode="tel" value={d.no_wa} onChange={(e) => setD({ ...d, no_wa: e.target.value })} required placeholder="08…" bantuan="Untuk menerima kabar akun aktif" />
+      <Isian label="Email" type="email" inputMode="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} required autoComplete="email" />
+      <Isian label="Nomor WhatsApp" type="tel" inputMode="tel" value={d.no_wa} onChange={(e) => setD({ ...d, no_wa: e.target.value })} required placeholder="contoh: 081234567890" />
       <Isian label="Username (opsional)" autoCapitalize="none" autoCorrect="off" value={d.username}
-        onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} bantuan="Huruf kecil, angka, titik. Untuk masuk tanpa email." />
+        onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} />
       <Isian label="NIP (opsional)" inputMode="numeric" value={d.nip} onChange={(e) => setD({ ...d, nip: e.target.value })} />
       <div className="isian">
         <span>Peran di sekolah</span>

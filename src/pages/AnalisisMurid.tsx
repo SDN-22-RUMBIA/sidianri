@@ -130,7 +130,7 @@ export default function AnalisisMurid() {
                     label: m.mapel.length > 22 ? m.mapel.slice(0, 20) + "…" : m.mapel, nilai: m.nilai, bawah: m.nilai < m.kktp,
                     ket: `${m.mapel}: ${m.nilai} · rata-rata kelas ${fmt(m.rata_kelas)} · KKTP ${m.kktp}`,
                   }))} />
-                  <p className="kecil-teks redup">Batang oranye = di bawah KKTP. Ketuk batang untuk melihat rata-rata kelas.</p>
+                  <p className="kecil-teks redup">Batang oranye = di bawah KKTP.</p>
                 </>
               ) : <Pesan>Belum ada nilai akhir pada semester ini.</Pesan>}
             </div>

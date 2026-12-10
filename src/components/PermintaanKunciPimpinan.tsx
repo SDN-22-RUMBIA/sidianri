@@ -1,7 +1,7 @@
 // Kepala sekolah/operator: permintaan buka kunci semester dari guru, izinkan beberapa hari, tolak, atau cabut. Tercatat di log.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Unlock } from "lucide-react";
+import { Check, Unlock, X } from "lucide-react";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { usePengguna, useRombel } from "../lib/data";
 import { hariIni } from "../lib/tanggal";
@@ -51,8 +51,8 @@ export function PermintaanKunciPimpinan({ semester }: { semester: Semester | nul
           <div><strong>Kelas {kelas(p.rombel_id)}</strong> · {nama(p.pemohon)} · minta {p.hari_diminta} hari</div>
           <div className="kecil-teks">“{p.alasan}”</div>
           <div className="baris-tombol">
-            <button className="tombol utama kecil" onClick={() => setPutus({ p, aksi: "izinkan", hari: p.hari_diminta, catatan: "" })}>Izinkan</button>
-            <button className="tombol kedua kecil" onClick={() => setPutus({ p, aksi: "tolak", hari: 0, catatan: "" })}>Tolak</button>
+            <button className="tombol utama kecil" onClick={() => setPutus({ p, aksi: "izinkan", hari: p.hari_diminta, catatan: "" })}><Check size={18} /> Izinkan</button>
+            <button className="tombol kedua kecil" onClick={() => setPutus({ p, aksi: "tolak", hari: 0, catatan: "" })}><X size={18} /> Tolak</button>
           </div>
         </div>
       ))}
@@ -64,8 +64,8 @@ export function PermintaanKunciPimpinan({ semester }: { semester: Semester | nul
       ))}
       {putus && (
         <Lembar judul={putus.aksi === "izinkan" ? `Izinkan buka kunci kelas ${kelas(putus.p.rombel_id)}` : "Tolak permintaan"} tutup={() => setPutus(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setPutus(null)}>Batal</button>
-            <button className="tombol utama" onClick={() => jalankan(putus.p, putus.aksi, putus.hari || undefined, putus.catatan)}>{putus.aksi === "izinkan" ? "Izinkan" : "Tolak"}</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setPutus(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={() => jalankan(putus.p, putus.aksi, putus.hari || undefined, putus.catatan)}><X size={18} /> {putus.aksi === "izinkan" ? "Izinkan" : "Tolak"}</button></>}>
           <Pesan>Alasan guru: “{putus.p.alasan}”</Pesan>
           {putus.aksi === "izinkan" && (
             <div className="isian"><span>Lama izin (mulai hari ini)</span>

@@ -2,7 +2,7 @@
 // paling sering sekali sehari bila ditunda. Hilang selamanya setelah terpasang.
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Download, MoreVertical, Share, SquarePlus, X } from "lucide-react";
+import { Clock, Download, MoreVertical, Share, SquarePlus, X } from "lucide-react";
 import { Logo } from "./Logo";
 
 type PromptPasang = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -103,7 +103,7 @@ export function PasangAplikasi() {
           )}
         </div>
         <div className="lembar-kaki">
-          <button className="tombol kedua" onClick={tunda}>Nanti saja</button>
+          <button className="tombol kedua" onClick={tunda}><Clock size={18} /> Nanti saja</button>
         </div>
       </div>
     </div>

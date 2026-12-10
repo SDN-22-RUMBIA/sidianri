@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { IsianDataGuru, ambilDataGuru, rapikanDataGuru } from "../../components/IsianDataGuru";
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp, KeyRound, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, Download, FileUp, KeyRound, Plus, Save, UserPlus, Users, X } from "lucide-react";
 import { usePengguna, usePeriodeAktif, useRombel } from "../../lib/data";
 import { kelolaPengguna, pesanGalat, supabase } from "../../lib/supabase";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../../lib/excel";
@@ -24,7 +24,6 @@ function PilihPeran({ nilai, ubah }: { nilai: Peran[]; ubah: (v: Peran[]) => voi
           </button>
         ))}
       </div>
-      <small>Satu orang boleh lebih dari satu peran. Kelas wali dan mapel yang diampu diatur di menu Rombel dan Guru pengampu.</small>
     </div>
   );
 }
@@ -52,7 +51,7 @@ function FormBaru({ tutup }: { tutup: () => void }) {
 
   if (jadi) {
     return (
-      <Lembar judul="Akun dibuat" tutup={tutup} kaki={<button className="tombol utama" onClick={tutup}>Selesai</button>}>
+      <Lembar judul="Akun dibuat" tutup={tutup} kaki={<button className="tombol utama" onClick={tutup}><CheckCircle2 size={18} /> Selesai</button>}>
         <Pesan jenis="berhasil">Akun untuk {d.nama} siap dipakai. Kirim data masuk ini kepada guru yang bersangkutan.</Pesan>
         <KartuDataMasuk nama={d.nama} email={jadi.email} username={jadi.username} sandi={jadi.sandi} noWa={d.no_wa} />
       </Lembar>
@@ -61,15 +60,14 @@ function FormBaru({ tutup }: { tutup: () => void }) {
 
   return (
     <Lembar judul="Tambah akun guru" tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses || !d.nama || !d.email}>{proses ? "Membuat…" : "Buat akun"}</button></>}>
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan} disabled={proses || !d.nama || !d.email}><Plus size={18} /> {proses ? "Membuat…" : "Buat akun"}</button></>}>
       <div className="kisi-isian dua">
         <Isian label="Nama lengkap dan gelar" value={d.nama} onChange={(e) => setD({ ...d, nama: e.target.value })} />
-        <Isian label="NIP" inputMode="numeric" value={d.nip} onChange={(e) => setD({ ...d, nip: e.target.value })} bantuan="Kosongkan bila belum ada" />
-        <Isian label="Email" type="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} bantuan="Boleh email belajar.id" />
-        <Isian label="Username" autoCapitalize="none" value={d.username} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })}
-          bantuan="Untuk masuk tanpa email. Kosongkan agar dibuat otomatis." />
+        <Isian label="NIP" inputMode="numeric" value={d.nip} onChange={(e) => setD({ ...d, nip: e.target.value })} />
+        <Isian label="Email" type="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} />
+        <Isian label="Username" autoCapitalize="none" value={d.username} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} />
         <Isian label="Nomor WhatsApp" inputMode="tel" value={d.no_wa} onChange={(e) => setD({ ...d, no_wa: e.target.value })} />
-        <Isian label="Kata sandi awal" value={d.sandi} onChange={(e) => setD({ ...d, sandi: e.target.value })} bantuan="Guru bisa menggantinya di menu Akun" />
+        <Isian label="Kata sandi awal" value={d.sandi} onChange={(e) => setD({ ...d, sandi: e.target.value })} />
       </div>
       <PilihPeran nilai={d.peran} ubah={(peran) => setD({ ...d, peran })} />
     </Lembar>
@@ -111,7 +109,7 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
   const diriSendiri = saya?.id === p.id;
   return (
     <Lembar judul={p.nama || p.email || "Akun"} tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}>Simpan</button></>}>
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}><Save size={18} /> Simpan</button></>}>
       <p className="redup">{p.email}</p>
       {sandiBaru && <>
         <Pesan jenis="berhasil">Kata sandi baru sudah dibuat. Kirim kepada guru ini lewat WhatsApp.</Pesan>
@@ -121,8 +119,8 @@ function FormUbah({ p, tutup }: { p: Profil; tutup: () => void }) {
         <Isian label="Nama lengkap dan gelar" value={d.nama} onChange={(e) => setD({ ...d, nama: e.target.value })} />
         <Isian label="NIP" value={d.nip ?? ""} onChange={(e) => setD({ ...d, nip: e.target.value })} />
         <Isian label="Nomor WhatsApp" value={d.no_wa ?? ""} onChange={(e) => setD({ ...d, no_wa: e.target.value })} />
-        <Isian label="Username" autoCapitalize="none" value={d.username ?? ""} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} bantuan="Dipakai untuk masuk selain email" />
-        <Isian label="Jabatan/pangkat" value={d.jabatan ?? ""} onChange={(e) => setD({ ...d, jabatan: e.target.value })} bantuan="Misalnya Guru Ahli Muda" />
+        <Isian label="Username" autoCapitalize="none" value={d.username ?? ""} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, "") })} />
+        <Isian label="Jabatan/pangkat" value={d.jabatan ?? ""} onChange={(e) => setD({ ...d, jabatan: e.target.value })} />
       </div>
       <IsianDataGuru d={ambilDataGuru(d)} ubah={(x) => setD({ ...d, ...x })} />
       <PilihPeran nilai={d.peran} ubah={(peran) => setD({ ...d, peran })} />
@@ -238,9 +236,9 @@ function ImporGuru({ tutup }: { tutup: () => void }) {
   return (
     <Lembar lebar judul="Impor akun guru dari Excel" tutup={tutup}
       kaki={selesai ? (
-        <><button className="tombol kedua" onClick={unduhDaftar}><Download size={20} /> Unduh daftar sandi</button><button className="tombol utama" onClick={tutup}>Selesai</button></>
+        <><button className="tombol kedua" onClick={unduhDaftar}><Download size={20} /> Unduh daftar sandi</button><button className="tombol utama" onClick={tutup}><CheckCircle2 size={18} /> Selesai</button></>
       ) : (
-        <><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={impor} disabled={!baris.length || proses}>{proses ? "Membuat akun…" : `Buat ${baris.length} akun`}</button></>
+        <><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={impor} disabled={!baris.length || proses}>{proses ? "Membuat akun…" : `Buat ${baris.length} akun`}</button></>
       )}>
       {!baris.length && (
         <>

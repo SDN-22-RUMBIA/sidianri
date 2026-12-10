@@ -2,7 +2,7 @@
 // menjadi bahan draf catatan wali kelas dan pertimbangan murid teladan.
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, Pencil, Plus } from "lucide-react";
+import { Heart, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { supabase, pesanGalat } from "../lib/supabase";
@@ -204,8 +204,8 @@ export default function Sikap() {
       </main>
       {form && (
         <Lembar judul={form.id ? "Ubah sikap" : form.rombel_id === null ? "Sikap bawaan sekolah" : "Sikap untuk kelas ini"} tutup={() => setForm(null)}
-          kaki={<>{form.id && <button className="tombol bahaya" onClick={hapusTemplat}>Hapus</button>}<button className="tombol kedua" onClick={() => setForm(null)}>Batal</button><button className="tombol utama" onClick={simpanTemplat}>Simpan</button></>}>
-          <Isian label="Sikap" value={form.teks ?? ""} onChange={(e) => setForm({ ...form, teks: e.target.value })} placeholder="mis. Rajin membaca di pojok baca" />
+          kaki={<>{form.id && <button className="tombol bahaya" onClick={hapusTemplat}><Trash2 size={18} /> Hapus</button>}<button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpanTemplat}><Save size={18} /> Simpan</button></>}>
+          <Isian label="Sikap" value={form.teks ?? ""} onChange={(e) => setForm({ ...form, teks: e.target.value })} placeholder="contoh: Rajin membaca di pojok baca" />
           <label className="saklar"><input type="checkbox" checked={form.aktif ?? true} onChange={(e) => setForm({ ...form, aktif: e.target.checked })} />Tampil di layar Catat</label>
         </Lembar>
       )}

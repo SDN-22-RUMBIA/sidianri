@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { sebutan, useSebutNama } from "../lib/sebutNama";
 import { PilihSebutNama } from "../components/PilihSebutNama";
 import { useQueryClient } from "@tanstack/react-query";
-import { Calculator, Download, FileUp, PencilLine, Sparkles, Table2 } from "lucide-react";
+import { Calculator, CheckCircle2, Download, FileUp, PencilLine, Sparkles, Table2, Wand2, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useNilai, useRaporKelas } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MapelKelas, type MuridKelas } from "../lib/kelas";
@@ -10,7 +10,7 @@ import { supabase, pesanGalat } from "../lib/supabase";
 import { simpanAtauAntre } from "../lib/antrean";
 import { bacaExcel, keTeks, normalJudul, unduhExcel } from "../lib/excel";
 import type { NilaiAkhir } from "../lib/types";
-import { Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
+import { IkonLabel, Isian, KepalaHalaman, Kosong, Lembar, Memuat, Pesan, Pilihan, useToast } from "../components/ui";
 import { SINGKAT_JENIS, URUT_JENIS, panggilan, cekKelengkapan, deskripsiTP, hitungMurid, useKehadiranPersen, useKelengkapanKelas, usePenilaian, useRemediKelas, usulCentang } from "../lib/penilaian";
 import { KartuBobot, TabCentang, TabInput, TabRemedi, TabTP } from "./nilai/Penilaian";
 import { KartuBukaKunci, useKunciKelas } from "../components/BukaKunci";
@@ -423,7 +423,6 @@ export default function Nilai() {
             {r && semester && mapelBoleh.length > 0 && isi.murid.length > 0 && (
               <div className="kartu" data-tur="leger" style={{ gap: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 17, display: "flex", gap: 8, alignItems: "center" }}><Table2 size={20} color="var(--biru)" /> Leger semua mapel (Excel)</h2>
-                <p className="kecil-teks redup" style={{ margin: 0 }}>Satu tabel berisi nilai akhir semua mata pelajaran kelas {r.nama}, urut sesuai urutan mapel rapor. Isi atau tempel nilai dari tabel Anda, lalu unggah kembali.</p>
                 <div className="baris-tombol">
                   <button className="tombol kedua kecil" onClick={unduhLeger}><Download size={18} /> Unduh leger</button>
                   <button className="tombol kedua kecil" onClick={() => legerRef.current?.click()}><FileUp size={18} /> Unggah leger</button>
@@ -437,7 +436,7 @@ export default function Nilai() {
               <div className="pilih-chip" data-tur="tab-nilai">
                 {([["akhir", "Nilai akhir"], ["tp", "Daftar TP"], ["input", "Input nilai"], ["centang", "Centang TP"], ["remedi", "Remedi"]] as [Tab, string][]).map(([k, l]) => (
                   <button key={k} className={"chip" + (tab === k ? " terpilih" : "")} onClick={() => setTab(k)}>
-                    {l}{(merah[k] ?? 0) > 0 && <span className="titik-merah" aria-label={`${merah[k]} kosong`}>{merah[k]}</span>}
+                    <IkonLabel teks={l} />{l}{(merah[k] ?? 0) > 0 && <span className="titik-merah" aria-label={`${merah[k]} kosong`}>{merah[k]}</span>}
                   </button>
                 ))}
               </div>
@@ -459,7 +458,7 @@ export default function Nilai() {
                 </div>
                 <div className="progres"><div style={{ width: `${isi.murid.length ? (terisi / isi.murid.length) * 100 : 0}%` }} /></div>
                 {boleh && <PilihSebutNama contoh={isi.murid[0] ? panggilan(isi.murid[0]) : "Rafa"} />}
-                <p className="kecil-teks redup">KKTP {m.kktpEfektif}. Isi TP dan penilaian di tab lain, lalu tekan Hitung dari penilaian. Nilai dan deskripsi tetap bisa diubah langsung; tersimpan otomatis.</p>
+                <p className="kecil-teks redup">KKTP {m.kktpEfektif}.</p>
                 {boleh && (
                   <div className="baris-tombol">
                     <button className="tombol utama kecil" onClick={() => setHitung({ timpa: false })}><Calculator size={18} /> Hitung dari penilaian</button>
@@ -490,7 +489,7 @@ export default function Nilai() {
       </main>
       {hitung && m && (
         <Lembar judul="Hitung nilai akhir" tutup={() => setHitung(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setHitung(null)}>Batal</button><button className="tombol utama" onClick={hitungSemua}><Calculator size={20} /> Hitung</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setHitung(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={hitungSemua}><Calculator size={20} /> Hitung</button></>}>
           <Pesan>
             Nilai akhir dihitung dari rata-rata setiap jenis penilaian dan bobotnya. Deskripsi capaian disusun dari centang TP (atau usulan dari nilai bila belum dicentang).
             Murid yang rapornya sudah terkunci dilewati.
@@ -505,14 +504,14 @@ export default function Nilai() {
       )}
       {dariCentang && m && (
         <Lembar judul="Deskripsi dari centang TP" tutup={() => setDariCentang(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setDariCentang(null)}>Batal</button><button className="tombol utama" onClick={terapkanDariCentang}><Sparkles size={20} /> Susun deskripsi</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setDariCentang(null)}><X size={18} /> Batal</button><button className="tombol utama" onClick={terapkanDariCentang}><Sparkles size={20} /> Susun deskripsi</button></>}>
           <Pesan>Deskripsi capaian disusun dari centang TP setiap murid (TP yang belum dicentang memakai usulan dari nilai). Nilai akhir tidak diubah. Murid yang rapornya terkunci dilewati.</Pesan>
           <label className="saklar"><input type="checkbox" checked={dariCentang.timpa} onChange={(e) => setDariCentang({ timpa: e.target.checked })} />Timpa deskripsi yang sudah ada</label>
           {isi.murid[0] && deskDariCentang(isi.murid[0]) && <Pesan jenis="berhasil">Contoh: {deskDariCentang(isi.murid[0])}</Pesan>}
         </Lembar>
       )}
       {hasilLeger && (
-        <Lembar judul="Hasil unggah leger" tutup={() => setHasilLeger(null)} kaki={<button className="tombol utama" onClick={() => setHasilLeger(null)}>Selesai</button>}>
+        <Lembar judul="Hasil unggah leger" tutup={() => setHasilLeger(null)} kaki={<button className="tombol utama" onClick={() => setHasilLeger(null)}><CheckCircle2 size={18} /> Selesai</button>}>
           {hasilLeger.masuk
             ? <Pesan jenis="berhasil">{hasilLeger.masuk} nilai tersimpan untuk {hasilLeger.murid} murid di {hasilLeger.mapel} mata pelajaran.</Pesan>
             : <Pesan>Tidak ada nilai yang berubah. Nilai di file sama dengan yang sudah tersimpan, atau semua sel kosong.</Pesan>}
@@ -522,15 +521,14 @@ export default function Nilai() {
               {hasilLeger.catatan.map((c, i) => <span key={i} className="kecil-teks">• {c}</span>)}
             </div>
           )}
-          <p className="kecil-teks redup" style={{ margin: 0 }}>Deskripsi capaian tidak berubah. Isi lewat tab Nilai akhir: Hitung dari penilaian atau Susun deskripsi manual.</p>
         </Lembar>
       )}
       {bantu && m && (
         <Lembar judul="Bantu susun deskripsi" tutup={() => setBantu(false)}
-          kaki={<><button className="tombol kedua" onClick={() => setBantu(false)}>Batal</button><button className="tombol utama" onClick={susunSemua}>Susun deskripsi</button></>}>
+          kaki={<><button className="tombol kedua" onClick={() => setBantu(false)}><X size={18} /> Batal</button><button className="tombol utama" onClick={susunSemua}><Wand2 size={18} /> Susun deskripsi</button></>}>
           <Pesan>Kalimat disusun dari nilai akhir: 90 ke atas "sangat baik", di atas KKTP "baik", di bawah KKTP "cukup" dan "perlu bimbingan". Setelah itu deskripsi tiap murid tetap bisa disunting.</Pesan>
-          <Isian label="Materi/TP yang sudah dikuasai" value={kuat} onChange={(e) => setKuat(e.target.value)} placeholder="mis. operasi hitung pecahan dan membaca diagram" />
-          <Isian label="Materi/TP yang perlu ditingkatkan" value={perlu} onChange={(e) => setPerlu(e.target.value)} placeholder="mis. menyelesaikan soal cerita perbandingan" bantuan="Boleh dikosongkan" />
+          <Isian label="Materi/TP yang sudah dikuasai" value={kuat} onChange={(e) => setKuat(e.target.value)} placeholder="contoh: operasi hitung pecahan dan membaca diagram" />
+          <Isian label="Materi/TP yang perlu ditingkatkan" value={perlu} onChange={(e) => setPerlu(e.target.value)} placeholder="contoh: menyelesaikan soal cerita perbandingan" />
           <label className="saklar"><input type="checkbox" checked={timpa} onChange={(e) => setTimpa(e.target.checked)} />Timpa deskripsi yang sudah ada</label>
           {isi.murid[0] && <Pesan jenis="berhasil">Contoh: {susunCapaian(isi.murid[0], 85, m.kktpEfektif, kuat || "…", perlu, sebutNama)}</Pesan>}
         </Lembar>

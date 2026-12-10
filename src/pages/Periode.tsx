@@ -22,7 +22,6 @@ export default function Periode() {
             <button className="tombol utama penuh" onClick={() => pilihPeriode(null)}><RotateCcw size={20} /> Kembali ke semester aktif</button>
           </>
         )}
-        <p className="kecil-teks redup">Saat aplikasi ditutup lalu dibuka lagi, periode otomatis kembali ke semester aktif. Absensi harian, jurnal, dan pengisian sehari-hari selalu memakai semester aktif.</p>
       </main>
     </>
   );

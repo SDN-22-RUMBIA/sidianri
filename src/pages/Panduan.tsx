@@ -302,7 +302,6 @@ export default function Panduan() {
       <KepalaHalaman judul="Panduan" sub="Cara memakai SIDIANRI" />
       <main className="isi">
         <button className="tombol pelita penuh" onClick={mulai}><Compass size={22} /> Mulai tur panduan</button>
-        <p className="kecil-teks redup" style={{ margin: "-4px 0 0" }}>Tur berkeliling ke setiap menu sesuai peran Anda (±30–40 langkah). Gunakan “Lewati bagian” untuk melompat ke bagian berikutnya.</p>
         <Link to="/saran?dari=/panduan" className="kartu" style={{ flexDirection: "row", gap: 12, alignItems: "center", textDecoration: "none", color: "var(--teks)", padding: 14 }}>
           <MessageSquareWarning size={28} color="var(--biru)" style={{ flex: "none" }} />
           <span style={{ flex: 1 }}><strong>Menemukan masalah atau punya saran?</strong><br /><span className="kecil-teks redup">Kirim langsung ke operator dari sini. Selama uji coba, setiap laporan sangat membantu.</span></span>

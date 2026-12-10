@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CloudUpload, Download, ExternalLink, HardDrive, RefreshCw, RotateCcw, Upload } from "lucide-react";
+import { CloudUpload, Download, ExternalLink, HardDrive, MousePointerClick, RefreshCw, RotateCcw, Upload, X } from "lucide-react";
 import { unduhExcel } from "../../lib/excel";
 import { Lembar } from "../../components/ui";
 import { supabase, pesanGalat } from "../../lib/supabase";
@@ -175,11 +175,11 @@ export default function DriveHal() {
       </main>
       {pulih && (
         <Lembar judul="Pulihkan data" tutup={() => setPulih(null)}
-          kaki={<><button className="tombol kedua" onClick={() => setPulih(null)}>Batal</button>
+          kaki={<><button className="tombol kedua" onClick={() => setPulih(null)}><X size={18} /> Batal</button>
             <button className="tombol bahaya" disabled={proses === "pulih"} onClick={jalankanPulih}><RotateCcw size={20} /> {proses === "pulih" ? "Memulihkan…" : "Pulihkan"}</button></>}>
           <Pesan>Berkas <strong>{pulih.nama}</strong> · dibuat {new Date(pulih.berkas.waktu).toLocaleString("id-ID")}</Pesan>
           <div className="baris-tombol">
-            <button className="tombol tipis" onClick={() => setPulih({ ...pulih, pilih: Object.keys(pulih.berkas.tabel).filter((t) => pulih.berkas.tabel[t]?.length) })}>Pilih semua</button>
+            <button className="tombol tipis" onClick={() => setPulih({ ...pulih, pilih: Object.keys(pulih.berkas.tabel).filter((t) => pulih.berkas.tabel[t]?.length) })}><MousePointerClick size={18} /> Pilih semua</button>
             <button className="tombol tipis" onClick={() => setPulih({ ...pulih, pilih: [] })}>Kosongkan</button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 4 }}>

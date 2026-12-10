@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { NotebookPen, Plus, Star } from "lucide-react";
+import { NotebookPen, Plus, Save, Star, Trash2, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { usePengguna } from "../lib/data";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
@@ -122,9 +122,9 @@ export default function Catatan() {
       {form && (
         <Lembar judul={form.id ? "Catatan murid" : wali ? "Catatan baru" : "Lapor ke wali kelas"} tutup={() => setForm(null)}
           kaki={<>
-            {form.id && (form.dibuat_oleh === profil?.id) && <button className="tombol bahaya" onClick={() => hapus(form as CatatanMurid)}>Hapus</button>}
-            <button className="tombol kedua" onClick={() => setForm(null)}>Batal</button>
-            <button className="tombol utama" onClick={simpan}>Simpan</button>
+            {form.id && (form.dibuat_oleh === profil?.id) && <button className="tombol bahaya" onClick={() => hapus(form as CatatanMurid)}><Trash2 size={18} /> Hapus</button>}
+            <button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={simpan}><Save size={18} /> Simpan</button>
           </>}>
           <Pilihan label="Murid" nilai={form.siswa_id ?? ""} ubah={(v) => setForm({ ...form, siswa_id: v })} kosong="— Pilih murid —"
             pilihan={isi.murid.map((m) => ({ nilai: m.id, label: `${m.no_absen ?? ""} ${m.nama}`.trim() }))} />
@@ -145,7 +145,7 @@ export default function Catatan() {
             <>
               <label className="isian"><span>Tindak lanjut</span>
                 <textarea rows={3} value={form.tindak_lanjut ?? ""} onChange={(e) => setForm({ ...form, tindak_lanjut: e.target.value })}
-                  placeholder="mis. bimbingan pribadi, menghubungi orang tua, kunjungan rumah" /></label>
+                  placeholder="contoh: bimbingan pribadi, menghubungi orang tua, kunjungan rumah" /></label>
               <label className="saklar"><input type="checkbox" checked={Boolean(form.ortu_dilibatkan)} onChange={(e) => setForm({ ...form, ortu_dilibatkan: e.target.checked })} />Orang tua dilibatkan</label>
               <div className="isian">
                 <span>Status</span>

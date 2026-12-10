@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Sparkles, Users } from "lucide-react";
+import { Pencil, Plus, Save, Sparkles, Trash2, Users, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useRaporKelas } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MuridKelas } from "../lib/kelas";
@@ -194,7 +194,7 @@ export default function KokurikulerHal() {
                 <div className="kartu" style={{ gap: 6 }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                     <h2 style={{ flex: 1, fontSize: 18 }}>{k.nama}</h2>
-                    <button className="tombol kedua kecil" onClick={() => setForm({ id: k.id, nama: k.nama, deskripsi: k.deskripsi ?? "", dimensi: k.dimensi })}>Ubah</button>
+                    <button className="tombol kedua kecil" onClick={() => setForm({ id: k.id, nama: k.nama, deskripsi: k.deskripsi ?? "", dimensi: k.dimensi })}><Pencil size={18} /> Ubah</button>
                   </div>
                   {k.deskripsi && <p className="kecil-teks">{k.deskripsi}</p>}
                   <div className="kecil-teks redup">Dimensi: {k.dimensi.map(label).join(", ")}</div>
@@ -231,7 +231,7 @@ export default function KokurikulerHal() {
                     </div>
                   ))}
                 </div>
-                <p className="kecil-teks redup">SB = sangat baik · B = baik · PP = perlu penguatan. Ketuk lagi pilihan yang sama untuk mengosongkan.</p>
+                <p className="kecil-teks redup">SB = sangat baik · B = baik · PP = perlu penguatan.</p>
                 <button className="tombol utama penuh" onClick={() => setSusun({ timpa: false })}><Sparkles size={20} /> Susun paragraf kokurikuler di rapor</button>
               </>
             )}
@@ -242,11 +242,11 @@ export default function KokurikulerHal() {
       {form && (
         <Lembar judul={form.id ? "Ubah kegiatan" : "Kegiatan kokurikuler"} tutup={() => setForm(null)}
           kaki={<>
-            {form.id && <button className="tombol bahaya" onClick={hapusKegiatan}>Hapus</button>}
-            <button className="tombol kedua" onClick={() => setForm(null)}>Batal</button>
-            <button className="tombol utama" onClick={simpanKegiatan}>Simpan</button>
+            {form.id && <button className="tombol bahaya" onClick={hapusKegiatan}><Trash2 size={18} /> Hapus</button>}
+            <button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={simpanKegiatan}><Save size={18} /> Simpan</button>
           </>}>
-          <Isian label="Nama kegiatan" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="mis. Gerakan Sekolah Bersih" />
+          <Isian label="Nama kegiatan" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="contoh: Gerakan Sekolah Bersih" />
           <label className="isian"><span>Uraian singkat (boleh kosong)</span>
             <textarea rows={2} value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} /></label>
           <div className="isian">
@@ -257,7 +257,6 @@ export default function KokurikulerHal() {
                   onClick={() => setForm({ ...form, dimensi: form.dimensi.includes(d.kode) ? form.dimensi.filter((x) => x !== d.kode) : [...form.dimensi, d.kode] })}>{d.label}</button>
               ))}
             </div>
-            <small className="redup">Pilih 2–3 dimensi yang paling tampak pada kegiatan ini.</small>
           </div>
         </Lembar>
       )}
@@ -265,8 +264,8 @@ export default function KokurikulerHal() {
       {susun && (
         <Lembar judul="Paragraf kokurikuler" lebar tutup={() => setSusun(null)}
           kaki={<>
-            <button className="tombol kedua" onClick={() => setSusun(null)}>Batal</button>
-            <button className="tombol utama" onClick={simpanKeRapor} disabled={proses}>{proses ? "Menyimpan…" : "Simpan ke rapor"}</button>
+            <button className="tombol kedua" onClick={() => setSusun(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={simpanKeRapor} disabled={proses}><Save size={18} /> {proses ? "Menyimpan…" : "Simpan ke rapor"}</button>
           </>}>
           <Pesan>Periksa susunannya. Setelah disimpan, paragraf tetap bisa disunting satu per satu di menu Rapor → Kokurikuler.</Pesan>
           <label className="saklar"><input type="checkbox" checked={susun.timpa} onChange={(e) => setSusun({ timpa: e.target.checked })} />Timpa paragraf yang sudah ada di rapor</label>

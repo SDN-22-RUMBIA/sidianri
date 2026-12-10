@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Award, BookUser, Printer, TrendingUp, Trophy } from "lucide-react";
+import { ArrowRight, Award, BookUser, Printer, TrendingUp, Trophy } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useBukuInduk } from "../lib/bukuInduk";
 import { usePeriodeAktif } from "../lib/data";
@@ -150,7 +150,7 @@ export default function BukuInduk() {
               <span>{LABEL_SERTIFIKAT[c.jenis]}: {c.predikat} · <span className="redup">No. {c.nomor}</span></span>
             </div>
           ))}
-          <Link to="/prestasi" className="tombol tipis" style={{ alignSelf: "flex-start" }}>Buka menu Prestasi</Link>
+          <Link to="/prestasi" className="tombol tipis" style={{ alignSelf: "flex-start" }}><ArrowRight size={18} /> Buka menu Prestasi</Link>
         </div>
 
         <Pesan>Catatan perkembangan dan pembinaan murid bersifat rahasia dan tidak ditampilkan di buku induk. Bukalah dari menu Catatan murid atau Pembinaan.</Pesan>

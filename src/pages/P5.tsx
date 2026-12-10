@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lightbulb, Plus, Printer, Recycle, Sparkles, Users } from "lucide-react";
+import { Lightbulb, Pencil, Plus, Printer, Recycle, Save, Sparkles, Trash2, Users, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { usePeriodeAktif, useRaporKelas, useRombel } from "../lib/data";
 import { useIsiKelas, useKelasSaya, type MuridKelas } from "../lib/kelas";
@@ -199,7 +199,7 @@ export default function P5() {
                       <h2 style={{ fontSize: 18 }}>{p.nama}</h2>
                       <div className="kecil-teks redup">Tema: {p.tema} · {p.sub_elemen.length} sub-elemen</div>
                     </div>
-                    <button className="tombol kedua kecil" onClick={() => setForm({ id: p.id, nama: p.nama, tema: p.tema, deskripsi: p.deskripsi ?? "", sub: p.sub_elemen })}>Ubah</button>
+                    <button className="tombol kedua kecil" onClick={() => setForm({ id: p.id, nama: p.nama, tema: p.tema, deskripsi: p.deskripsi ?? "", sub: p.sub_elemen })}><Pencil size={18} /> Ubah</button>
                   </div>
                   {p.deskripsi && <p className="kecil-teks">{p.deskripsi}</p>}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -248,7 +248,7 @@ export default function P5() {
                         </div>
                       ))}
                     </div>
-                    <p className="kecil-teks redup">BB = belum berkembang · MB = mulai berkembang · BSH = berkembang sesuai harapan · SB = sangat berkembang. Ketuk lagi untuk mengosongkan.</p>
+                    <p className="kecil-teks redup">BB = belum berkembang · MB = mulai berkembang · BSH = berkembang sesuai harapan · SB = sangat berkembang.</p>
                   </>
                 ) : (
                   <>
@@ -268,7 +268,7 @@ export default function P5() {
                               placeholder="Tulis catatan proses, atau tekan Susun draf." style={{ width: "100%", borderRadius: 12, border: "1.5px solid var(--garis)", padding: 10, font: "inherit", fontSize: 15 }} />
                             {draf[s.id] !== undefined && !terkunci(s) && (
                               <div style={{ display: "flex", gap: 8 }}>
-                                <button className="tombol utama kecil" onClick={() => simpanCatatan(s, draf[s.id])}>Simpan</button>
+                                <button className="tombol utama kecil" onClick={() => simpanCatatan(s, draf[s.id])}><Save size={18} /> Simpan</button>
                                 <button className="tombol kedua kecil" onClick={() => setDraf((d) => { const n = { ...d }; delete n[s.id]; return n; })}>Batal</button>
                               </div>
                             )}
@@ -287,11 +287,11 @@ export default function P5() {
       {form && (
         <Lembar judul={form.id ? "Ubah projek" : "Projek P5"} lebar tutup={() => setForm(null)}
           kaki={<>
-            {form.id && <button className="tombol bahaya" onClick={hapusProjek}>Hapus</button>}
-            <button className="tombol kedua" onClick={() => setForm(null)}>Batal</button>
-            <button className="tombol utama" onClick={simpanProjek}>Simpan</button>
+            {form.id && <button className="tombol bahaya" onClick={hapusProjek}><Trash2 size={18} /> Hapus</button>}
+            <button className="tombol kedua" onClick={() => setForm(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={simpanProjek}><Save size={18} /> Simpan</button>
           </>}>
-          <Isian label="Nama projek" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="mis. Jajanan Tradisional Turatea" />
+          <Isian label="Nama projek" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="contoh: Jajanan Tradisional Turatea" />
           <div className="isian"><span>Tema</span>
             <div className="pilih-chip">{TEMA_P5.map((t) => <button key={t} type="button" className={"chip" + (form.tema === t ? " terpilih" : "")} onClick={() => setForm({ ...form, tema: t })}>{t}</button>)}</div>
           </div>

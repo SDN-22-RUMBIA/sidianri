@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, Download, FileCheck2, MessageCircle, Paperclip, Plus, Printer, Trophy } from "lucide-react";
+import { ArrowLeft, Award, Ban, Download, FileCheck2, MessageCircle, Paperclip, Pencil, Plus, Printer, Save, Trash2, Trophy, X } from "lucide-react";
 import { bukaWa, nomorOrtu } from "../lib/wa";
 import { teksPrestasi } from "../components/KabarOrtu";
 import { useAuth } from "../lib/auth";
@@ -211,7 +211,7 @@ export default function Prestasi() {
                         {bolehTerbit(m) && (sudahSertifikat.has(p.id)
                           ? <span className="lencana hijau">Sertifikat sudah terbit</span>
                           : <button className="tombol kedua kecil" onClick={() => bukaTerbit(p)}><Award size={16} /> Buat sertifikat</button>)}
-                        {bolehUbah && <button className="tombol kedua kecil" onClick={() => setFp(p)}>Ubah</button>}
+                        {bolehUbah && <button className="tombol kedua kecil" onClick={() => setFp(p)}><Pencil size={18} /> Ubah</button>}
                         {m && <button className="tombol wa kecil" onClick={() => bukaWa(teksPrestasi(m.nama_panggilan || m.nama,
                           `meraih ${p.peringkat} ${p.nama_kegiatan}${p.cabang ? ` (${p.cabang})` : ""} tingkat ${LABEL_TINGKAT[p.tingkat].toLowerCase()}`,
                           sekolahWa), nomorOrtu(m))}><MessageCircle size={16} /> Kabari ortu</button>}
@@ -256,7 +256,7 @@ export default function Prestasi() {
                       <Link className="tombol kedua kecil" to={`/sertifikat/cetak?id=${s.id}`}><Printer size={16} /> Cetak</Link>
                       <a className="tombol kedua kecil" href={`/v/${s.kode}`} target="_blank" rel="noreferrer"><FileCheck2 size={16} /> Cek keaslian</a>
                       {!s.dibatalkan && (isPimpinan || s.dibuat_oleh === profil?.id) && (
-                        <button className="tombol kedua kecil" onClick={() => setBatal({ s, alasan: "" })}>Batalkan</button>
+                        <button className="tombol kedua kecil" onClick={() => setBatal({ s, alasan: "" })}><Ban size={18} /> Batalkan</button>
                       )}
                     </div>
                     <div className="kecil-teks redup">Diterbitkan oleh {guru.data?.find((g) => g.id === s.dibuat_oleh)?.nama ?? "-"}</div>
@@ -271,13 +271,13 @@ export default function Prestasi() {
       {fp && (
         <Lembar judul={fp.id ? "Ubah prestasi" : "Catat prestasi"} tutup={() => setFp(null)}
           kaki={<>
-            {fp.id && <button className="tombol bahaya" onClick={() => hapusPrestasi(fp)}>Hapus</button>}
-            <button className="tombol kedua" onClick={() => setFp(null)}>Batal</button>
-            <button className="tombol utama" onClick={simpanPrestasi} disabled={unggah}>Simpan</button>
+            {fp.id && <button className="tombol bahaya" onClick={() => hapusPrestasi(fp)}><Trash2 size={18} /> Hapus</button>}
+            <button className="tombol kedua" onClick={() => setFp(null)}><X size={18} /> Batal</button>
+            <button className="tombol utama" onClick={simpanPrestasi} disabled={unggah}><Save size={18} /> Simpan</button>
           </>}>
           <Pilihan label="Murid" nilai={fp.siswa_id ?? ""} ubah={(v) => setFp({ ...fp, siswa_id: v })} kosong="— Pilih murid —" pilihan={pilihanMurid(murid)} />
-          <Isian label="Nama lomba / kegiatan" value={fp.nama_kegiatan ?? ""} onChange={(e) => setFp({ ...fp, nama_kegiatan: e.target.value })} placeholder="mis. FLS2N, O2SN, Lomba Pidato HUT RI" />
-          <Isian label="Cabang / mata lomba (bila ada)" value={fp.cabang ?? ""} onChange={(e) => setFp({ ...fp, cabang: e.target.value })} placeholder="mis. Matematika, Menyanyi Solo, Atletik" />
+          <Isian label="Nama lomba / kegiatan" value={fp.nama_kegiatan ?? ""} onChange={(e) => setFp({ ...fp, nama_kegiatan: e.target.value })} placeholder="contoh: FLS2N, O2SN, Lomba Pidato HUT RI" />
+          <Isian label="Cabang / mata lomba (bila ada)" value={fp.cabang ?? ""} onChange={(e) => setFp({ ...fp, cabang: e.target.value })} placeholder="contoh: Matematika, Menyanyi Solo, Atletik" />
           <div className="isian"><span>Bidang</span>
             <div className="pilih-chip">
               {([["akademik", "Akademik"], ["non_akademik", "Non-akademik"]] as const).map(([k, l]) => (
@@ -300,7 +300,7 @@ export default function Prestasi() {
             </div>
             <input value={fp.peringkat ?? ""} onChange={(e) => setFp({ ...fp, peringkat: e.target.value })} placeholder="atau tulis sendiri, mis. Juara Umum" />
           </div>
-          <Isian label="Penyelenggara" value={fp.penyelenggara ?? ""} onChange={(e) => setFp({ ...fp, penyelenggara: e.target.value })} placeholder="mis. Dinas Pendidikan Kab. Jeneponto" />
+          <Isian label="Penyelenggara" value={fp.penyelenggara ?? ""} onChange={(e) => setFp({ ...fp, penyelenggara: e.target.value })} placeholder="contoh: Dinas Pendidikan Kab. Jeneponto" />
           <Isian label="Tanggal" type="date" value={fp.tanggal ?? ""} max={hariIni()} onChange={(e) => setFp({ ...fp, tanggal: e.target.value })} />
           <label className="isian"><span>Keterangan</span>
             <textarea rows={2} value={fp.keterangan ?? ""} onChange={(e) => setFp({ ...fp, keterangan: e.target.value })} /></label>
@@ -316,7 +316,7 @@ export default function Prestasi() {
       {fs && (
         <Lembar judul="Terbitkan sertifikat" tutup={() => setFs(null)}
           kaki={<>
-            <button className="tombol kedua" onClick={() => setFs(null)}>Batal</button>
+            <button className="tombol kedua" onClick={() => setFs(null)}><X size={18} /> Batal</button>
             <button className="tombol utama" onClick={terbitkan}><Award size={20} /> Terbitkan</button>
           </>}>
           <Pilihan label="Murid" nilai={fs.siswa_id} ubah={(v) => setFs({ ...fs, siswa_id: v })} kosong="— Pilih murid —" pilihan={pilihanMurid(muridTerbit)} />
@@ -328,13 +328,13 @@ export default function Prestasi() {
             </div>
           </div>
           {fs.jenis === "peringkat" && <UsulanPeringkat rombel={rombel.filter((r) => isPimpinan || waliIds.includes(r.id))} murid={murid} pakai={(id, teks) => setFs({ ...fs, siswa_id: id, predikat: teks })} />}
-          <Isian label="Judul" value={fs.judul} onChange={(e) => setFs({ ...fs, judul: e.target.value })} bantuan="mis. PIAGAM PENGHARGAAN, SERTIFIKAT" />
+          <Isian label="Judul" value={fs.judul} onChange={(e) => setFs({ ...fs, judul: e.target.value })} />
           <label className="isian"><span>Predikat / prestasi</span>
             <textarea rows={2} value={fs.predikat} onChange={(e) => setFs({ ...fs, predikat: e.target.value })}
-              placeholder={fs.jenis === "teladan" ? "mis. Murid Teladan Semester 1 Tahun Pelajaran 2026/2027" : "mis. Juara 1 Lomba Pidato Tingkat Kecamatan"} /></label>
+              placeholder={fs.jenis === "teladan" ? "contoh: Murid Teladan Semester 1 Tahun Pelajaran 2026/2027" : "contoh: Juara 1 Lomba Pidato Tingkat Kecamatan"} /></label>
           <label className="isian"><span>Kalimat tambahan (boleh kosong)</span>
             <textarea rows={2} value={fs.keterangan} onChange={(e) => setFs({ ...fs, keterangan: e.target.value })}
-              placeholder="mis. Semoga menjadi teladan dan terus berprestasi." /></label>
+              placeholder="contoh: Semoga menjadi teladan dan terus berprestasi." /></label>
           <div className="kisi-isian dua">
             <Isian label="Tempat" value={fs.tempat} onChange={(e) => setFs({ ...fs, tempat: e.target.value })} />
             <Isian label="Tanggal" type="date" value={fs.tanggal} onChange={(e) => setFs({ ...fs, tanggal: e.target.value })} />
@@ -346,12 +346,12 @@ export default function Prestasi() {
       {batal && (
         <Lembar judul="Batalkan sertifikat" tutup={() => setBatal(null)}
           kaki={<>
-            <button className="tombol kedua" onClick={() => setBatal(null)}>Kembali</button>
-            <button className="tombol bahaya" onClick={batalkan}>Batalkan sertifikat</button>
+            <button className="tombol kedua" onClick={() => setBatal(null)}><ArrowLeft size={18} /> Kembali</button>
+            <button className="tombol bahaya" onClick={batalkan}><Ban size={18} /> Batalkan sertifikat</button>
           </>}>
           <p>Sertifikat <strong>{batal.s.nomor}</strong> akan ditandai dibatalkan. Nomornya tidak dipakai ulang.</p>
           <label className="isian"><span>Alasan</span>
-            <textarea rows={2} value={batal.alasan} onChange={(e) => setBatal({ ...batal, alasan: e.target.value })} placeholder="mis. salah ketik nama lomba" /></label>
+            <textarea rows={2} value={batal.alasan} onChange={(e) => setBatal({ ...batal, alasan: e.target.value })} placeholder="contoh: salah ketik nama lomba" /></label>
         </Lembar>
       )}
     </>

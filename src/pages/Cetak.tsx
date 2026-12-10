@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Download, Printer } from "lucide-react";
+import { Download, Eye, FileSpreadsheet, Printer } from "lucide-react";
+import { AksiCetak, JendelaCetak } from "../components/JendelaCetak";
 import { useAbsensi, useEkskul, useHariLibur, useJurnal, useMapel, useNilai, useNilaiEkskul, usePengguna, useRaporKelas, useSekolah } from "../lib/data";
 import { BukuMutasi, DaftarHadir, RekapJurnal, type KonteksHarian } from "../cetak/DokumenHarian";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +12,8 @@ import { akhirBulan, hariIni } from "../lib/tanggal";
 import { useIsiKelas, useKelasSaya } from "../lib/kelas";
 import { Grafik, HasilBelajar, Identitas, Leger, Sampul, hitungLeger, type KonteksRapor } from "../cetak/DokumenRapor";
 import { unduhExcel } from "../lib/excel";
-import { KepalaHalaman, Kosong, Memuat, Pesan, Pilihan } from "../components/ui";
+import { judulNomor, nomorMurid } from "../lib/format";
+import { KepalaHalaman, Kosong, Pesan, Pilihan } from "../components/ui";
 import { FormatRemedi } from "../cetak/DokumenRemedi";
 import { useRemediKelas } from "../lib/penilaian";
 import "../cetak/cetak.css";
@@ -30,14 +32,14 @@ async function unduhLegerExcel(k: KonteksRapor) {
   await unduhExcel(`Leger ${k.rombel.nama} semester ${k.semester.nomor} ${k.tahunAjaran.nama}`.replace(/\//g, "-"), [{
     nama: "Leger",
     kolom: [
-      { judul: "No", kunci: "no", lebar: 5 }, { judul: "Nama murid", kunci: "nama", lebar: 30 }, { judul: "NISN", kunci: "nisn", lebar: 13 },
+      { judul: "No", kunci: "no", lebar: 5 }, { judul: judulNomor(k.semuaMurid), kunci: "nisn", lebar: 13 }, { judul: "Nama murid", kunci: "nama", lebar: 30 },
       ...k.mapel.map((m) => ({ judul: m.singkatan || m.kode || m.nama, kunci: m.id, lebar: 8 })),
       { judul: "Jumlah", kunci: "jml", lebar: 8 }, { judul: "Rata-rata", kunci: "rata", lebar: 9 }, { judul: "Peringkat", kunci: "rank", lebar: 9 },
       { judul: "S", kunci: "S", lebar: 5 }, { judul: "I", kunci: "I", lebar: 5 }, { judul: "A", kunci: "A", lebar: 5 }, { judul: "Ekstrakurikuler", kunci: "ek", lebar: 34 },
     ],
     data: [
       ...baris.map((b, i) => ({
-        no: b.s.no_absen ?? i + 1, nama: b.s.nama, nisn: b.s.nisn ?? "",
+        no: b.s.no_absen ?? i + 1, nama: b.s.nama, nisn: nomorMurid(b.s).nilai,
         ...Object.fromEntries(k.mapel.map((m, j) => [m.id, b.n[j] ?? ""])),
         jml: b.jumlah || "", rata: b.jumlah ? koma(b.rata) : "", rank: peringkat(b.s.id) ?? "",
         S: b.r?.sakit ?? "", I: b.r?.izin ?? "", A: b.r?.alpa ?? "", ek: b.ekskul,
@@ -62,8 +64,7 @@ export default function Cetak() {
   const wm = useWatermark("rapor");
   const [tempat, setTempat] = useState("");
   const [tanggal, setTanggal] = useState("");
-  const wadah = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [lihat, setLihat] = useState(false);
 
   useEffect(() => { if (daftar.length && !daftar.some((x) => x.id === rid)) setRid(daftar[0].id); }, [daftar, rid]);
   useEffect(() => {
@@ -93,6 +94,8 @@ export default function Cetak() {
   const nilaiEkskul = useNilaiEkskul(rid, semesterPakai?.id);
   const remedi = useRemediKelas(jenis === "remedi" ? rid : undefined, semesterPakai?.id);
   const [hanyaBawah, setHanyaBawah] = useState(false);
+  const [merah, setMerah] = useState(() => { try { return localStorage.getItem("sidianri-cetak-merah") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("sidianri-cetak-merah", merah ? "1" : "0"); } catch { /* abaikan */ } }, [merah]);
 
   const harian = ["hadir", "blangko", "jurnal"].includes(jenis);
   const absensi = useAbsensi(jenis === "hadir" ? rid : null, `${bulan}-01`, akhirBulan(`${bulan}-01`));
@@ -113,22 +116,11 @@ export default function Cetak() {
   });
   const barisMutasi = (mutasi.data ?? []).map((m) => {
     const sw = semuaSiswa.data?.find((x) => x.id === m.siswa_id);
-    return { ...m, nama: sw?.nama ?? "-", nisn: sw?.nisn ?? null, jk: sw?.jk ?? null, kelas: semuaRombel.data?.find((x) => x.id === m.rombel_id)?.nama ?? "" };
+    return { ...m, nama: sw?.nama ?? "-", nisn: sw?.nisn ?? null, nis: sw?.nis ?? null, jk: sw?.jk ?? null, kelas: semuaRombel.data?.find((x) => x.id === m.rombel_id)?.nama ?? "" };
   });
   const lanskap = orientasi === "otomatis" ? LANSKAP.includes(jenis) : orientasi === "lanskap";
-  const lebar = lanskap ? UKURAN[kertas][1] : UKURAN[kertas][0];
   const margin = teksMargin(marginSekolah(sekolah.data));
   const marginL = teksMargin(marginSekolah(sekolah.data, 12));
-
-  useLayoutEffect(() => {
-    const hitung = () => {
-      const w = wadah.current?.clientWidth ?? 800;
-      setZoom(Math.min(1, (w - 32) / ((lebar / 25.4) * 96)));
-    };
-    hitung();
-    window.addEventListener("resize", hitung);
-    return () => window.removeEventListener("resize", hitung);
-  }, [lebar]);
 
   // ukuran kertas untuk printer
   useEffect(() => {
@@ -156,9 +148,9 @@ export default function Cetak() {
     return {
       sekolah: sekolah.data, rombel: r, semester: semesterPakai, tahunAjaran: taPakai, mapel: mapelPakai, nilai: nilai.data ?? [], rapor: rapor.data ?? [],
       ekskul: ekskul.data ?? [], nilaiEkskul: nilaiEkskul.data ?? [], semuaMurid: isi.murid,
-      wali: isi.wali ? { nama: isi.wali.nama, nip: isi.wali.nip } : null, tempat, tanggal: tanggal || null, denganKop: kop,
+      wali: isi.wali ? { nama: isi.wali.nama, nip: isi.wali.nip } : null, tempat, tanggal: tanggal || null, denganKop: kop, tandaiMerah: merah,
     };
-  }, [sekolah.data, r, semesterPakai, taPakai, mapelPakai, isi.murid, isi.wali, nilai.data, rapor.data, ekskul.data, nilaiEkskul.data, tempat, tanggal, kop]);
+  }, [sekolah.data, r, semesterPakai, taPakai, mapelPakai, isi.murid, isi.wali, nilai.data, rapor.data, ekskul.data, nilaiEkskul.data, tempat, tanggal, kop, merah]);
 
   const kh = useMemo<KonteksHarian | null>(() => {
     if (!sekolah.data || !r || !semester || !tahunAjaran) return null;
@@ -230,18 +222,18 @@ export default function Cetak() {
                 <label className="saklar"><input type="checkbox" checked={hanyaBawah} onChange={(e) => setHanyaBawah(e.target.checked)} />Hanya mapel di bawah KKTP (atau yang sudah ada nilai perbaikan)</label>
               )}
               <label className="saklar"><input type="checkbox" checked={kop} onChange={(e) => setKop(e.target.checked)} />Tampilkan kop sekolah</label>
+              {(jenis === "rapor" || jenis === "leger" || jenis === "remedi") && (
+                <label className="saklar"><input type="checkbox" checked={merah} onChange={(e) => setMerah(e.target.checked)} />Cetak nilai di bawah KKTP dengan warna <strong style={{ color: "var(--merah)", marginLeft: 4 }}>merah</strong></label>
+              )}
               {jenis === "rapor" && <PengaturWatermark wm={wm} nama="rapor" />}
-              <button className="tombol utama" onClick={() => window.print()} disabled={memuatData}><Printer size={20} /> Cetak / simpan PDF</button>
+              <button className="tombol utama" onClick={() => setLihat(true)} disabled={memuatData}><Eye size={20} /> {memuatData ? "Menyiapkan…" : "Pratinjau & cetak"}</button>
               {jenis === "leger" && k && <button className="tombol kedua" disabled={memuatData} onClick={() => unduhLegerExcel(k)}><Download size={20} /> Unduh leger (Excel)</button>}
-              <p className="kecil-teks redup">
-                Di jendela cetak pilih printer, atau "Simpan sebagai PDF". Ukuran kertas sudah diatur {kertas}; bila printer meminta, pilih ukuran yang sama dan skala 100%.
-              </p>
             </div>
             {!semester?.tanggal_rapor && <Pesan jenis="peringatan">Tanggal rapor semester belum diatur; isi kolom Tanggal rapor di atas.</Pesan>}
-            <div ref={wadah}>
-              {memuatData ? <Memuat teks="Menyiapkan rapor…" /> : (
-                <div className="pratinjau">
-                  <div className={"area-cetak" + (pakaiWm ? wm.kelas : "") + (orientasi === "potret" ? " paksa-potret" : orientasi === "lanskap" ? " paksa-lanskap" : "")} style={{ zoom, ...varHalaman }}>
+            {lihat && !memuatData && (
+              <JendelaCetak judul={`Pratinjau: ${{ rapor: "Rapor murid", remedi: "Format remedi", leger: "Leger nilai", hadir: "Daftar hadir", blangko: "Blangko daftar hadir", jurnal: "Rekap jurnal", mutasi: "Buku mutasi" }[jenis]}${r ? " · Kelas " + r.nama : ""}`} kertas={kertas} lanskap={lanskap} tutup={() => setLihat(false)}
+                kelas={(pakaiWm ? wm.kelas : "") + (orientasi === "potret" ? " paksa-potret" : orientasi === "lanskap" ? " paksa-lanskap" : "")} gaya={varHalaman}
+                aksi={jenis === "leger" && k ? <AksiCetak ikon={<FileSpreadsheet size={22} />} label="Unduh Excel" warna="hijau" onClick={() => unduhLegerExcel(k)} /> : undefined}>
                     {jenis === "mutasi" ? <BukuMutasi sekolah={sekolah.data!} tahunAjaran={tahunAjaran!} baris={barisMutasi} denganKop={kop} tempat={tempat} tanggal={tanggal || null} />
                     : jenis === "hadir" || jenis === "blangko" ? <DaftarHadir k={kh!} absensi={absensi.data ?? []} blangko={jenis === "blangko"} />
                     : jenis === "jurnal" ? <RekapJurnal k={kh!} jurnal={jurnal.data ?? []}
@@ -256,10 +248,8 @@ export default function Cetak() {
                         {bagian.includes("grafik") && <Grafik k={k!} s={s} />}
                       </div>
                     ))}
-                  </div>
-                </div>
-              )}
-            </div>
+              </JendelaCetak>
+            )}
           </>
         )}
       </main>

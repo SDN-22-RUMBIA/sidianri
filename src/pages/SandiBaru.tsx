@@ -2,7 +2,7 @@
 // Tautan berisi token_hash (dari email sekolah) atau langsung membawa sesi (email cadangan Supabase).
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, KeyRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, KeyRound, Save } from "lucide-react";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { Logo } from "../components/Logo";
 import { Isian, Memuat, Pesan } from "../components/ui";
@@ -75,16 +75,16 @@ export default function SandiBaru() {
           <form onSubmit={simpan} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <h2 style={{ display: "flex", gap: 8, alignItems: "center", margin: 0 }}><KeyRound color="var(--biru)" /> Buat kata sandi baru</h2>
             {galat && <Pesan jenis="salah">{galat}</Pesan>}
-            <Isian label="Kata sandi baru" type="password" autoComplete="new-password" value={sandi} onChange={(e) => setSandi(e.target.value)} bantuan="Minimal 8 karakter" required />
+            <Isian label="Kata sandi baru" type="password" autoComplete="new-password" value={sandi} onChange={(e) => setSandi(e.target.value)} required />
             <Isian label="Ulangi kata sandi baru" type="password" autoComplete="new-password" value={sandi2} onChange={(e) => setSandi2(e.target.value)} required />
-            <button className="tombol utama penuh" disabled={proses}>{proses ? "Menyimpan…" : "Simpan kata sandi"}</button>
+            <button className="tombol utama penuh" disabled={proses}><Save size={18} /> {proses ? "Menyimpan…" : "Simpan kata sandi"}</button>
           </form>
         )}
         {tahap === "selesai" && (
           <>
             <h2 style={{ display: "flex", gap: 8, alignItems: "center" }}><CheckCircle2 color="var(--hijau-teks)" /> Kata sandi tersimpan</h2>
             <Pesan jenis="berhasil">Mulai sekarang, masuk dengan kata sandi baru ini.</Pesan>
-            <button className="tombol utama penuh" onClick={() => nav("/", { replace: true })}>Lanjut ke SIDIANRI</button>
+            <button className="tombol utama penuh" onClick={() => nav("/", { replace: true })}><ArrowRight size={18} /> Lanjut ke SIDIANRI</button>
           </>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type InputHTMLAttributes } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Loader2, Search, X, XCircle } from "lucide-react";
+import { AlertTriangle, Award, BarChart3, CalendarCheck2, Camera, Check, CheckCircle2, CheckSquare, ChevronLeft, ChevronRight, Gavel, HandCoins, HeartPulse, History, Info, LayoutList, ListChecks, Loader2, MapPin, MoreHorizontal, NotebookPen, PencilLine, Plus, Printer, RotateCcw, School, Search, Sparkles, Trash2, Trophy, User, UserCheck, UserPlus, Users, X, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { kirimAntrean, useAntrean } from "../lib/antrean";
 
@@ -85,6 +85,32 @@ export function BarisMenu({
     </>
   );
   return ke ? <Link className="baris-menu" to={ke}>{isi}</Link> : <button className="baris-menu" onClick={onClick}>{isi}</button>;
+}
+
+/* ── Ikon untuk tab/sub-menu, ditebak dari labelnya ── */
+const IKON_LABEL: [RegExp, LucideIcon][] = [
+  [/kehadiran|absensi|hadir/i, CalendarCheck2], [/ekskul|ekstrakurikuler/i, Trophy], [/kokurikuler|projek|p5/i, Sparkles],
+  [/catatan/i, NotebookPen], [/ajukan|cetak/i, Printer], [/keputusan|kenaikan/i, Gavel], [/nilai akhir/i, Award], [/daftar tp/i, ListChecks],
+  [/input/i, PencilLine], [/centang/i, CheckSquare], [/remedi/i, RotateCcw], [/^isi/i, PencilLine], [/rekap/i, BarChart3],
+  [/semua guru/i, Users], [/saya/i, UserCheck], [/pengganti/i, UserPlus], [/pribadi|identitas|diri/i, User], [/orang tua|ayah|ibu|wali/i, Users],
+  [/alamat|tempat tinggal/i, MapPin], [/sekolah|pendidikan/i, School], [/kesehatan|jasmani/i, HeartPulse], [/riwayat/i, History],
+  [/buat|tambah|kirim/i, Plus], [/semua/i, LayoutList], [/foto/i, Camera], [/bantuan|pip/i, HandCoins], [/lain/i, MoreHorizontal],
+];
+export function IkonLabel({ teks, ukuran = 16 }: { teks: string; ukuran?: number }) {
+  const I = IKON_LABEL.find(([r]) => r.test(teks))?.[1];
+  return I ? <I size={ukuran} style={{ verticalAlign: -3, marginRight: 5, flex: "none" }} /> : null;
+}
+
+/* ── Kartu angka ringkas berwarna ───────────────── */
+export type WarnaStat = "biru" | "hijau" | "oranye" | "ungu" | "merah" | "teal" | "emas" | "pink";
+export function UbinStat({ ikon: Ikon, nilai, label, warna = "biru", kecil }: { ikon: LucideIcon; nilai: ReactNode; label: ReactNode; warna?: WarnaStat; kecil?: boolean }) {
+  return (
+    <div className={"ubin-stat warna-" + warna}>
+      <span className="us-ikon"><Ikon size={22} /></span>
+      <strong style={kecil ? { fontSize: 20 } : undefined}>{nilai}</strong>
+      <span className="us-label">{label}</span>
+    </div>
+  );
 }
 
 /* ── Pesan dan status ───────────────────────────────── */
@@ -187,8 +213,8 @@ export function PenyediaToast({ children }: { children: ReactNode }) {
           tutup={() => jawab(false)}
           kaki={
             <>
-              <button className="tombol kedua" onClick={() => jawab(false)}>Batal</button>
-              <button className={"tombol " + (konf.bahaya ? "hapus" : "utama")} onClick={() => jawab(true)}>{konf.ya}</button>
+              <button className="tombol kedua" onClick={() => jawab(false)}><X size={18} /> Batal</button>
+              <button className={"tombol " + (konf.bahaya ? "hapus" : "utama")} onClick={() => jawab(true)}>{konf.bahaya ? <Trash2 size={18} /> : <Check size={18} />} {konf.ya}</button>
             </>
           }
         >

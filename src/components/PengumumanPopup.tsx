@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Megaphone } from "lucide-react";
+import { CheckCircle2, Clock, Megaphone } from "lucide-react";
 import { usePengumumanAktif } from "../lib/data";
 import { supabase } from "../lib/supabase";
 import { tanggalPanjang } from "../lib/format";
@@ -31,8 +31,8 @@ export function PengumumanPopup() {
   return (
     <Lembar judul="Pengumuman" tutup={p.wajib_baca ? () => undefined : tunda} tanpaTutup={p.wajib_baca}
       kaki={<>
-        {!p.wajib_baca && <button className="tombol kedua" onClick={tunda}>Nanti</button>}
-        <button className="tombol utama" onClick={baca}>Saya sudah membaca</button>
+        {!p.wajib_baca && <button className="tombol kedua" onClick={tunda}><Clock size={18} /> Nanti</button>}
+        <button className="tombol utama" onClick={baca}><CheckCircle2 size={18} /> Saya sudah membaca</button>
       </>}>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         <span style={{ width: 52, height: 52, borderRadius: 16, background: "#FFF1D6", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>

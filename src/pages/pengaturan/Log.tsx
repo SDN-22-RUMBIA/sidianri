@@ -1,7 +1,7 @@
 // Log aktivitas: siapa mengubah apa dan kapan (dicatat otomatis oleh basis data). Untuk kepala sekolah dan operator.
 import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { History } from "lucide-react";
+import { CalendarRange, History, RefreshCw } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import { usePengguna } from "../../lib/data";
 import { supabase } from "../../lib/supabase";
@@ -45,7 +45,7 @@ export default function LogAktivitas() {
   const guru = usePengguna();
   const [tabel, setTabel] = useState("");
   const [pengguna, setPengguna] = useState("");
-  const [dari, setDari] = useState(geser(hariIni(), -7));
+  const [dari, setDari] = useState(geser(hariIni(), -6));
   const [sampai, setSampai] = useState(hariIni());
   const [buka, setBuka] = useState<number | null>(null);
 
@@ -80,6 +80,12 @@ export default function LogAktivitas() {
             <Isian label="Dari" type="date" value={dari} onChange={(e) => setDari(e.target.value || dari)} />
             <Isian label="Sampai" type="date" value={sampai} onChange={(e) => setSampai(e.target.value || sampai)} />
           </div>
+          <div className="pilih-chip">
+            {([[6, "7 hari terakhir"], [29, "30 hari terakhir"], [89, "3 bulan"]] as [number, string][]).map(([n, l]) => (
+              <button key={n} className={"chip" + (dari === geser(hariIni(), -n) && sampai === hariIni() ? " terpilih" : "")}
+                onClick={() => { setDari(geser(hariIni(), -n)); setSampai(hariIni()); }}><CalendarRange size={16} /> {l}</button>
+            ))}
+          </div>
         </div>
         {q.isLoading ? <Memuat /> : !baris.length ? <div className="kartu"><Kosong ikon={History} judul="Tidak ada aktivitas" ket="Coba ubah rentang tanggal atau saringan." /></div> : (
           <div className="daftar-menu">
@@ -102,7 +108,7 @@ export default function LogAktivitas() {
                 </button>
               );
             })}
-            {q.hasNextPage && <button className="tombol kedua" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? "Memuat…" : "Muat lebih banyak"}</button>}
+            {q.hasNextPage && <button className="tombol kedua" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}><RefreshCw size={18} /> {q.isFetchingNextPage ? "Memuat…" : "Muat lebih banyak"}</button>}
           </div>
         )}
       </main>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, CheckCircle2, Pencil, Trash2 } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { useHariLibur, useSemester, useTahunAjaran } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { tanggalPanjang } from "../../lib/format";
@@ -31,13 +31,13 @@ function FormSemester({ smt, ta, tutup }: { smt: Semester; ta: TahunAjaran; tutu
   }
   return (
     <Lembar judul={`Semester ${smt.nomor} · ${ta.nama}`} tutup={tutup}
-      kaki={<><button className="tombol kedua" onClick={tutup}>Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}>Simpan</button></>}>
+      kaki={<><button className="tombol kedua" onClick={tutup}><X size={18} /> Batal</button><button className="tombol utama" onClick={simpan} disabled={proses}><Save size={18} /> Simpan</button></>}>
       <div className="kisi-isian dua">
         <Isian label="Tanggal mulai" {...tgl("tanggal_mulai")} />
         <Isian label="Tanggal selesai" {...tgl("tanggal_selesai")} />
-        <Isian label="Tanggal rapor" {...tgl("tanggal_rapor")} bantuan="Tercetak di bawah tanda tangan rapor" />
+        <Isian label="Tanggal rapor" {...tgl("tanggal_rapor")} />
         <Isian label="Batas input nilai" {...tgl("batas_input")} />
-        <Isian label="Kunci otomatis" {...tgl("kunci_otomatis")} bantuan="Setelah tanggal ini data semester terkunci" />
+        <Isian label="Kunci otomatis" {...tgl("kunci_otomatis")} />
       </div>
     </Lembar>
   );
@@ -78,7 +78,7 @@ function HariLibur() {
       <div className="kisi-isian tiga">
         <Isian label="Dari tanggal" type="date" value={tgl} onChange={(e) => setTgl(e.target.value)} />
         <Isian label="Sampai (opsional)" type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} />
-        <Isian label="Keterangan" value={ket} onChange={(e) => setKet(e.target.value)} placeholder="mis. Libur semester" />
+        <Isian label="Keterangan" value={ket} onChange={(e) => setKet(e.target.value)} placeholder="contoh: Libur semester" />
       </div>
       <button className="tombol kedua" onClick={tambah}><CalendarPlus size={20} /> Tambah hari libur</button>
       {mendatang.length > 0 && (
@@ -179,8 +179,8 @@ export default function TahunAjaranHal() {
       {ubah && <FormSemester smt={ubah.s} ta={ubah.t} tutup={() => setUbah(null)} />}
       {baru && (
         <Lembar judul="Tahun ajaran baru" tutup={() => setBaru(false)}
-          kaki={<><button className="tombol kedua" onClick={() => setBaru(false)}>Batal</button><button className="tombol utama" onClick={tambah}>Tambah</button></>}>
-          <Isian label="Nama tahun ajaran" placeholder="2027/2028" value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} bantuan="Semester 1 dan 2 dibuat otomatis" />
+          kaki={<><button className="tombol kedua" onClick={() => setBaru(false)}><X size={18} /> Batal</button><button className="tombol utama" onClick={tambah}><Plus size={18} /> Tambah</button></>}>
+          <Isian label="Nama tahun ajaran" placeholder="2027/2028" value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} />
         </Lembar>
       )}
     </>
