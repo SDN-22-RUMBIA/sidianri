@@ -20,7 +20,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: KeyRound, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Ganti kata sandi", untuk: "Semua guru",
+    ikon: KeyRound, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Ganti kata sandi", gambar: "akun", untuk: "Semua guru",
     langkah: ["Tekan Akun di menu bawah.", "Isi Kata sandi baru dua kali (minimal 8 huruf/angka).", "Tekan Ganti kata sandi."],
     tips: "Lupa sandi? Di halaman masuk tekan Lupa kata sandi, ketik email atau username. Tautan untuk membuat sandi baru dikirim ke email Anda (berlaku 1 jam).",
   },
@@ -197,7 +197,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: HardDrive, warna: "#14804A", latar: "#E3F4EA", judul: "Unduh dan pulihkan data", untuk: "Operator",
+    ikon: HardDrive, warna: "#14804A", latar: "#E3F4EA", judul: "Unduh dan pulihkan data", gambar: "cadangan", untuk: "Operator",
     langkah: [
       "Pengaturan → Google Drive dan cadangan → Unduh cadangan (.json). Simpan di laptop atau flashdisk sekolah.",
       "Bila data perlu dikembalikan: Pilih berkas .json, centang tabel yang dipulihkan, ketik PULIHKAN.",
@@ -206,7 +206,7 @@ const BAGIAN: Bagian[] = [
   },
 
   {
-    ikon: History, warna: "#C2620C", latar: "#FFF1D6", judul: "Melihat semester atau tahun lalu (arsip)", untuk: "Wali kelas, kepala sekolah, operator",
+    ikon: History, warna: "#C2620C", latar: "#FFF1D6", judul: "Melihat semester atau tahun lalu (arsip)", gambar: "periode", untuk: "Wali kelas, kepala sekolah, operator",
     langkah: [
       "Buka menu Ganti periode di Beranda (atau dari Akun), lalu ketuk tahun ajaran dan semester yang lalu.",
       "Menu Nilai, Rapor, Cetak, Absensi (rekap), Sikap, Grafik, Murid, dan Pantauan ikut berpindah: kelas lama, muridnya (termasuk yang sudah lulus/pindah), nilai, dan rapor tampil seperti dulu. Pita kuning di atas layar menandai mode arsip.",
@@ -215,7 +215,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: Wand2, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Sebut nama murid atau tidak", untuk: "Wali kelas dan guru mapel",
+    ikon: Wand2, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Sebut nama murid atau tidak", gambar: "sebut-nama", untuk: "Wali kelas dan guru mapel",
     langkah: [
       "Di Nilai (tab Nilai akhir dan Centang TP) dan di Rapor (tab Catatan wali) ada pilihan Sebutan murid.",
       "Pilih Dengan nama agar deskripsi dan draf catatan memakai nama panggilan murid (“Ananda Rafa …”), atau Tanpa nama (“Ananda …”).",
@@ -264,7 +264,7 @@ const BAGIAN: Bagian[] = [
     ],
   },
   {
-    ikon: NotebookPen, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Notulen rapat dan daftar hadir", untuk: "Semua guru",
+    ikon: NotebookPen, warna: "#1E5AA8", latar: "#E4EDFA", judul: "Notulen rapat dan daftar hadir", gambar: "rapat", untuk: "Semua guru",
     langkah: [
       "Buka Notulen rapat di Beranda, tekan Baru.",
       "Isi tanggal, waktu, tempat, judul, pimpinan rapat, notulis, agenda, pembahasan, keputusan, dan tindak lanjut (satu poin per baris).",
@@ -279,7 +279,7 @@ export default function Panduan() {
   const { mulai } = useTur();
   const daftar = isPimpinan
     ? [...BAGIAN, {
-        ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Untuk kepala sekolah", gambar: "pantauan", untuk: "Kepala sekolah dan operator",
+        ikon: ClipboardCheck, warna: "#14804A", latar: "#E3F4EA", judul: "Untuk kepala sekolah", gambar: "statistik", untuk: "Kepala sekolah dan operator",
         langkah: [
           "Buka Pantauan di Beranda untuk melihat progres nilai, absensi, jurnal, dan rapor setiap kelas.",
           "Di bagian Perlu perhatian: Setujui atau Kembalikan rapor yang diajukan; Tandai sudah tahu atau Batalkan persetujuan lisan.",
