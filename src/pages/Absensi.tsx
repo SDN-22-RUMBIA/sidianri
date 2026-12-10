@@ -176,7 +176,7 @@ export default function Absensi() {
         ) : (
           <>
             {kelas.length > 1 && <Pilihan label="Kelas" nilai={rid} ubah={setRid} pilihan={kelas.map((x) => ({ nilai: x.id, label: "Kelas " + x.nama }))} />}
-            <div className="pilih-chip" role="tablist">
+            <div className="pilih-chip" role="tablist" data-tur="tab-absensi">
               {!arsip && <button role="tab" aria-selected={tab === "harian"} className={"chip" + (tab === "harian" ? " terpilih" : "")} onClick={() => setTab("harian")}>Isi harian</button>}
               <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap</button>
               {bolehPengganti && !arsip && <button role="tab" aria-selected={tab === "pengganti"} className={"chip" + (tab === "pengganti" ? " terpilih" : "")} onClick={() => setTab("pengganti")}>Guru pengganti</button>}

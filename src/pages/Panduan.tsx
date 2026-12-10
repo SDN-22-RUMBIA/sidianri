@@ -218,7 +218,7 @@ const BAGIAN: Bagian[] = [
     ikon: Wand2, warna: "#6D3FD6", latar: "#EDE9FE", judul: "Sebut nama murid atau tidak", untuk: "Wali kelas dan guru mapel",
     langkah: [
       "Di Nilai (tab Nilai akhir dan Centang TP) dan di Rapor (tab Catatan wali) ada pilihan Sebutan murid.",
-      "Pilih Ananda Rafa… agar deskripsi dan draf catatan memakai nama panggilan, atau Ananda… (tanpa nama).",
+      "Pilih Dengan nama agar deskripsi dan draf catatan memakai nama panggilan murid (“Ananda Rafa …”), atau Tanpa nama (“Ananda …”).",
       "Pilihan tersimpan di akun Anda, jadi sama di HP dan laptop. Deskripsi yang sudah tersimpan tidak berubah sendiri; susun ulang bila perlu.",
       "Catatan wali kelas tidak boleh menyebut angka nilai, juara lomba, atau penghargaan. Aplikasi memberi peringatan bila menemukannya.",
     ],
@@ -302,6 +302,7 @@ export default function Panduan() {
       <KepalaHalaman judul="Panduan" sub="Cara memakai SIDIANRI" />
       <main className="isi">
         <button className="tombol pelita penuh" onClick={mulai}><Compass size={22} /> Mulai tur panduan</button>
+        <p className="kecil-teks redup" style={{ margin: "-4px 0 0" }}>Tur berkeliling ke setiap menu sesuai peran Anda (±30–40 langkah). Gunakan “Lewati bagian” untuk melompat ke bagian berikutnya.</p>
         <Link to="/saran?dari=/panduan" className="kartu" style={{ flexDirection: "row", gap: 12, alignItems: "center", textDecoration: "none", color: "var(--teks)", padding: 14 }}>
           <MessageSquareWarning size={28} color="var(--biru)" style={{ flex: "none" }} />
           <span style={{ flex: 1 }}><strong>Menemukan masalah atau punya saran?</strong><br /><span className="kecil-teks redup">Kirim langsung ke operator dari sini. Selama uji coba, setiap laporan sangat membantu.</span></span>

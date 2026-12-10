@@ -8,7 +8,7 @@ import { kirimAntrean, useAntrean } from "../lib/antrean";
 export function KepalaHalaman({ judul, sub, kembali = "/", aksi }: { judul: string; sub?: string; kembali?: string | false; aksi?: ReactNode }) {
   const nav = useNavigate();
   return (
-    <header className="kepala">
+    <header className="kepala" data-tur="kepala">
       {kembali !== false && (
         <button className="tombol-ikon" aria-label="Kembali" onClick={() => (window.history.length > 1 ? nav(-1) : nav(kembali))}>
           <ChevronLeft size={26} />

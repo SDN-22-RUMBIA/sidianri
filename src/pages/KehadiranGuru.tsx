@@ -89,7 +89,7 @@ function KehadiranSaya() {
             {hariIniSaya.status === "H" ? `Hadir${hariIniSaya.jam_datang ? ` pukul ${hariIniSaya.jam_datang.slice(0, 5)}` : ""}.` : `${LABEL_STATUS_GURU[hariIniSaya.status]} — ${hariIniSaya.izin_status === "menunggu" ? "menunggu persetujuan" : hariIniSaya.izin_status === "ditolak" ? "ditolak" : "tercatat"}.`}
           </Pesan>
         ) : hariMinggu ? <p className="redup">Hari Minggu.</p> : (
-          <button className="tombol utama" onClick={hadir}><UserCheck size={20} /> Saya hadir hari ini</button>
+          <button className="tombol utama" data-tur="hadir-guru" onClick={hadir}><UserCheck size={20} /> Saya hadir hari ini</button>
         )}
         <button className="tombol kedua" onClick={() => setIzin({ status: "I", dari: hari, sampai: "", ket: "" })}><Clock size={20} /> Ajukan izin / sakit / dinas luar / cuti</button>
         <p className="kecil-teks redup">Ajuan masuk ke kepala sekolah. Bila Anda tidak bisa mengajar, minta wali kelas atau kepala sekolah menunjuk guru pengganti.</p>

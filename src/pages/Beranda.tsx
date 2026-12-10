@@ -193,7 +193,7 @@ function Pengingat() {
   for (const a of dekat) butir.push({ ke: "/kalender", teks: `${a.judul} · ${a.mulai <= hari ? "sedang berlangsung" : tanggalPanjang(a.mulai, true)}`, warna: "#F0841F" });
   if (!butir.length) return null;
   return (
-    <div className="kartu" style={{ gap: 4 }}>
+    <div className="kartu" data-tur="pengingat" style={{ gap: 4 }}>
       <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}><BellRing size={20} color="var(--biru)" /> Pengingat</h2>
       {butir.map((b, i) => (
         <Link key={i} to={b.ke} className="baris-orang" style={{ minHeight: 48, textDecoration: "none", color: "var(--teks)", borderLeft: `4px solid ${b.warna ?? "var(--biru)"}` }}>
@@ -420,7 +420,7 @@ export default function Beranda() {
   const p5 = sekolah.data?.modul?.p5 !== false && (isAdmin || wali || (profil?.izin ?? []).includes("koordinator_p5"));
   const menu = daftarMenu({ isAdmin, isPimpinan, wali, bina, p5, sertifikat: sekolah.data?.modul?.sertifikat, raporPendidikan: sekolah.data?.modul?.rapor_pendidikan, surat: sekolah.data?.modul?.surat });
   const layarLebar = useLayarLebar();
-  const tampil = semua || layarLebar ? menu : menu.slice(0, 8);
+  const tampil = semua || layarLebar ? menu : menu.slice(0, 12); // 3 baris × 4 menu di HP
 
   return (
     <>
@@ -459,8 +459,8 @@ export default function Beranda() {
                 <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="lencana-bintang"><Star size={18} fill="#fff" color="#fff" /></span> Menu utama
                 </h2>
-                {menu.length > 8 && !layarLebar && (
-                  <button className="tombol tipis" onClick={() => setSemua(!semua)}>{semua ? "Lebih sedikit" : "Lihat semua"} <ChevronRight size={18} style={{ transform: semua ? "rotate(-90deg)" : undefined }} /></button>
+                {menu.length > 12 && !layarLebar && (
+                  <button className="tombol tipis" data-tur="lihat-semua" onClick={() => setSemua(!semua)}>{semua ? "Lebih sedikit" : "Lihat semua"} <ChevronRight size={18} style={{ transform: semua ? "rotate(-90deg)" : undefined }} /></button>
                 )}
               </div>
               <KisiMenu menu={tampil} />

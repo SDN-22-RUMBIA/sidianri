@@ -400,7 +400,7 @@ export default function Rapor() {
             {(final || diajukan) && tab !== "selesai" && <Pesan jenis={final ? "berhasil" : "info"}>Rapor kelas {r?.nama} {final ? "sudah disetujui" : "menunggu persetujuan kepala sekolah"} dan terkunci{isAdmin ? " (operator tetap bisa mengubah)" : ""}.</Pesan>}
             {!boleh && <Pesan>Anda bukan wali kelas ini; data hanya bisa dilihat.</Pesan>}
             <KartuBukaKunci r={r} semester={semester} bisaIsi={boleh} />
-            <div className="pilih-chip" role="tablist" style={{ overflowX: "auto", flexWrap: "nowrap", paddingBottom: 4 }}>
+            <div className="pilih-chip" role="tablist" data-tur="tab-rapor" style={{ overflowX: "auto", flexWrap: "nowrap", paddingBottom: 4 }}>
               {TAB.map((t) => (
                 <button key={t.k} role="tab" aria-selected={tab === t.k} className={"chip" + (tab === t.k ? " terpilih" : "")} onClick={() => setTab(t.k)} style={{ flex: "none" }}>{t.l}</button>
               ))}

@@ -17,7 +17,8 @@ type Warna = keyof typeof W;
 
 export type NamaIkon =
   | "absensi" | "jurnal" | "nilai" | "rapor" | "murid" | "catatan" | "kokurikuler" | "prestasi" | "pembinaan"
-  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu" | "sikap" | "grafik" | "surat" | "guru" | "bantuan" | "rapat";
+  | "pantauan" | "pengumuman" | "cetak" | "bukuInduk" | "panduan" | "pengaturan" | "kenaikan" | "kalender" | "projek" | "mutu" | "sikap" | "grafik" | "surat" | "guru" | "bantuan" | "rapat"
+  | "pengganti" | "periode" | "statistik" | "log" | "saran";
 
 function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w: Warna) => string }): ReactNode {
   switch (nama) {
@@ -161,14 +162,15 @@ function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w
       </>;
     case "pantauan":
       return <>
-        <rect x="8" y="12" width="48" height="42" rx="9" fill="#C9D7EC" />
-        <rect x="8" y="9" width="48" height="42" rx="9" fill="#fff" />
-        <rect x="8" y="9" width="48" height="42" rx="9" fill="none" stroke="#DCE6F5" strokeWidth="1.5" />
-        <rect x="16" y="31" width="7" height="13" rx="2.5" fill={g("hijau")} />
-        <rect x="28.5" y="24" width="7" height="20" rx="2.5" fill={g("biru")} />
-        <rect x="41" y="17" width="7" height="27" rx="2.5" fill={g("oranye")} />
-        <path d="M15 27L28 19L36 22L49 12" stroke={g("pink")} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="49" cy="12" r="3" fill="#E0488C" />
+        <rect x="6" y="11" width="52" height="36" rx="7" fill={d("malam")} />
+        <rect x="6" y="8" width="52" height="36" rx="7" fill={g("malam")} />
+        <rect x="11" y="13" width="42" height="26" rx="4" fill="#fff" />
+        <path d="M16 26q16-14 32 0q-16 14-32 0z" fill="#DCE9FA" />
+        <circle cx="32" cy="26" r="6.5" fill={g("biru")} />
+        <circle cx="32" cy="26" r="2.6" fill={W.malam[1]} />
+        <circle cx="34" cy="24" r="1.2" fill="#fff" />
+        <rect x="27" y="46" width="10" height="6" fill={d("malam")} />
+        <rect x="19" y="51" width="26" height="5" rx="2.5" fill={g("malam")} />
       </>;
     case "pengumuman":
       return <>
@@ -240,13 +242,14 @@ function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w
       </>;
     case "mutu":
       return <>
-        <path d="M12 9h30l10 10v35a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V15a6 6 0 0 1 6-6z" fill={d("teal")} transform="translate(0 -1)" />
-        <path d="M12 6h30l10 10v35a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill={g("teal")} />
-        <path d="M42 6v7a3 3 0 0 0 3 3h7z" fill="#9FEDE7" />
+        <path d="M12 9h30l10 10v35a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V15a6 6 0 0 1 6-6z" fill={d("ungu")} transform="translate(0 -1)" />
+        <path d="M12 6h30l10 10v35a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill={g("ungu")} />
+        <path d="M42 6v7a3 3 0 0 0 3 3h7z" fill="#D9CCFF" />
         <rect x="12" y="20" width="30" height="29" rx="4" fill="#fff" />
-        <rect x="16" y="35" width="5" height="10" rx="1.6" fill={g("merah")} />
-        <rect x="24" y="30" width="5" height="15" rx="1.6" fill={g("emas")} />
-        <rect x="32" y="24" width="5" height="21" rx="1.6" fill={g("hijau")} />
+        <path d="M16 42a11 11 0 0 1 22 0" fill="none" stroke="#E6E0F7" strokeWidth="5" />
+        <path d="M16 42a11 11 0 0 1 16-9.8" fill="none" stroke={g("hijau")} strokeWidth="5" />
+        <path d="M27 42l6-8" stroke={W.malam[1]} strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="27" cy="42" r="2.4" fill={W.malam[1]} />
         <circle cx="49" cy="48" r="9" fill={g("emas")} stroke="#fff" strokeWidth="2.4" />
         <path d="M45 48.5l3 3 5-6" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </>;
@@ -275,6 +278,50 @@ function Gambar({ nama, g, d }: { nama: NamaIkon; g: (w: Warna) => string; d: (w
         <ellipse cx="32" cy="38" rx="17" ry="7" fill="#fff" />
         <circle cx="18" cy="24" r="5" fill="#CFE2FB" /><circle cx="32" cy="21" r="5" fill="#fff" /><circle cx="46" cy="24" r="5" fill="#CFE2FB" />
         <rect x="25" y="35" width="14" height="3" rx="1.5" fill={g("biru")} opacity=".5" />
+      </>;
+    case "pengganti":
+      return <>
+        <circle cx="20" cy="22" r="9" fill={d("pink")} /><circle cx="20" cy="20" r="9" fill={g("pink")} />
+        <path d="M6 48q0-14 14-14t14 14z" fill={g("pink")} />
+        <circle cx="44" cy="22" r="9" fill={d("teal")} /><circle cx="44" cy="20" r="9" fill={g("teal")} />
+        <path d="M30 48q0-14 14-14t14 14z" fill={g("teal")} />
+        <circle cx="32" cy="50" r="10" fill="#fff" stroke={g("emas")} strokeWidth="3" />
+        <path d="M27 48h9l-3-3M37 52h-9l3 3" fill="none" stroke={W.emas[2]} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </>;
+    case "periode":
+      return <>
+        <circle cx="32" cy="35" r="23" fill={d("abu")} />
+        <circle cx="32" cy="32" r="23" fill={g("abu")} />
+        <circle cx="32" cy="32" r="16" fill="#fff" />
+        <path d="M32 21v11l7 5" fill="none" stroke={W.malam[1]} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M9 18l4 9 8-4" fill="none" stroke={g("emas")} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      </>;
+    case "statistik":
+      return <>
+        <circle cx="30" cy="35" r="22" fill={d("ungu")} />
+        <circle cx="30" cy="32" r="22" fill={g("ungu")} />
+        <path d="M30 32V10a22 22 0 0 1 21 15z" fill={g("emas")} />
+        <path d="M34 28V6a22 22 0 0 1 21 15z" fill={g("oranye")} />
+        <circle cx="30" cy="32" r="8" fill="#fff" />
+        <rect x="44" y="40" width="5" height="14" rx="2" fill={g("teal")} /><rect x="51" y="34" width="5" height="20" rx="2" fill={g("hijau")} />
+      </>;
+    case "log":
+      return <>
+        <rect x="11" y="9" width="36" height="47" rx="7" fill={d("malam")} />
+        <rect x="11" y="6" width="36" height="47" rx="7" fill={g("malam")} />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x="18" y={15 + i * 8} width={i % 2 ? 16 : 22} height="3.6" rx="1.8" fill="#CFE2FB" />)}
+        <circle cx="45" cy="45" r="12" fill="#fff" stroke={g("emas")} strokeWidth="3" />
+        <path d="M45 38v7l5 3" fill="none" stroke={W.emas[2]} strokeWidth="3" strokeLinecap="round" />
+      </>;
+    case "saran":
+      return <>
+        <rect x="20" y="6" width="24" height="26" rx="3" fill="#fff" stroke="#E3E9F2" strokeWidth="1.5" transform="rotate(-8 32 19)" />
+        <rect x="25" y="12" width="13" height="3" rx="1.5" fill={g("merah")} transform="rotate(-8 32 19)" />
+        <rect x="25" y="18" width="9" height="3" rx="1.5" fill="#C9D7EC" transform="rotate(-8 32 19)" />
+        <rect x="8" y="27" width="48" height="31" rx="8" fill={d("merah")} />
+        <rect x="8" y="24" width="48" height="31" rx="8" fill={g("merah")} />
+        <rect x="18" y="29" width="28" height="5" rx="2.5" fill={W.merah[2]} />
+        <text x="32" y="50" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff" fontFamily="Arial">SARAN</text>
       </>;
     case "kalender":
       return <>

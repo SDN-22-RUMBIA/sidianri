@@ -34,3 +34,15 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Layar pembuka beranimasi (di index.html): tutup setelah animasi utama selesai (±2,3 detik sejak dibuka).
+{
+  const pembuka = document.getElementById("pembuka");
+  if (pembuka) {
+    const sisa = Math.max(0, 2300 - performance.now());
+    window.setTimeout(() => {
+      pembuka.classList.add("hilang");
+      window.setTimeout(() => pembuka.remove(), 600);
+    }, sisa);
+  }
+}

@@ -8,8 +8,52 @@
     <meta name="theme-color" content="#0E2A57" />
     <meta name="description" content="SIDIANRI — Sistem Informasi Data Induk, Absensi, Nilai dan Rapor Pendidikan, UPT SD Negeri 22 Rumbia" />
     <title>SIDIANRI · UPT SD Negeri 22 Rumbia</title>
+    <style>
+      /* Layar pembuka beranimasi: pelita menyala di atas buku yang terbuka. Tampil sebelum aplikasi siap. */
+      #pembuka { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: radial-gradient(circle at 50% 42%, #1E4C8F 0%, #0E2A57 55%, #071a3a 100%); color: #fff; font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        transition: opacity .45s ease, visibility .45s; }
+      #pembuka.hilang { opacity: 0; visibility: hidden; }
+      #pembuka svg { width: 132px; height: 132px; overflow: visible; filter: drop-shadow(0 10px 28px rgba(255, 181, 46, .35)); }
+      #pembuka .ubin { transform-origin: 60px 60px; animation: p-muncul .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+      #pembuka .halaman-kiri { transform-origin: 60px 85px; animation: p-buka .6s .35s cubic-bezier(.2, 1.2, .4, 1) both; }
+      #pembuka .halaman-kanan { transform-origin: 60px 85px; animation: p-buka .6s .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+      #pembuka .api { transform-origin: 60px 64px; animation: p-api-naik .5s .8s cubic-bezier(.2, 1.4, .4, 1) both, p-kerlip 1.1s 1.3s ease-in-out infinite; }
+      #pembuka .sinar path { stroke-dasharray: 10; stroke-dashoffset: 10; animation: p-sinar .35s ease-out forwards; }
+      #pembuka .sinar path:nth-child(1) { animation-delay: 1.05s; }
+      #pembuka .sinar path:nth-child(2), #pembuka .sinar path:nth-child(3) { animation-delay: 1.15s; }
+      #pembuka .sinar path:nth-child(4), #pembuka .sinar path:nth-child(5) { animation-delay: 1.25s; }
+      #pembuka .cahaya { transform-origin: 60px 50px; animation: p-cahaya 2.2s 1.1s ease-in-out infinite; opacity: 0; }
+      #pembuka .nama { font-size: 30px; font-weight: 800; letter-spacing: .14em; animation: p-naik .5s 1s ease-out both; }
+      #pembuka .moto { font-size: 14px; opacity: .8; animation: p-naik .5s 1.15s ease-out both; text-align: center; padding: 0 24px; }
+      #pembuka .titik { display: flex; gap: 6px; margin-top: 6px; animation: p-naik .4s 1.3s ease-out both; }
+      #pembuka .titik i { width: 7px; height: 7px; border-radius: 50%; background: #FFB52E; animation: p-titik 1s ease-in-out infinite; }
+      #pembuka .titik i:nth-child(2) { animation-delay: .15s; } #pembuka .titik i:nth-child(3) { animation-delay: .3s; }
+      @keyframes p-muncul { from { transform: scale(.3) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+      @keyframes p-buka { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes p-api-naik { from { transform: translateY(14px) scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+      @keyframes p-kerlip { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.06, .95) rotate(-3deg); } 60% { transform: scale(.96, 1.05) rotate(3deg); } }
+      @keyframes p-sinar { to { stroke-dashoffset: 0; } }
+      @keyframes p-cahaya { 0%, 100% { opacity: .25; transform: scale(.9); } 50% { opacity: .55; transform: scale(1.15); } }
+      @keyframes p-naik { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+      @keyframes p-titik { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-5px); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #pembuka * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
+    </style>
   </head>
   <body>
+    <div id="pembuka" role="status" aria-label="Membuka SIDIANRI">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <g class="ubin"><rect width="120" height="120" rx="30" fill="#FFB52E" /></g>
+        <circle class="cahaya" cx="60" cy="50" r="24" fill="#FFF3C4" />
+        <g class="sinar" stroke="#0E2A57" stroke-width="6" stroke-linecap="round"><path d="M60 13v8" /><path d="M38 20l5 6.5" /><path d="M82 20l-5 6.5" /><path d="M24 36l7.5 3.5" /><path d="M96 36l-7.5 3.5" /></g>
+        <path class="api" d="M60 28C68 37 74 44 74 52.5C74 60 67.5 65 60 65C52.5 65 46 60 46 52.5C46 47 49 42.5 53 39C54 43.5 56.5 46 60 46.5C58.5 40.5 58.5 34.5 60 28Z" fill="#0E2A57" />
+        <path class="halaman-kiri" d="M18 70C30 70 46 72 58 80V100C46 92 30 90 18 90Z" fill="#0E2A57" />
+        <path class="halaman-kanan" d="M102 70C90 70 74 72 62 80V100C74 92 90 90 102 90Z" fill="#1E4C8F" />
+      </svg>
+      <div class="nama">SIDIANRI</div>
+      <div class="moto">Pelita data dan rapor UPT SD Negeri 22 Rumbia</div>
+      <div class="titik" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

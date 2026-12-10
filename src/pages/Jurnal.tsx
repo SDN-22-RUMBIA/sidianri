@@ -317,7 +317,7 @@ export default function Jurnal() {
     <>
       <KepalaHalaman judul="Jurnal mengajar" sub={tab === "isi" ? `${tanggalPanjang(tanggal, true)}${r ? ` · Kelas ${r.nama}` : ""}` : undefined} />
       <main className="isi">
-        <div className="pilih-chip" role="tablist">
+        <div className="pilih-chip" role="tablist" data-tur="tab-jurnal">
           {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "isi"} className={"chip" + (tab === "isi" ? " terpilih" : "")} onClick={() => setTab("isi")}>Isi jurnal</button>}
           {bolehIsi.length > 0 && <button role="tab" aria-selected={tab === "rekap"} className={"chip" + (tab === "rekap" ? " terpilih" : "")} onClick={() => setTab("rekap")}>Rekap saya</button>}
           {isPimpinan && <button role="tab" aria-selected={tab === "semua"} className={"chip" + (tab === "semua" ? " terpilih" : "")} onClick={() => setTab("semua")}>Semua guru</button>}

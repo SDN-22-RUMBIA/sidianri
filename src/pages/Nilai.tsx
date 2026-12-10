@@ -421,7 +421,7 @@ export default function Nilai() {
             </div>
             <KartuBukaKunci r={r} semester={semester} bisaIsi={mapelBoleh.length > 0} />
             {r && semester && mapelBoleh.length > 0 && isi.murid.length > 0 && (
-              <div className="kartu" style={{ gap: 8 }}>
+              <div className="kartu" data-tur="leger" style={{ gap: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 17, display: "flex", gap: 8, alignItems: "center" }}><Table2 size={20} color="var(--biru)" /> Leger semua mapel (Excel)</h2>
                 <p className="kecil-teks redup" style={{ margin: 0 }}>Satu tabel berisi nilai akhir semua mata pelajaran kelas {r.nama}, urut sesuai urutan mapel rapor. Isi atau tempel nilai dari tabel Anda, lalu unggah kembali.</p>
                 <div className="baris-tombol">
@@ -434,7 +434,7 @@ export default function Nilai() {
               </div>
             )}
             {m && r && semester && (
-              <div className="pilih-chip">
+              <div className="pilih-chip" data-tur="tab-nilai">
                 {([["akhir", "Nilai akhir"], ["tp", "Daftar TP"], ["input", "Input nilai"], ["centang", "Centang TP"], ["remedi", "Remedi"]] as [Tab, string][]).map(([k, l]) => (
                   <button key={k} className={"chip" + (tab === k ? " terpilih" : "")} onClick={() => setTab(k)}>
                     {l}{(merah[k] ?? 0) > 0 && <span className="titik-merah" aria-label={`${merah[k]} kosong`}>{merah[k]}</span>}

@@ -219,7 +219,7 @@ export default function Cetak() {
               {jenis === "rapor" && (
                 <div className="isian">
                   <span>Bagian yang dicetak</span>
-                  <div className="pilih-chip">
+                  <div className="pilih-chip" data-tur="bagian-cetak">
                     {([["sampul", "Sampul"], ["identitas", "Identitas murid"], ["hasil", "Laporan hasil belajar"], ["grafik", "Grafik capaian"]] as [Bagian, string][]).map(([b, l]) => (
                       <button key={b} className={"chip" + (bagian.includes(b) ? " terpilih" : "")} onClick={() => ubahBagian(b)}>{l}</button>
                     ))}
