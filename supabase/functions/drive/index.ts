@@ -2,7 +2,8 @@
 // Perantara antara aplikasi dan Google Drive sekolah (Apps Script di akun belajar.id sekolah).
 //  GET  ?id=<drive_id>         → kirim berkas bila pengguna berhak melihatnya (aturan tabel berkas)
 //  POST {aksi:"unggah", ...}   → simpan foto murid / logo / dokumen ke Drive
-//  POST {aksi:"cadangan"}      → salin semua tabel ke spreadsheet di Drive (jadwal harian atau tombol admin)
+//  POST {aksi:"cadangan"}      → salin semua tabel ke spreadsheet di Drive (jadwal harian atau tombol admin);
+//                                satu spreadsheet untuk setiap semester (ditimpa tiap hari selama semester itu aktif)
 //  POST {aksi:"status"}        → cek sambungan ke Drive (admin)
 //  POST {aksi:"ekspor"}        → kirim semua tabel cadangan sebagai JSON ke aplikasi (admin, untuk unduh berkas cadangan)
 //  POST {aksi:"pulihkan", tabel:{nama:[baris]}} → upsert baris dari berkas cadangan (admin; tidak menghapus apa pun)
@@ -104,8 +105,17 @@ async function pengguna(req: Request, admin: SupabaseClient) {
   return { id: p.id as string, peran: p.peran as string[], token };
 }
 
+/** Semester aktif sebagai penanda file cadangan: satu spreadsheet per semester. */
+async function periodeAktif(admin: SupabaseClient) {
+  const { data: s } = await admin.from("semester").select("id, nomor, tahun_ajaran_id").eq("aktif", true).maybeSingle();
+  if (!s) return null;
+  const { data: ta } = await admin.from("tahun_ajaran").select("nama").eq("id", s.tahun_ajaran_id).maybeSingle();
+  const tahun = String(ta?.nama ?? "").replace(/\//g, "-");
+  return { id: s.id as string, nama: `Semester ${s.nomor} ${s.nomor === 1 ? "(Ganjil)" : "(Genap)"} TA ${tahun}`.trim() };
+}
+
 async function cadangan(admin: SupabaseClient) {
-  return await gas({ aksi: "cadangan", tabel: await semuaTabel(admin), waktu: new Date().toISOString() });
+  return await gas({ aksi: "cadangan", tabel: await semuaTabel(admin), waktu: new Date().toISOString(), periode: await periodeAktif(admin) });
 }
 
 Deno.serve(async (req) => {
@@ -147,7 +157,7 @@ Deno.serve(async (req) => {
 
     if (isi.aksi === "status") {
       if (!isAdmin) return balas({ error: "Khusus admin" }, 403);
-      return balas(await gas({ aksi: "info" }));
+      return balas(await gas({ aksi: "info", periode: await periodeAktif(admin) }));
     }
 
     if (isi.aksi === "cadangan") {

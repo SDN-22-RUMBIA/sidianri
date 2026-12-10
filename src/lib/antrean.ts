@@ -10,6 +10,13 @@ export interface Tugas {
   onConflict: string;
   waktu: number;
   label?: string;
+  /** id pengguna yang menyimpan; hanya dikirim saat pengguna yang sama masuk */
+  pemilik?: string;
+}
+
+/** id pengguna yang sedang masuk (dari sesi tersimpan, tanpa jaringan). */
+async function penggunaKini(): Promise<string | undefined> {
+  try { return (await supabase.auth.getSession()).data.session?.user.id; } catch { return undefined; }
 }
 
 const KUNCI = "sidianri-antrean";
@@ -26,6 +33,12 @@ function tulis(t: Tugas[]) {
   localStorage.setItem(KUNCI, JSON.stringify(t));
   window.dispatchEvent(new Event(PERISTIWA));
 }
+
+/** Sesi kedaluwarsa/belum diperbarui: jangan buang data, coba lagi setelah sesi diperbarui. */
+const galatSesi = (e: unknown) => {
+  const x = e as { message?: string; code?: string; status?: number };
+  return x?.status === 401 || /^PGRST30/.test(x?.code ?? "") || /JWT|jwt|token/.test(x?.message ?? "");
+};
 
 const galatJaringan = (e: unknown) => {
   const m = (e as { message?: string })?.message ?? String(e);
@@ -53,8 +66,9 @@ export async function simpanAtauAntre(tabel: string, baris: Record<string, unkno
     }
   }
   const semua = baca();
+  const pemilik = await penggunaKini();
   // gabungkan dengan tugas antre yang sama tabelnya: baris yang sama ditimpa
-  const ada = semua.find((t) => t.tabel === tabel && t.onConflict === onConflict);
+  const ada = semua.find((t) => t.tabel === tabel && t.onConflict === onConflict && t.pemilik === pemilik);
   if (ada) {
     const peta = new Map(ada.baris.map((b) => [kunciBaris(b, onConflict), b]));
     baris.forEach((b) => peta.set(kunciBaris(b, onConflict), { ...peta.get(kunciBaris(b, onConflict)), ...b }));
@@ -62,7 +76,8 @@ export async function simpanAtauAntre(tabel: string, baris: Record<string, unkno
     ada.waktu = Date.now();
     tulis(semua);
   } else {
-    tulis([...semua, { id: crypto.randomUUID(), tabel, baris, onConflict, waktu: Date.now(), label }]);
+    const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    tulis([...semua, { id, tabel, baris, onConflict, waktu: Date.now(), label, pemilik }]);
   }
   return "antre";
 }
@@ -75,9 +90,13 @@ export async function kirimAntrean(): Promise<{ terkirim: number; gagal: string[
   let terkirim = 0;
   const gagal: string[] = [];
   try {
+    const saya = await penggunaKini();
+    if (!saya) return { terkirim: 0, gagal: [] };
     for (const t of baca()) {
+      if (t.pemilik && t.pemilik !== saya) continue; // milik akun lain di HP ini: tunggu pemiliknya masuk
       const { error } = await supabase.from(t.tabel).upsert(t.baris, { onConflict: t.onConflict });
       if (error && galatJaringan(error)) break;
+      if (error && galatSesi(error)) { await supabase.auth.refreshSession().catch(() => null); break; }
       // berhasil, atau ditolak aturan (mis. semester terkunci): keluarkan dari antrean
       if (error) gagal.push(`${t.label ?? t.tabel}: ${error.message}`);
       else terkirim += t.baris.length;
@@ -89,8 +108,8 @@ export async function kirimAntrean(): Promise<{ terkirim: number; gagal: string[
   return { terkirim, gagal };
 }
 
-export function jumlahMenunggu(): number {
-  return baca().reduce((n, t) => n + t.baris.length, 0);
+export function jumlahMenunggu(pemilik?: string): number {
+  return baca().filter((t) => !pemilik || !t.pemilik || t.pemilik === pemilik).reduce((n, t) => n + t.baris.length, 0);
 }
 
 export function useAntrean() {

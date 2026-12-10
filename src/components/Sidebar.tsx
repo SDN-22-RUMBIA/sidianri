@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { GRUP, useMenuSaya, type Grup } from "../lib/menu";
 import { useAuth } from "../lib/auth";
+import { jumlahMenunggu } from "../lib/antrean";
 import { Logo } from "./Logo";
 import { IkonWarna } from "./IkonWarna";
 import { useToast } from "./ui";
@@ -87,7 +88,7 @@ export function Sidebar() {
           <UserCircle size={21} /><span className="sb-teks sb-akun">{nama || "Akun saya"}</span>
         </NavLink>
         <button className="sb-utama" title="Keluar"
-          onClick={async () => { if (await tanya({ judul: "Keluar dari akun?", isi: "Anda perlu memasukkan email dan kata sandi lagi untuk masuk.", ya: "Keluar", bahaya: true })) keluar(); }}>
+          onClick={async () => { if (await tanya({ judul: "Keluar dari akun?", isi: jumlahMenunggu(profil?.id) ? `Masih ada ${jumlahMenunggu(profil?.id)} data yang belum terkirim. Data itu tetap tersimpan di HP ini dan terkirim setelah Anda masuk lagi.` : "Anda perlu memasukkan email dan kata sandi lagi untuk masuk.", ya: "Keluar", bahaya: true })) keluar(); }}>
           <LogOut size={21} /><span className="sb-teks">Keluar</span>
         </button>
       </div>

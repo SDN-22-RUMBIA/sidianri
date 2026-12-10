@@ -5,8 +5,47 @@ const kunci = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.
 
 export const konfigurasiAda = Boolean(url && kunci);
 
+const BATAS_BARIS = 1000; // batas baris per permintaan di server Supabase
+
+/**
+ * Server Supabase hanya mengirim paling banyak 1.000 baris per permintaan. Untuk daftar (GET /rest/v1/…
+ * tanpa limit/offset/Range), bila hasilnya tepat 1.000 baris, halaman berikutnya diambil otomatis
+ * lalu digabung, sehingga rekap semester dan pantauan sekolah tidak terpotong.
+ */
+async function fetchBerhalaman(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const r = await fetch(input, init);
+  try {
+    const metode = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const alamat = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (metode !== "GET" || !r.ok || !alamat.pathname.startsWith("/rest/v1/") || alamat.pathname.startsWith("/rest/v1/rpc/")) return r;
+    if (alamat.searchParams.has("limit") || alamat.searchParams.has("offset") || h.has("Range") || /vnd\.pgrst\.object/.test(h.get("Accept") ?? "")) return r;
+    const pertama = await r.clone().json().catch(() => null);
+    if (!Array.isArray(pertama) || pertama.length < BATAS_BARIS) return r;
+    const semua: unknown[] = [...pertama];
+    for (let offset = BATAS_BARIS; offset < 200_000; offset += BATAS_BARIS) {
+      const u = new URL(alamat.href);
+      u.searchParams.set("offset", String(offset));
+      u.searchParams.set("limit", String(BATAS_BARIS));
+      const lanjut = await fetch(u.href, { ...init, headers: h });
+      if (!lanjut.ok) return lanjut;
+      const isi = await lanjut.json();
+      if (!Array.isArray(isi)) break;
+      semua.push(...isi);
+      if (isi.length < BATAS_BARIS) break;
+    }
+    const kepala = new Headers(r.headers);
+    kepala.delete("content-length");
+    kepala.set("content-range", `0-${semua.length - 1}/${semua.length}`);
+    return new Response(JSON.stringify(semua), { status: 200, statusText: "OK", headers: kepala });
+  } catch {
+    return r;
+  }
+}
+
 export const supabase = createClient(url ?? "https://belum-diatur.supabase.co", kunci ?? "belum-diatur", {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: "sidianri-sesi" },
+  global: { fetch: fetchBerhalaman },
 });
 
 /** Ubah pesan galat Supabase/Postgres menjadi bahasa sehari-hari. */

@@ -178,7 +178,7 @@ export type Kekurangan = { mapelId: string; nilaiKosong: number; tpKosong: strin
 
 /** Komponen, nilai, TP, dan centang seluruh mapel satu kelas pada satu semester. */
 export function useKelengkapanKelas(rid?: string, sid?: string) {
-  const ambil = <T,>(tabel: string, kolom: string) => useQuery({
+  const useAmbil = <T,>(tabel: string, kolom: string) => useQuery({
     enabled: Boolean(rid && sid),
     queryKey: [tabel, rid, sid, "kelas"],
     staleTime: 0,
@@ -192,10 +192,10 @@ export function useKelengkapanKelas(rid?: string, sid?: string) {
       }
     },
   });
-  const komponen = ambil<Pick<Komponen, "id" | "mapel_id">>("komponen_nilai", "id, mapel_id");
-  const nilai = ambil<NilaiKomponen>("nilai_komponen", "id, komponen_id, siswa_id, nilai");
-  const tp = ambil<Pick<TP, "id" | "mapel_id" | "kode" | "urutan" | "ringkas" | "rumusan">>("tujuan_pembelajaran", "id, mapel_id, kode, urutan, ringkas, rumusan");
-  const capaian = ambil<CapaianTP>("capaian_tp", "id, tp_id, siswa_id, tercapai");
+  const komponen = useAmbil<Pick<Komponen, "id" | "mapel_id">>("komponen_nilai", "id, mapel_id");
+  const nilai = useAmbil<NilaiKomponen>("nilai_komponen", "id, komponen_id, siswa_id, nilai");
+  const tp = useAmbil<Pick<TP, "id" | "mapel_id" | "kode" | "urutan" | "ringkas" | "rumusan">>("tujuan_pembelajaran", "id, mapel_id, kode, urutan, ringkas, rumusan");
+  const capaian = useAmbil<CapaianTP>("capaian_tp", "id, tp_id, siswa_id, tercapai");
   return {
     memuat: komponen.isLoading || nilai.isLoading || tp.isLoading || capaian.isLoading,
     komponen: komponen.data ?? [], nilai: nilai.data ?? [], capaian: capaian.data ?? [],

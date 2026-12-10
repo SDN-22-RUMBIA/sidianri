@@ -102,7 +102,7 @@ export function JendelaCetak({
           <button className="jc-tutup" onClick={tutup} aria-label="Tutup pratinjau" title="Tutup (Esc)"><X size={28} /></button>
         </div>
       </header>
-      <div className="jc-badan" ref={badan} onMouseDown={(e) => e.target === e.currentTarget && tutup()}>
+      <div className="jc-badan" ref={badan}>
         <div className="pratinjau jc-kertas">
           <div ref={area} className={"area-cetak " + kelas} style={{ zoom, ...gaya }}>{children}</div>
         </div>

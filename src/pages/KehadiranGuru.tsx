@@ -69,8 +69,12 @@ function KehadiranSaya() {
   const tidakEfektif = useHariEfektif();
   const ketHariIni = tidakEfektif(hari);
 
+  const [proses, setProses] = useState(false);
   async function hadir() {
-    const { error } = await supabase.from("absensi_guru").insert({ guru_id: profil!.id, tanggal: hari, status: "H", jam_datang: jamSekarang() });
+    if (proses) return;
+    setProses(true);
+    const { error } = await supabase.from("absensi_guru").upsert({ guru_id: profil!.id, tanggal: hari, status: "H", jam_datang: jamSekarang() }, { onConflict: "guru_id,tanggal", ignoreDuplicates: true });
+    setProses(false);
     if (error) return kabar(pesanGalat(error), "salah");
     segarkan();
     kabar("Kehadiran hari ini tercatat");
@@ -107,7 +111,7 @@ function KehadiranSaya() {
             {hariIniSaya.status === "H" ? `Hadir${hariIniSaya.jam_datang ? ` pukul ${hariIniSaya.jam_datang.slice(0, 5)}` : ""}.` : `${LABEL_STATUS_GURU[hariIniSaya.status]} — ${hariIniSaya.izin_status === "menunggu" ? "menunggu persetujuan" : hariIniSaya.izin_status === "ditolak" ? "ditolak" : "tercatat"}.`}
           </Pesan>
         ) : ketHariIni ? <Pesan jenis="peringatan"><strong>{ketHariIni}.</strong> Kehadiran tidak perlu diisi.</Pesan> : (
-          <button className="tombol utama" data-tur="hadir-guru" onClick={hadir}><UserCheck size={20} /> Saya hadir hari ini</button>
+          <button className="tombol utama" data-tur="hadir-guru" onClick={hadir} disabled={proses}><UserCheck size={20} /> Saya hadir hari ini</button>
         )}
         <button className="tombol kedua" onClick={() => setIzin({ status: "I", dari: hari, sampai: "", ket: "" })}><Clock size={20} /> Ajukan izin / sakit / dinas luar / cuti</button>
       </div>
@@ -176,7 +180,7 @@ function Harian() {
     if (ketTgl) return kabar(ketTgl, "salah");
     const baris = daftar.filter((g) => !hariItu.has(g.id)).map((g) => ({ guru_id: g.id, tanggal, status: "H", dicatat_oleh: profil?.id }));
     if (!baris.length) return kabar("Semua guru sudah tercatat", "info");
-    const { error } = await supabase.from("absensi_guru").insert(baris);
+    const { error } = await supabase.from("absensi_guru").upsert(baris, { onConflict: "guru_id,tanggal", ignoreDuplicates: true });
     if (error) return kabar(pesanGalat(error), "salah");
     segarkan();
     kabar(`${baris.length} guru ditandai hadir`);

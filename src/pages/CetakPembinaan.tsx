@@ -1,4 +1,5 @@
 // Cetak pembinaan (rahasia): berita acara kunjungan rumah satu kegiatan, atau rekap pembinaan satu murid.
+import { hariIni } from "../lib/tanggal";
 import { marginSekolah, teksMargin } from "../lib/halaman";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -155,7 +156,7 @@ export default function CetakPembinaan() {
                         </table>
                         <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "space-between", marginTop: "8mm" }}>
                           <TandaTangan atas="Mengetahui," jabatan="Kepala Sekolah," nama={sk!.kepala_nama ?? ""} nip={sk!.kepala_nip} />
-                          <TandaTangan atas={`${sk!.kabupaten ?? ""}, ${tanggalPanjang(new Date().toISOString().slice(0, 10))}`} jabatan={`Wali kelas ${r?.nama ?? ""},`} nama={wali?.nama ?? ""} nip={wali?.nip} />
+                          <TandaTangan atas={`${sk!.kabupaten ?? ""}, ${tanggalPanjang(hariIni())}`} jabatan={`Wali kelas ${r?.nama ?? ""},`} nama={wali?.nama ?? ""} nip={wali?.nip} />
                         </div>
                       </>
                     )}

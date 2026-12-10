@@ -125,7 +125,7 @@ export default function DriveHal() {
       <main className="isi">
         <div className="kartu">
           <h2 style={{ display: "flex", gap: 8, alignItems: "center" }}><HardDrive color="var(--biru)" /> Sambungan Drive</h2>
-          <p>Foto murid, logo, dan dokumen yang diunggah disimpan di folder <strong>SIDIANRI</strong> pada Google Drive sekolah. Setiap hari pukul 21.00 WITA seluruh data disalin ke spreadsheet <strong>SIDIANRI · Cadangan Data</strong>, dan salinan bertanggal disimpan 30 hari.</p>
+          <p>Foto murid, logo, dan dokumen yang diunggah disimpan di folder <strong>SIDIANRI</strong> pada Google Drive sekolah. Setiap hari pukul 21.00 WITA seluruh data disalin ke spreadsheet cadangan: <strong>satu file untuk satu semester</strong> (folder <strong>Cadangan per semester</strong>). Semester baru otomatis membuat file baru; file semester lama tetap tersimpan.</p>
           <button className="tombol kedua" onClick={cek} disabled={Boolean(proses)}><RefreshCw size={20} className={proses === "cek" ? "putar" : ""} /> Periksa sambungan</button>
           {galat && <Pesan jenis="salah">{galat}</Pesan>}
           {info && (
@@ -133,7 +133,7 @@ export default function DriveHal() {
               <Pesan jenis="berhasil">Google Drive sekolah tersambung.</Pesan>
               <div className="baris-tombol">
                 <a className="tombol kedua" href={info.folder} target="_blank" rel="noreferrer"><ExternalLink size={20} /> Buka folder SIDIANRI</a>
-                <a className="tombol kedua" href={info.spreadsheet} target="_blank" rel="noreferrer"><ExternalLink size={20} /> Buka spreadsheet cadangan</a>
+                <a className="tombol kedua" href={info.spreadsheet} target="_blank" rel="noreferrer"><ExternalLink size={20} /> Buka spreadsheet cadangan semester ini</a>
               </div>
             </>
           )}

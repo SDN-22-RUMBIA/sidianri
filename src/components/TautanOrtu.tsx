@@ -1,5 +1,6 @@
 // Rapor untuk orang tua lewat tautan/QR: wali kelas membuat tautan per murid (berlaku 60 hari), mengirim lewat WhatsApp,
 // mencetak kartu QR untuk dibagikan saat pembagian rapor, atau mencabutnya. Hanya rapor yang sudah disetujui yang bisa dibuka.
+import { hariIni } from "../lib/tanggal";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import "../cetak/cetak.css";
@@ -41,7 +42,7 @@ export function TautanOrtu({ r, semester, murid, sekolahNama }: { r: Rombel; sem
     },
   });
   const peta = new Map((data.data ?? []).map((t) => [t.siswa_id, t]));
-  const hari = new Date().toISOString().slice(0, 10);
+  const hari = hariIni();
   const berlaku = (t?: TautanRapor) => Boolean(t && !t.dicabut && t.kedaluwarsa >= hari);
   const segarkan = () => qc.invalidateQueries({ queryKey: ["tautan_rapor", r.id, semester.id] });
 

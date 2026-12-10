@@ -1,3 +1,4 @@
+import { geser } from "./tanggal";
 // Sikap dan perilaku: templat (10 bawaan sekolah + templat kelas) dan centang bertanggal per murid. Tidak dicetak di rapor.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "./supabase";
@@ -56,7 +57,7 @@ export function rekapSikap(siswaId: string, catatan: CatatanSikap[], templat: Te
  * Hanya murid dengan paling sedikit 3 centang menonjol dan tanpa catatan perlu dibina dua minggu terakhir. Keputusan akhir tetap wali kelas.
  */
 export function calonTeladan(siswaIds: string[], catatan: CatatanSikap[], hariIni: string, n = 3) {
-  const batas = new Date(new Date(hariIni + "T00:00:00").getTime() - 14 * 864e5).toISOString().slice(0, 10);
+  const batas = geser(hariIni, -14);
   return siswaIds.map((id) => {
     const c = catatan.filter((x) => x.siswa_id === id);
     const menonjol = c.filter((x) => x.nilai === "menonjol");

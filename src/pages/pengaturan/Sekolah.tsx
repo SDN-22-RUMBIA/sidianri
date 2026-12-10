@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Bold, CalendarCheck2, CalendarX2, Check, Download, ImagePlus, Link2, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { hariAktif, NAMA_HARI_PEKAN } from "../../lib/tanggal";
+import { NAMA_HARI_PEKAN, hariAktif, hariIni } from "../../lib/tanggal";
 import { useSekolah } from "../../lib/data";
 import { supabase, pesanGalat } from "../../lib/supabase";
 import { perkecilGambar, unggahDrive, useGambar } from "../../lib/gambar";
@@ -133,7 +133,7 @@ export default function SekolahHal() {
     const blob = new Blob([JSON.stringify({ jenis: "setelan-sidianri", versi: 1, dibuat: new Date().toISOString(), sekolah: isi, perangkat: lokal }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `Setelan SIDIANRI ${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `Setelan SIDIANRI ${hariIni()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }

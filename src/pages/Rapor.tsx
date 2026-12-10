@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { hariIni } from "../lib/tanggal";
 import { sebutan, useSebutNama } from "../lib/sebutNama";
 import { PilihSebutNama } from "../components/PilihSebutNama";
 import { Link } from "react-router-dom";
@@ -90,7 +91,7 @@ export default function Rapor() {
   const [cara, setCara] = useState<"akun" | "lisan">("lisan");
   const lisanBoleh = sekolah.data?.persetujuan_lisan !== false;
   useEffect(() => { if (!lisanBoleh) setCara("akun"); }, [lisanBoleh]);
-  const [tglLisan, setTglLisan] = useState(new Date().toISOString().slice(0, 10));
+  const [tglLisan, setTglLisan] = useState(hariIni());
   const segarkan = () => qc.invalidateQueries({ queryKey: ["rapor", rid, semester?.id] });
 
   async function ubahRapor(siswaId: string, ubah: Partial<DataRapor>) {
@@ -352,7 +353,7 @@ export default function Rapor() {
       if (!(await tanya({ judul: "Data belum lengkap", isi: `${kurang.length} murid masih punya isian kosong. Operator tetap bisa mengajukan; yakin lanjut?`, ya: "Tetap ajukan", bahaya: true }))) return;
     }
     const s = sekolah.data;
-    const tgl = semester?.tanggal_rapor ?? new Date().toISOString().slice(0, 10);
+    const tgl = semester?.tanggal_rapor ?? hariIni();
     const isiBaru = isi.murid.map((m) => {
       const lama = petaRapor.get(m.id);
       return {

@@ -1,4 +1,5 @@
 // Layar penilaian lengkap di menu Nilai: Daftar TP, Input nilai per penilaian, Centang TP, Remedi.
+import { hariIni } from "../../lib/tanggal";
 import { sebutan, useSebutNama } from "../../lib/sebutNama";
 import { PilihSebutNama } from "../../components/PilihSebutNama";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -498,7 +499,7 @@ export function TabRemedi({ r, m, sid, boleh, murid, nilaiAkhir, remedi, segarka
               <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 8 }}>
                 <label className="isian"><span>Perbaikan</span>
                   <input inputMode="numeric" defaultValue={rm?.nilai_perbaikan ?? ""} disabled={!boleh}
-                    onBlur={(e) => { const v = e.target.value.trim(); const a = v === "" ? null : Number(v); if (a !== (rm?.nilai_perbaikan ?? null) && (a === null || (a >= 0 && a <= 100))) simpan(s, { nilai_perbaikan: a, tanggal: rm?.tanggal ?? new Date().toISOString().slice(0, 10) }); }} /></label>
+                    onBlur={(e) => { const v = e.target.value.trim(); const a = v === "" ? null : Number(v); if (a !== (rm?.nilai_perbaikan ?? null) && (a === null || (a >= 0 && a <= 100))) simpan(s, { nilai_perbaikan: a, tanggal: rm?.tanggal ?? hariIni() }); }} /></label>
                 <label className="isian"><span>Catatan</span>
                   <input defaultValue={rm?.catatan ?? ""} disabled={!boleh} placeholder="contoh: tes ulang TP2, tugas perbaikan"
                     onBlur={(e) => { if (e.target.value.trim() !== (rm?.catatan ?? "")) simpan(s, { catatan: e.target.value.trim() || null }); }} /></label>

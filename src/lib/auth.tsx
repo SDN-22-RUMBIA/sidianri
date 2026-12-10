@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import type { Akses, Peran, Profil } from "./types";
 
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profil, setProfil] = useState<Profil | null>(null);
   const [akses, setAkses] = useState<Akses | null>(null);
   const [memuat, setMemuat] = useState(true);
+  const qc = useQueryClient();
 
   const muatProfil = useCallback(async (s: Session | null) => {
     if (!s) {
@@ -91,10 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       muatUlang: () => muatProfil(sesi),
       keluar: async () => {
         localStorage.removeItem(SIMPAN);
-        await supabase.auth.signOut();
+        await supabase.auth.signOut().catch(() => null);
+        // bersihkan data akun ini dari HP agar tidak terlihat oleh akun berikutnya
+        qc.clear();
+        try { await caches?.delete("data-sidianri"); } catch { /* abaikan */ }
       },
     };
-  }, [memuat, sesi, profil, akses, muatProfil]);
+  }, [memuat, sesi, profil, akses, muatProfil, qc]);
 
   return <Ctx.Provider value={nilai}>{children}</Ctx.Provider>;
 }

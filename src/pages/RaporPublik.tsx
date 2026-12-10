@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Printer, ShieldX } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { aturGayaKelas, romawi, tanggalPanjang } from "../lib/format";
+import { aturGayaKelas, nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import { teksKeputusan, type Keputusan } from "../lib/keputusan";
 import { Memuat } from "../components/ui";
 
@@ -43,7 +43,7 @@ export default function RaporPublik() {
           <div style={{ fontWeight: 800, fontSize: 20 }}>SIDIANRI</div>
           <div className="kecil-teks redup">Rapor murid untuk orang tua/wali</div>
         </div>
-        {q.isLoading ? <Memuat teks="Membuka rapor…" /> : !d || d.galat || q.isError ? (
+        {q.isLoading ? <Memuat teks="Membuka rapor…" /> : !d?.murid || d.galat || q.isError ? (
           <div style={{ ...kotak, alignItems: "center", textAlign: "center" }}>
             <ShieldX size={48} color="#C62828" />
             <strong style={{ fontSize: 18 }}>Rapor tidak bisa dibuka</strong>
@@ -53,7 +53,7 @@ export default function RaporPublik() {
           <>
             <div style={kotak}>
               <div style={{ fontWeight: 800, fontSize: 18 }}>{d.murid.nama}</div>
-              <div className="redup">NISN {d.murid.nisn || "-"} · Kelas {romawi(d.kelas.tingkat)}{/^([IVX]+|\d+)$/i.test(d.kelas.nama.trim()) ? "" : ` (${d.kelas.nama})`}{d.kelas.fase ? ` · Fase ${d.kelas.fase}` : ""}</div>
+              <div className="redup">{nomorMurid(d.murid).label} {nomorMurid(d.murid).nilai} · Kelas {romawi(d.kelas.tingkat)}{/^([IVX]+|\d+)$/i.test(d.kelas.nama.trim()) ? "" : ` (${d.kelas.nama})`}{d.kelas.fase ? ` · Fase ${d.kelas.fase}` : ""}</div>
               <div className="redup">Semester {d.semester.nomor} · Tahun pelajaran {d.semester.tahun}</div>
               <div className="redup">{d.sekolah.nama}{d.sekolah.kabupaten ? `, ${d.sekolah.kabupaten}` : ""}</div>
             </div>

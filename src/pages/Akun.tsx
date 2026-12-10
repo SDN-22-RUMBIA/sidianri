@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Compass, HelpCircle, History, MessageSquareWarning, KeyRound, LogOut, Save } from "lucide-react";
 import { aturStatusTur, bacaStatusTur, useTur } from "../components/Tur";
 import { useAuth } from "../lib/auth";
+import { jumlahMenunggu } from "../lib/antrean";
 import { supabase, pesanGalat } from "../lib/supabase";
 import { LABEL_PERAN } from "../lib/types";
 import { Isian, KepalaHalaman, useToast } from "../components/ui";
@@ -48,7 +49,7 @@ export default function Akun() {
   }
 
   async function konfirmasiKeluar() {
-    if (await tanya({ judul: "Keluar dari akun?", isi: "Anda perlu memasukkan email dan kata sandi lagi untuk masuk.", ya: "Keluar", bahaya: true })) keluar();
+    if (await tanya({ judul: "Keluar dari akun?", isi: jumlahMenunggu(profil?.id) ? `Masih ada ${jumlahMenunggu(profil?.id)} data yang belum terkirim. Data itu tetap tersimpan di HP ini dan terkirim setelah Anda masuk lagi.` : "Anda perlu memasukkan email dan kata sandi lagi untuk masuk.", ya: "Keluar", bahaya: true })) keluar();
   }
 
   return (

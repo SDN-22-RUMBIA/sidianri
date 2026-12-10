@@ -7,7 +7,7 @@ export function Kop({ sekolah, skala = 1 }: { sekolah: Pick<Sekolah, "kop" | "ko
   const kanan = useGambar(sekolah.logo_path);
   const tinggiLogo = 76 * skala;
   return (
-    <div className="kop-cetak" style={{ color: "#000", fontFamily: "'Times New Roman', Times, serif" }}>
+    <div className="kop-cetak" style={{ color: "#000", fontFamily: "Arial, Helvetica, sans-serif" }}>
       {/* logo mengapit teks dengan jarak tetap, tidak terdorong ke tepi kertas; sisi kosong tetap diberi ruang agar teks di tengah */}
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 14 * skala }}>
         <div style={{ width: tinggiLogo, height: tinggiLogo, flex: "none", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
