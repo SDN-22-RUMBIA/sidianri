@@ -3,7 +3,7 @@ import { nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import type { MuridKelas } from "../lib/kelas";
 import type { Remedi } from "../lib/penilaian";
 import { Kop } from "../components/Kop";
-import { Halaman, TandaTangan, pejabat, type KonteksRapor } from "./DokumenRapor";
+import { metaMurid, Halaman, TandaTangan, pejabat, type KonteksRapor } from "./DokumenRapor";
 
 export function FormatRemedi({ k, s, remedi, hanyaBawah }: { k: KonteksRapor; s: MuridKelas; remedi: Remedi[]; hanyaBawah: boolean }) {
   const baris = k.mapel.map((m) => {
@@ -15,7 +15,7 @@ export function FormatRemedi({ k, s, remedi, hanyaBawah }: { k: KonteksRapor; s:
   const td = { border: "1px solid #000", padding: "2mm", fontSize: "10.5pt", verticalAlign: "middle" as const };
   const th = { ...td, background: "#e8eef8", fontWeight: 700, textAlign: "center" as const };
   return (
-    <Halaman>
+    <Halaman meta={metaMurid(k, s)}>
       {k.denganKop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={k.sekolah} skala={0.85} /></div>}
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt" }}>FORMAT REMEDI / PERBAIKAN NILAI</div>
       <div style={{ textAlign: "center", marginBottom: "4mm" }}>Semester {k.semester.nomor} Tahun Pelajaran {k.tahunAjaran.nama}</div>

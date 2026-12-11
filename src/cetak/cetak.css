@@ -1,7 +1,17 @@
 /* Dokumen cetak SIDIANRI */
 .area-cetak { color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.35; }
 .area-cetak * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.halaman-cetak { background: #fff; box-sizing: border-box; }
+.halaman-cetak { background: #fff; box-sizing: border-box; position: relative; }
+
+/* kepala & kaki halaman (diatur di jendela pratinjau) */
+.kk-baris { position: absolute; left: 12mm; right: 12mm; display: grid; grid-template-columns: 1fr auto 1fr; gap: 4mm; align-items: center;
+  font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.2; color: #333; z-index: 1; pointer-events: none; }
+.kk-baris.kepala { top: 6mm; }
+.kk-baris.kaki { bottom: 6mm; }
+.kk-baris > span:nth-child(1) { text-align: left; }
+.kk-baris > span:nth-child(2) { text-align: center; }
+.kk-baris > span:nth-child(3) { text-align: right; }
+.kk-hal::after { content: attr(data-hal); }
 .area-cetak table { border-collapse: collapse; width: 100%; }
 .tabel-cetak th, .tabel-cetak td { border: 1px solid #000; padding: 1.6mm 2mm; vertical-align: top; font-size: 10.5pt; }
 .tabel-cetak th { background: #e8eef8; font-weight: 700; text-align: center; vertical-align: middle; }
@@ -38,7 +48,16 @@
   .area-cetak, .area-cetak * { visibility: visible; }
   .area-cetak { position: absolute; left: 0; top: 0; width: 100%; zoom: 1 !important; }
   .pratinjau { background: none; padding: 0; }
-  .halaman-cetak { width: auto !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; margin: 0 !important; break-before: page; }
+  /* margin kertas = 0 (browser tidak punya ruang untuk menulis alamat/tanggal/judul halaman);
+     jarak tepi dipasang sebagai padding lembar dan diulang di setiap potongan lembar yang panjang */
+  .halaman-cetak {
+    width: auto !important; margin: 0 !important; box-shadow: none !important; break-before: page;
+    min-height: calc(var(--tinggi) - 1.5mm) !important; padding: var(--margin) !important;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .halaman-cetak.lanskap { min-height: calc(var(--lebar) - 1.5mm) !important; padding: var(--margin-l, var(--margin)) !important; }
+  .paksa-potret .halaman-cetak.lanskap { min-height: calc(var(--tinggi) - 1.5mm) !important; padding: var(--margin) !important; }
+  .paksa-lanskap .halaman-cetak { min-height: calc(var(--lebar) - 1.5mm) !important; padding: var(--margin-l, var(--margin)) !important; }
   .area-cetak > .halaman-cetak:first-child, .area-cetak > div:first-child > .halaman-cetak:first-child { break-before: auto; }
   .app { padding-left: 0 !important; }
   /* saat dicetak satu halaman rapor bisa menjadi beberapa lembar: watermark dipasang per lembar kertas */
@@ -68,7 +87,7 @@
 .jc-tombol.biru:hover { background: #3b74f0; }
 .jc-tombol .jc-label { display: none; }
 .jc-tombol.biru .jc-label { display: inline; }
-.jc-tombol:not(.biru):hover .jc-label { display: block; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #000; color: #fff; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px; z-index: 5; pointer-events: none; }
+.jc-tombol:not(.biru):not(.berteks):hover .jc-label { display: block; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #000; color: #fff; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px; z-index: 5; pointer-events: none; }
 .jc-zoom { display: flex; align-items: center; height: 50px; border-radius: 14px; background: #2b2e35; border: 1px solid rgba(255,255,255,.14); overflow: hidden; }
 .jc-zoom button { height: 100%; min-width: 40px; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 14px; }
 .jc-zoom button:hover { background: #3a3e47; }
@@ -77,7 +96,7 @@
 .jc-tutup:hover { background: rgba(255,255,255,.1); }
 .jc-badan { flex: 1; min-height: 0; overflow: auto; padding: 28px 24px 60px; }
 .jc-kertas.pratinjau { background: none; padding: 0; border-radius: 0; overflow: visible; width: max-content; min-width: 100%; }
-.jc-kertas .halaman-cetak { margin: 0 auto 26px !important; box-shadow: 0 10px 40px rgba(0,0,0,.5) !important; }
+@media screen { .jc-kertas .halaman-cetak { margin: 0 auto 26px !important; box-shadow: 0 10px 40px rgba(0,0,0,.5) !important; } }
 @media (max-width: 700px) {
   .jc-kepala { padding: calc(10px + env(safe-area-inset-top)) 12px 10px 16px; gap: 10px; }
   .jc-judul h2 { font-size: 17px; }
@@ -97,3 +116,26 @@
 .kalender-cetak td { height: 21mm; padding: 1mm 1.2mm !important; vertical-align: top; }
 .kalender-cetak th { padding: 1.2mm !important; font-size: 10pt !important; }
 .kalender-cetak .kc-item { font-size: 7.5pt; line-height: 1.2; border-radius: 1mm; padding: 0.3mm 1mm; margin-top: 0.6mm; overflow: hidden; }
+
+/* tombol berlabel (Unduh PDF / Cetak), merah, aktif, panel kepala & kaki */
+.jc-tombol.berteks { width: auto; padding: 0 16px; gap: 8px; font-weight: 800; font-size: 15px; }
+.jc-tombol.berteks .jc-label { display: inline; position: static; transform: none; background: none; padding: 0; font-size: 15px; font-weight: 800; color: inherit; }
+.jc-tombol.merah { background: #d1373f; border-color: #d1373f; }
+.jc-tombol.merah:hover:not(:disabled) { background: #e0444c; }
+.jc-tombol.aktif { background: #3b4252; border-color: #ffc23c; color: #ffc23c; }
+.jc-tombol .putar { animation: jc-putar 1s linear infinite; }
+@keyframes jc-putar { to { transform: rotate(360deg); } }
+.jc-panel { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; background: #2b2e35; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 14px 16px; }
+.jc-saklar { display: flex; align-items: center; gap: 10px; font-weight: 700; flex-basis: 100%; cursor: pointer; }
+.jc-saklar input { width: 22px; height: 22px; accent-color: #ffc23c; }
+.jc-baris-slot { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.jc-baris-slot strong { flex-basis: 100%; font-size: 14px; color: #ffc23c; }
+.jc-baris-slot label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #c7ccd6; }
+.jc-baris-slot select { height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: #1d1f24; color: #fff; padding: 0 10px; font: inherit; font-size: 14px; min-width: 170px; }
+.jc-bawaan { height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; padding: 0 14px; cursor: pointer; font-weight: 700; }
+.jc-bawaan:hover { background: rgba(255,255,255,.08); }
+@media (max-width: 700px) {
+  .jc-tombol.berteks { padding: 0 12px; font-size: 14px; }
+  .jc-baris-slot select { min-width: 0; width: 100%; }
+  .jc-baris-slot label { flex: 1 1 30%; }
+}

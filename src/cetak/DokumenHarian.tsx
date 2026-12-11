@@ -1,4 +1,5 @@
 // Daftar hadir bulanan, blangko daftar hadir, dan rekap jurnal mengajar (siap cetak).
+import { Halaman } from "./Halaman";
 import { AreaTtd } from "./DokumenRapor";
 import { Kop } from "../components/Kop";
 import { judulNomor, nomorMurid, tanggalPanjang } from "../lib/format";
@@ -49,7 +50,7 @@ export function DaftarHadir({ k, absensi, blangko }: { k: KonteksHarian; absensi
   const peta = new Map(absensi.map((a) => [`${a.siswa_id}|${a.tanggal}`, a.status]));
   const tandai = (s: string) => (s === "H" ? "•" : s);
   return (
-    <section className="halaman-cetak lanskap">
+    <Halaman kelas="lanskap">
       {k.denganKop && <div style={{ marginBottom: "3mm" }}><Kop sekolah={k.sekolah} skala={0.75} /></div>}
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12pt" }}>{blangko ? "DAFTAR HADIR MURID" : "REKAP DAFTAR HADIR MURID"}</div>
       <div style={{ textAlign: "center", marginBottom: "3mm" }}>
@@ -96,7 +97,7 @@ export function DaftarHadir({ k, absensi, blangko }: { k: KonteksHarian; absensi
       </div>
       <Ttd kiri={{ jabatan: "Kepala Sekolah,", nama: k.sekolah.kepala_nama ?? "", nip: k.sekolah.kepala_nip }}
         kanan={{ atas: `${k.tempat}, ${k.tanggal ? tanggalPanjang(k.tanggal) : "...................."}`, jabatan: "Wali Kelas,", nama: k.wali?.nama ?? "", nip: k.wali?.nip }} />
-    </section>
+    </Halaman>
   );
 }
 
@@ -104,7 +105,7 @@ export function RekapJurnal({ k, jurnal, namaMapel, namaGuru }: { k: KonteksHari
   const [y, m] = k.bulan.split("-").map(Number);
   const urut = [...jurnal].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.jam_ke.localeCompare(b.jam_ke));
   return (
-    <section className="halaman-cetak">
+    <Halaman>
       {k.denganKop && <div style={{ marginBottom: "3mm" }}><Kop sekolah={k.sekolah} skala={0.85} /></div>}
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12pt" }}>REKAP JURNAL MENGAJAR</div>
       <div style={{ textAlign: "center", marginBottom: "4mm" }}>Kelas {k.rombel.nama} · {BULAN[m - 1]} {y} · Tahun Pelajaran {k.tahunAjaran.nama}</div>
@@ -132,7 +133,7 @@ export function RekapJurnal({ k, jurnal, namaMapel, namaGuru }: { k: KonteksHari
       </table>
       <Ttd kiri={{ jabatan: "Kepala Sekolah,", nama: k.sekolah.kepala_nama ?? "", nip: k.sekolah.kepala_nip }}
         kanan={{ atas: `${k.tempat}, ${k.tanggal ? tanggalPanjang(k.tanggal) : "...................."}`, jabatan: "Wali Kelas,", nama: k.wali?.nama ?? "", nip: k.wali?.nip }} />
-    </section>
+    </Halaman>
   );
 }
 
@@ -142,7 +143,7 @@ export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tan
 }) {
   const label = { masuk: "Masuk", pindah: "Pindah", keluar: "Keluar" } as Record<string, string>;
   return (
-    <section className="halaman-cetak lanskap">
+    <Halaman kelas="lanskap">
       {denganKop && <div style={{ marginBottom: "3mm" }}><Kop sekolah={sekolah} skala={0.75} /></div>}
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12pt" }}>BUKU MUTASI MURID</div>
       <div style={{ textAlign: "center", marginBottom: "3mm" }}>{sekolah.nama} · Tahun Pelajaran {tahunAjaran.nama}</div>
@@ -169,6 +170,6 @@ export function BukuMutasi({ sekolah, tahunAjaran, baris, denganKop, tempat, tan
           <div>NIP. {sekolah.kepala_nip || "-"}</div>
         </div>
       </div>
-    </section>
+    </Halaman>
   );
 }

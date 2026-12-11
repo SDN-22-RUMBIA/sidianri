@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Halaman } from "../cetak/Halaman";
 import { marginSekolah, teksMargin } from "../lib/halaman";
 import { AreaTtd } from "../cetak/DokumenRapor";
 import { useParams } from "react-router-dom";
@@ -6,7 +7,7 @@ import { Eye } from "lucide-react";
 import { useBukuInduk, type KolomRiwayat } from "../lib/bukuInduk";
 import { useSekolah } from "../lib/data";
 import { useGambar } from "../lib/gambar";
-import { romawi, tanggalPanjang } from "../lib/format";
+import { nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import { LABEL_TINGKAT, type Sekolah } from "../lib/types";
 import { Kop } from "../components/Kop";
 import { KepalaHalaman, Memuat, Pilihan } from "../components/ui";
@@ -40,7 +41,7 @@ export default function CetakBukuInduk() {
   useEffect(() => { if (sekolah.data) setKertas(sekolah.data.kertas); }, [sekolah.data]);
   useEffect(() => {
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [w, h, margin]);
@@ -69,7 +70,7 @@ export default function CetakBukuInduk() {
         <div>
           {lihat && (
           <JendelaCetak judul={`Pratinjau: Buku induk · ${s.nama}`} kertas={kertas} lanskap={false} tutup={() => setLihat(false)} gaya={{ ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
-              <section className="halaman-cetak">
+              <Halaman meta={{ murid: s.nama, nomor: nomorMurid(s).nilai === "-" ? undefined : `${nomorMurid(s).label} ${nomorMurid(s).nilai}`, grup: s.id }}>
                 {kop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>}
                 <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt" }}>LEMBAR BUKU INDUK MURID</div>
                 <div style={{ textAlign: "center", marginBottom: "4mm" }}>Nomor Induk: {s.nis || "-"} &nbsp; · &nbsp; NISN: {s.nisn || "-"}</div>
@@ -156,7 +157,7 @@ export default function CetakBukuInduk() {
                     <div>NIP. {sk.kepala_nip || "-"}</div>
                   </div>
                 </div>
-              </section>
+              </Halaman>
           </JendelaCetak>
           )}
         </div>

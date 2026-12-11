@@ -1,4 +1,6 @@
 // Rapor Kurikulum Merdeka: Sampul, Identitas Murid, Laporan Hasil Belajar (A–F), Grafik Capaian Belajar.
+import { Halaman, type MetaHalaman } from "./Halaman";
+export { Halaman };
 import { useSekolah } from "../lib/data";
 import type { ReactNode } from "react";
 import { teksKeputusan } from "../lib/keputusan";
@@ -85,16 +87,18 @@ export function TandaTangan({ atas, jabatan, nama, nip }: { atas?: string; jabat
   );
 }
 
-export function Halaman({ children, kelas = "" }: { children: ReactNode; kelas?: string }) {
-  return <section className={"halaman-cetak " + kelas}>{children}</section>;
-}
+/** Data kepala/kaki halaman untuk lembar milik satu murid. */
+export const metaMurid = (k: Pick<KonteksRapor, "rombel">, s: Pick<MuridKelas, "id" | "nama" | "nisn" | "nis">): MetaHalaman => {
+  const n = nomorMurid(s);
+  return { murid: s.nama, nomor: n.nilai === "-" ? undefined : `${n.label} ${n.nilai}`, kelas: `Kelas ${k.rombel.nama}`, grup: s.id };
+};
 
 /* ── 1. Sampul ───────────────────────────────────────────── */
 export function Sampul({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const logo = useGambar(k.sekolah.logo_path);
   const kotak = { border: "1.5px solid #000", padding: "4mm 6mm", fontSize: "13pt", fontWeight: 700, textAlign: "center" as const, margin: "2mm auto 0", width: "120mm" };
   return (
-    <Halaman kelas="sampul">
+    <Halaman kelas="sampul" meta={metaMurid(k, s)}>
       <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "7mm", paddingTop: "12mm" }}>
         <div style={{ fontSize: "18pt", fontWeight: 700, letterSpacing: 1 }}>LAPORAN HASIL BELAJAR</div>
         <div style={{ fontSize: "16pt", fontWeight: 700 }}>RAPOR MURID</div>
@@ -142,7 +146,7 @@ export function Identitas({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
     ["", "c. Alamat", strip(s.alamat_wali)],
   ];
   return (
-    <Halaman>
+    <Halaman meta={metaMurid(k, s)}>
       <div style={{ textAlign: "center", fontSize: "14pt", fontWeight: 700, marginBottom: "8mm" }}>IDENTITAS MURID</div>
       <table className="tabel-identitas">
         <tbody>
@@ -199,7 +203,7 @@ export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const p = pejabat(k, s);
   const ek = k.nilaiEkskul.filter((n) => n.siswa_id === s.id && Boolean(n.predikat || n.keterangan));
   return (
-    <Halaman>
+    <Halaman meta={metaMurid(k, s)}>
       <KepalaLaporan k={k} s={s} />
       <div style={{ textAlign: "center", fontSize: "13pt", fontWeight: 700, margin: "2mm 0 4mm" }}>LAPORAN HASIL BELAJAR</div>
 
@@ -297,7 +301,7 @@ export function Grafik({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const rataMurid = ada.length ? Math.round(ada.reduce((a, b) => a + b.nilai, 0) / ada.length) : null;
   const pgl = s.nama_panggilan || s.nama.split(" ")[0];
   return (
-    <Halaman>
+    <Halaman meta={metaMurid(k, s)}>
       <KepalaLaporan k={k} s={s} />
       <div style={{ textAlign: "center", fontSize: "13pt", fontWeight: 700, margin: "2mm 0 4mm" }}>GRAFIK CAPAIAN BELAJAR</div>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }} role="img" aria-label="Grafik nilai murid dibanding rata-rata kelas">
@@ -371,7 +375,7 @@ export function Leger({ k }: { k: KonteksRapor }) {
   const { baris, peringkat: rank, rataMapel } = hitungLeger(k);
   const p = k.semuaMurid[0] ? pejabat(k, k.semuaMurid[0]) : null;
   return (
-    <Halaman kelas="lanskap">
+    <Halaman kelas="lanskap" meta={{ kelas: `Kelas ${k.rombel.nama}` }}>
       {k.denganKop && <div style={{ marginBottom: "3mm" }}><Kop sekolah={k.sekolah} skala={0.8} /></div>}
       <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12pt" }}>LEGER NILAI KELAS {k.rombel.nama}</div>
       <div style={{ textAlign: "center", marginBottom: "3mm" }}>Semester {k.semester.nomor} Tahun Pelajaran {k.tahunAjaran.nama}</div>

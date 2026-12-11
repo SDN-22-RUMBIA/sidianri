@@ -1,4 +1,5 @@
 // Kalender akademik: hari libur (tidak dihitung hari efektif) dan agenda sekolah (ujian, rapat, pembagian rapor, kegiatan).
+import { Halaman } from "../cetak/Halaman";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck2, CalendarClock, CalendarDays, CalendarPlus, CalendarRange, Check, ChevronLeft, ChevronRight, Download, Eye, Palette, Pencil, Save, Trash2, X } from "lucide-react";
@@ -67,7 +68,7 @@ export default function Kalender() {
   useEffect(() => {
     if (!cetak) return;
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${kh}mm ${kw}mm; margin: ${margin}; }`;
+    el.textContent = `@page { size: ${kh}mm ${kw}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [cetak, kw, kh, margin]);
@@ -228,7 +229,7 @@ export default function Kalender() {
       {cetak && sekolah.data && (
         <JendelaCetak judul={`Pratinjau: Kalender ${BULAN[m - 1]} ${y}`} kertas={kertas} lanskap tutup={() => setCetak(false)}
           gaya={{ ["--lebar" as string]: `${kw}mm`, ["--tinggi" as string]: `${kh}mm`, ["--margin-l" as string]: margin, ["--margin" as string]: margin }}>
-          <section className="halaman-cetak lanskap">
+          <Halaman kelas="lanskap">
             <div style={{ marginBottom: "2mm" }}><Kop sekolah={sekolah.data} skala={0.7} /></div>
             <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt" }}>KALENDER AKADEMIK BULAN {BULAN[m - 1].toUpperCase()} {y}</div>
             <div style={{ textAlign: "center", fontSize: "10pt", marginBottom: "3mm" }}>
@@ -277,7 +278,7 @@ export default function Kalender() {
                 <TandaTangan atas={`${(sekolah.data.kabupaten ?? "").replace(/^Kab(upaten)?\.?\s*/i, "")}, ${tanggalPanjang(hariIni())}`} jabatan="Mengetahui, Kepala Sekolah," nama={sekolah.data.kepala_nama ?? ""} nip={sekolah.data.kepala_nip ?? null} />
               </div>
             </div>
-          </section>
+          </Halaman>
         </JendelaCetak>
       )}
     </>

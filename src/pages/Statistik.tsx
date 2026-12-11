@@ -1,4 +1,5 @@
 // Statistik kondisi sekolah (murid dan guru) untuk admin dan kepala sekolah: dilihat, dicetak, atau diunduh Excel.
+import { Halaman } from "../cetak/Halaman";
 import { useEffect, useMemo, useState } from "react";
 import { AksiCetak, JendelaCetak, UKURAN_KERTAS } from "../components/JendelaCetak";
 import { marginSekolah, teksMargin } from "../lib/halaman";
@@ -90,7 +91,7 @@ export default function Statistik() {
   const margin = teksMargin(marginSekolah(sekolah.data));
   useEffect(() => {
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${kw}mm ${kh}mm; margin: ${margin}; }`;
+    el.textContent = `@page { size: ${kw}mm ${kh}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [kw, kh, margin]);
@@ -217,7 +218,7 @@ export default function Statistik() {
               <JendelaCetak judul="Pratinjau: Statistik sekolah" kertas={kertas} tutup={() => setLihat(false)}
                 gaya={{ ["--lebar" as string]: `${kw}mm`, ["--tinggi" as string]: `${kh}mm`, ["--margin" as string]: margin }}
                 aksi={<AksiCetak ikon={<FileSpreadsheet size={22} />} label="Unduh Excel" warna="hijau" onClick={unduh} />}>
-                <section className="halaman-cetak">
+                <Halaman>
                   {sk && <Kop sekolah={sk} />}
                   <div style={{ textAlign: "center", fontWeight: 700, fontSize: "13pt", margin: "4mm 0 1mm" }}>STATISTIK KEADAAN MURID DAN GURU</div>
                   <div style={{ textAlign: "center", marginBottom: "4mm" }}>Tahun Ajaran {ta} · keadaan per {tanggalPanjang(per)}</div>
@@ -232,15 +233,15 @@ export default function Statistik() {
                   <Tabel judul="C. Murid per agama" kolom="Agama" baris={d.agama} />
                   <Tabel judul="D. Murid per usia" kolom="Usia" baris={d.usiaMurid} />
                   <Tabel judul="E. Mutasi murid tahun ajaran ini" kolom="Jenis" baris={d.mutasi} />
-                </section>
-                <section className="halaman-cetak">
+                </Halaman>
+                <Halaman>
                   <Tabel judul="F. Guru per status kepegawaian" kolom="Status" baris={d.guruStatus} />
                   <Tabel judul="G. Guru per pendidikan terakhir" kolom="Pendidikan" baris={d.guruPendidikan} />
                   <Tabel judul="H. Guru per sertifikasi" kolom="Sertifikasi" baris={d.guruSertifikasi} />
                   <Tabel judul="I. Guru per tugas" kolom="Tugas" baris={d.guruTugas} />
                   <Tabel judul="J. Guru per usia" kolom="Usia" baris={d.usiaGuru} />
-                </section>
-                <section className="halaman-cetak">
+                </Halaman>
+                <Halaman>
                   <div className="judul-bagian">K. Daftar guru</div>
                   <table className="tabel-cetak" style={{ marginBottom: "6mm" }}>
                     <thead><tr><th>No</th><th>Nama / NIP</th><th>L/P</th><th>Status</th><th>Pend.</th><th>Gol.</th><th>Serti- fikasi</th><th>Tugas</th></tr></thead>
@@ -257,7 +258,7 @@ export default function Statistik() {
                   <div className="tanpa-pecah" style={{ display: "flex", justifyContent: "flex-end" }}>
                     <TandaTangan atas={`${sk?.kabupaten?.replace(/^Kab(upaten)?\.?\s*/i, "") || ""}, ${tanggalPanjang(per)}`} jabatan="Kepala Sekolah," nama={sk?.kepala_nama ?? ""} nip={sk?.kepala_nip ?? null} />
                   </div>
-                </section>
+                </Halaman>
               </JendelaCetak>
             )}
           </>

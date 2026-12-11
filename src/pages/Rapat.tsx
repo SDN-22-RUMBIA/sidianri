@@ -159,7 +159,7 @@ function CetakRapat({ x, kembali }: { x: DataRapat; kembali: () => void }) {
   useEffect(() => {
     const el = document.createElement("style");
     const [w, h] = UKURAN[kertas];
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [kertas, margin]);

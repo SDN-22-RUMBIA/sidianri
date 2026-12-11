@@ -127,8 +127,8 @@ export default function Cetak() {
     const el = document.createElement("style");
     const [w, h] = UKURAN[kertas];
     el.textContent = lanskap
-      ? `@page { size: ${h}mm ${w}mm; margin: ${marginL}; }`
-      : `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
+      ? `@page { size: ${h}mm ${w}mm; margin: 0; }`
+      : `@page { size: ${w}mm ${h}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [kertas, margin, marginL, lanskap]);
@@ -232,6 +232,7 @@ export default function Cetak() {
             {!semester?.tanggal_rapor && <Pesan jenis="peringatan">Tanggal rapor semester belum diatur; isi kolom Tanggal rapor di atas.</Pesan>}
             {lihat && !memuatData && (
               <JendelaCetak judul={`Pratinjau: ${{ rapor: "Rapor murid", remedi: "Format remedi", leger: "Leger nilai", hadir: "Daftar hadir", blangko: "Blangko daftar hadir", jurnal: "Rekap jurnal", mutasi: "Buku mutasi" }[jenis]}${r ? " · Kelas " + r.nama : ""}`} kertas={kertas} lanskap={lanskap} tutup={() => setLihat(false)}
+                info={{ kelas: r ? `Kelas ${r.nama}` : undefined, semester: semesterPakai && taPakai ? `Semester ${semesterPakai.nomor} · Tahun Pelajaran ${taPakai.nama}` : undefined }}
                 kelas={(pakaiWm ? wm.kelas : "") + (orientasi === "potret" ? " paksa-potret" : orientasi === "lanskap" ? " paksa-lanskap" : "")} gaya={varHalaman}
                 aksi={jenis === "leger" && k ? <AksiCetak ikon={<FileSpreadsheet size={22} />} label="Unduh Excel" warna="hijau" onClick={() => unduhLegerExcel(k)} /> : undefined}>
                     {jenis === "mutasi" ? <BukuMutasi sekolah={sekolah.data!} tahunAjaran={tahunAjaran!} baris={barisMutasi} denganKop={kop} tempat={tempat} tanggal={tanggal || null} />

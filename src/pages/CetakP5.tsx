@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { Halaman } from "../cetak/Halaman";
 import { marginSekolah, teksMargin } from "../lib/halaman";
 import { AreaTtd } from "../cetak/DokumenRapor";
 import { useSearchParams } from "react-router-dom";
@@ -42,7 +43,7 @@ export default function CetakP5() {
   const [w, h] = UKURAN[kertas];
   useEffect(() => {
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${w}mm ${h}mm; margin: ${margin}; }`;
+    el.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [w, h, margin]);
@@ -71,7 +72,7 @@ export default function CetakP5() {
           {projek.isLoading || nilai.isLoading || catatan.isLoading || isi.memuat ? <Memuat /> : !daftarProjek.length ? <div className="kartu"><Kosong ikon={Printer} judul="Kelas ini belum memiliki projek P5" /></div> : lihat && (
             <JendelaCetak judul={`Pratinjau: Rapor P5${r ? " · Kelas " + r.nama : ""}`} kertas={kertas} lanskap={false} tutup={() => setLihat(false)} gaya={{ ["--lebar" as string]: `${w}mm`, ["--tinggi" as string]: `${h}mm`, ["--margin" as string]: margin }}>
                 {murid.map((s) => (
-                  <section key={s.id} className="halaman-cetak">
+                  <Halaman key={s.id} meta={{ murid: s.nama, nomor: (nomorMurid(s).nilai === "-" ? undefined : `${nomorMurid(s).label} ${nomorMurid(s).nilai}`), kelas: r ? `Kelas ${r.nama}` : undefined, grup: s.id }}>
                     {kop && <div style={{ marginBottom: "4mm" }}><Kop sekolah={sk} skala={0.85} /></div>}
                     <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12.5pt", marginBottom: "4mm" }}>
                       RAPOR PROJEK PENGUATAN PROFIL PELAJAR PANCASILA
@@ -144,7 +145,7 @@ export default function CetakP5() {
                         <div>NIP. {sk.kepala_nip || "-"}</div>
                       </div></div>
                     </div>
-                  </section>
+                  </Halaman>
                 ))}
             </JendelaCetak>
           )}

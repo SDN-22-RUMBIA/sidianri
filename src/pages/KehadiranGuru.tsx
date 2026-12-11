@@ -1,5 +1,6 @@
 // Absensi dan izin guru. Guru: tandai hadir hari ini dan ajukan izin. Kepala sekolah/operator: isi kehadiran semua guru,
 // setujui izin, dan rekap (pekanan, bulanan, triwulan, semester, rentang) yang bisa diunduh Excel.
+import { Halaman } from "../cetak/Halaman";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -283,7 +284,7 @@ function Rekap() {
   useEffect(() => {
     if (!cetak) return;
     const el = document.createElement("style");
-    el.textContent = `@page { size: ${kh}mm ${kw}mm; margin: ${margin}; }`;
+    el.textContent = `@page { size: ${kh}mm ${kw}mm; margin: 0; }`;
     document.head.appendChild(el);
     return () => el.remove();
   }, [cetak, kw, kh, margin]);
@@ -333,7 +334,7 @@ function Rekap() {
         <JendelaCetak judul={`Pratinjau: Kehadiran guru · ${r.batas.label}`} kertas={kertas} lanskap tutup={() => setCetak(false)}
           gaya={{ ["--lebar" as string]: `${kw}mm`, ["--tinggi" as string]: `${kh}mm`, ["--margin-l" as string]: margin, ["--margin" as string]: margin }}
           aksi={<AksiCetak ikon={<FileSpreadsheet size={22} />} label="Unduh Excel" warna="hijau" onClick={unduh} />}>
-          <section className="halaman-cetak lanskap">
+          <Halaman kelas="lanskap">
             <div style={{ marginBottom: "2mm" }}><Kop sekolah={sekolah.data} skala={0.7} /></div>
             <div style={{ textAlign: "center", fontWeight: 700, fontSize: "12.5pt" }}>DAFTAR HADIR GURU</div>
             <div style={{ textAlign: "center", fontSize: "10pt", marginBottom: "3mm" }}>
@@ -371,7 +372,7 @@ function Rekap() {
                 <TandaTangan atas={`${(sekolah.data.kabupaten ?? "").replace(/^Kab(upaten)?\.?\s*/i, "")}, ${tanggalPanjang(hariIni())}`} jabatan="Kepala Sekolah," nama={sekolah.data.kepala_nama ?? ""} nip={sekolah.data.kepala_nip ?? null} />
               </div>
             </div>
-          </section>
+          </Halaman>
         </JendelaCetak>
       )}
     </>
