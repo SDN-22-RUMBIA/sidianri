@@ -61,3 +61,17 @@ export function judulNomor(daftar: { nisn?: string | null; nis?: string | null }
   const adaNis = daftar.some((x) => !(x.nisn ?? "").trim() && (x.nis ?? "").trim());
   return adaNisn && adaNis ? "NISN/NIS" : adaNisn || !adaNis ? "NISN" : "NIS";
 }
+
+/** Alamat sekolah tanpa pengulangan: bagian desa/kecamatan/kabupaten yang sudah tertulis di kolom alamat tidak ditambahkan lagi. */
+export function alamatSekolah(s: { alamat?: string | null; desa?: string | null; kecamatan?: string | null; kabupaten?: string | null }): string {
+  const dasar = (s.alamat ?? "").trim();
+  const ada = (x?: string | null) => Boolean(x && dasar.toLowerCase().includes(x.trim().toLowerCase()));
+  const kab = (s.kabupaten ?? "").replace(/^(kabupaten|kab\.?)\s*/i, "").trim();
+  const kec = (s.kecamatan ?? "").replace(/^(kecamatan|kec\.?)\s*/i, "").trim();
+  return [
+    dasar,
+    s.desa && !ada(s.desa) ? s.desa.trim() : "",
+    kec && !ada(kec) ? `Kec. ${kec}` : "",
+    kab && !ada(kab) ? `Kab. ${kab}` : "",
+  ].filter(Boolean).join(", ") || "-";
+}

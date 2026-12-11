@@ -5,7 +5,7 @@ import { useSekolah } from "../lib/data";
 import type { ReactNode } from "react";
 import { teksKeputusan } from "../lib/keputusan";
 import { useGambar } from "../lib/gambar";
-import { judulNomor, nomorMurid, romawi, tanggalPanjang } from "../lib/format";
+import { alamatSekolah, judulNomor, nomorMurid, romawi, tanggalPanjang } from "../lib/format";
 import type { MapelKelas, MuridKelas } from "../lib/kelas";
 import type { Ekskul, NilaiAkhir, NilaiEkskul, Rapor, Rombel, Sekolah, Semester, TahunAjaran } from "../lib/types";
 import { Kop } from "../components/Kop";
@@ -173,7 +173,7 @@ export function Identitas({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
 function KepalaLaporan({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
   const kiri: [string, string][] = [
     ["Nama Murid", s.nama], [nomorMurid(s).label, nomorMurid(s).nilai], ["Sekolah", k.sekolah.nama],
-    ["Alamat", [k.sekolah.alamat, k.sekolah.desa, `Kec. ${k.sekolah.kecamatan ?? "-"}`, `Kab. ${k.sekolah.kabupaten ?? "-"}`].filter(Boolean).join(", ")],
+    ["Alamat", alamatSekolah(k.sekolah)],
   ];
   const kanan: [string, string][] = [
     ["Kelas", `${romawi(k.rombel.tingkat)} (${ANGKA_KATA[k.rombel.tingkat]}) / ${k.rombel.nama.replace(/^([IVX]+|\d+)\s*/, "") || k.rombel.nama}`],

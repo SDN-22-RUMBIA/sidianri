@@ -38,7 +38,9 @@ const namaBerkas = (judul: string) => judul.replace(/^Pratinjau:\s*/i, "").repla
  * (bukan di tengah baris), tanpa memecah blok `.tanpa-pecah`, dan dengan margin atas/bawah di setiap halaman.
  * Hasil: [awal, akhir, posisi tujuan] dalam piksel CSS lembar.
  */
-function potongLembar(sec: HTMLElement, tinggiKertas: number): [number, number, number][] {
+type Potongan = [awal: number, akhir: number, tujuan: number, kepalaTabel?: readonly [number, number]];
+
+function potongLembar(sec: HTMLElement, tinggiKertas: number): Potongan[] {
   const tinggi = sec.scrollHeight;
   if (tinggi <= tinggiKertas + 2) return [[0, tinggiKertas, 0]];
   const gaya = getComputedStyle(sec);
@@ -53,18 +55,30 @@ function potongLembar(sec: HTMLElement, tinggiKertas: number): [number, number, 
     const baris = lanjut.matches("table") ? lanjut.querySelector("tbody tr") : lanjut;
     utuh.push([kotak(j)[0], kotak(baris ?? lanjut)[1]] as const);
   });
-  const batas = [...new Set([...sec.querySelectorAll("tr, p, div, table, li, h1, h2, h3, section > *")].map((e) => Math.ceil(kotak(e)[1]) + 1))]
-    .filter((y) => !utuh.some(([a, b]) => y > a + 1 && y < b - 1))
+  // batas potong = garis bawah tiap baris/blok. Tinggi baris sering pecahan (mis. 37.6px), jadi toleransi 2px
+  // supaya batas antarbaris tidak dianggap "di dalam" baris berikutnya (dulu membuat seluruh tabel melompat ke halaman 2).
+  const batas = [...new Set([...sec.querySelectorAll("tr, p, div, table, li, h1, h2, h3, section > *")].map((e) => Math.round(kotak(e)[1] * 2) / 2))]
+    .filter((y) => !utuh.some(([a, b]) => y > a + 2 && y < b - 2))
     .sort((a, b) => a - b);
-  const hasil: [number, number, number][] = [];
+  // tabel berkepala: bila terpotong, kepala tabel diulang di atas lembar lanjutan
+  const tabel = [...sec.querySelectorAll("table")].flatMap((t) => {
+    const th = t.querySelector(":scope > thead");
+    return th ? [{ kotak: kotak(t), kepala: kotak(th) }] : [];
+  });
+  const hasil: Potongan[] = [];
   let mulai = 0;
+  let kepala: readonly [number, number] | undefined;
   for (let n = 0; n < 60 && mulai < tinggi - bawah - 1; n++) {
-    const ruang = (n === 0 ? tinggiKertas - bawah : tinggiKertas - atas - bawah);
+    const tKepala = kepala ? kepala[1] - kepala[0] : 0;
+    const ruang = (n === 0 ? tinggiKertas - bawah : tinggiKertas - atas - bawah) - tKepala;
     const sampai = mulai + ruang;
-    if (sampai >= tinggi - bawah) { hasil.push([mulai, tinggi - bawah, n === 0 ? 0 : atas]); break; }
-    const pilih = [...batas].reverse().find((y) => y <= sampai && y > mulai + ruang * 0.3) ?? sampai;
-    hasil.push([mulai, pilih, n === 0 ? 0 : atas]);
-    mulai = pilih;
+    if (sampai >= tinggi - bawah) { hasil.push([mulai, tinggi - bawah, n === 0 ? 0 : atas, kepala]); break; }
+    const pilih = [...batas].reverse().find((y) => y + 1.5 <= sampai && y > mulai + ruang * 0.3) ?? sampai - 1.5;
+    // garis batas ikut di kedua sisi: penutup baris di lembar ini, garis atas baris lanjutan di lembar berikut
+    hasil.push([mulai, pilih + 1.5, n === 0 ? 0 : atas, kepala]);
+    mulai = pilih - 1;
+    const t = tabel.find((x) => pilih > x.kepala[1] + 2 && pilih < x.kotak[1] - 2);
+    kepala = t ? [t.kepala[0] - 0.5, t.kepala[1] + 0.5] as const : undefined;
   }
   return hasil;
 }
@@ -221,8 +235,9 @@ export function JendelaCetak({
         const k = kanvas.width / lebarPx;
         const pxPerKertas = Math.round(kanvas.width * (ph / pw));
         const meta = { murid: r.sec.dataset.murid, kelas: r.sec.dataset.kelas, nomor: r.sec.dataset.nomor };
-        for (const [j, [a, b, t]] of r.potongan.entries()) {
-          const [y0, y1, tujuan] = [a * k, b * k, t * k];
+        for (const [j, [a, b, t, kepalaTabel]] of r.potongan.entries()) {
+          const [y0, y1] = [a * k, b * k];
+          let tujuan = t * k;
           const c = document.createElement("canvas");
           c.width = kanvas.width;
           c.height = pxPerKertas;
@@ -235,6 +250,11 @@ export function JendelaCetak({
             g.globalAlpha = wm.opasitas;
             g.drawImage(wm.img, (c.width - lebar) / 2, (c.height - tinggiWm) / 2, lebar, tinggiWm);
             g.globalAlpha = 1;
+          }
+          if (kepalaTabel) {
+            const [ka, kb] = [kepalaTabel[0] * k, kepalaTabel[1] * k];
+            g.drawImage(kanvas, 0, ka, kanvas.width, kb - ka, 0, tujuan, c.width, kb - ka);
+            tujuan += kb - ka - 1.5 * k; // garis bawah kepala menyatu dengan garis atas baris lanjutan
           }
           const tinggi = Math.min(y1 - y0, kanvas.height - y0);
           if (tinggi > 0) g.drawImage(kanvas, 0, y0, kanvas.width, tinggi, 0, tujuan, c.width, tinggi);
