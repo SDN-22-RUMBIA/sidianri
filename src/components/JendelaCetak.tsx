@@ -85,6 +85,12 @@ function pindaiKanvas(kanvas: HTMLCanvasElement, k: number, kiri: number, kanan:
     for (let d = 0; d <= w; d++) for (const r of [c - d, c + d]) if (baris(r) === 1) { const [a, b] = grup(r); return [a / k, (b + 1) / k] as const; }
     return null;
   };
+  // garis diulang di lembar berikut hanya bila tabel berlanjut di bawahnya; garis penutup tabel tidak ikut pindah
+  const potongDi = (a: number, b: number) => {
+    const bawahnya = [2, 4, 6].map((d) => baris(b + d));
+    const lanjutTabel = bawahnya.some((j) => j !== 2);
+    return [(b + 1) / k, (lanjutTabel ? a : b + 1) / k] as const;
+  };
   const jepret = (y: number, min: number, maks: number) => {
     const c = Math.round(y * k), bawah = Math.floor(maks * k) - 1, atas = Math.ceil(Math.max(min, y - 24) * k);
     const w = Math.round(24 * k);
@@ -94,14 +100,14 @@ function pindaiKanvas(kanvas: HTMLCanvasElement, k: number, kiri: number, kanan:
       const j = baris(r);
       if (j === 1) {
         const [a, b] = grup(r);
-        if (b + 1 <= bawah + 1) return [(b + 1) / k, a / k] as const; // garis ikut di kedua lembar
+        if (b + 1 <= bawah + 1) return potongDi(a, b);
       } else if (j === 2 && kosong === null) kosong = r;
     }
     if (kosong !== null) return [kosong / k, kosong / k] as const;
     // tidak ada di dekat titik DOM (gambar bergeser jauh): naik terus sampai menemukan garis atau baris kosong
     for (let r = Math.min(c, bawah), batasNaik = Math.ceil(min * k); r >= batasNaik; r--) {
       const j = baris(r);
-      if (j === 1) { const [a, b] = grup(r); if (b <= bawah) return [(b + 1) / k, a / k] as const; r = a; }
+      if (j === 1) { const [a, b] = grup(r); if (b <= bawah) return potongDi(a, b); r = a; }
       else if (j === 2) return [r / k, r / k] as const;
     }
     return null;
