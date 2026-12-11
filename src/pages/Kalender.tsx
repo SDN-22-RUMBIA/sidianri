@@ -65,6 +65,15 @@ export default function Kalender() {
   const kertas = sekolah.data?.kertas ?? "F4";
   const [kw, kh] = UKURAN_KERTAS[kertas];
   const margin = teksMargin(marginSekolah(sekolah.data, 12));
+  // kalender + daftar agenda + tanda tangan diusahakan muat satu lembar mendatar: tinggi kotak tanggal menyesuaikan
+  const mg = marginSekolah(sekolah.data, 12);
+  const tinggiSel = (() => {
+    const pekan = Math.max(4, Math.ceil(sel.length / 7));
+    const nAgenda = agendaBulan.length + liburBulan.length;
+    const bawah = Math.max(38, 10 + 6 * (nAgenda + 1));
+    const ruang = kw - mg.atas - mg.bawah - 26 - 14 - 8 - 6 - bawah;
+    return Math.round(Math.max(11, Math.min(21, ruang / pekan)) * 10) / 10;
+  })();
   useEffect(() => {
     if (!cetak) return;
     const el = document.createElement("style");
@@ -235,7 +244,7 @@ export default function Kalender() {
             <div style={{ textAlign: "center", fontSize: "10pt", marginBottom: "3mm" }}>
               {semester ? `Semester ${semester.nomor} · ` : ""}Hari efektif bulan ini: {efektifBulan} hari
             </div>
-            <table className="tabel-cetak kalender-cetak">
+            <table className="tabel-cetak kalender-cetak" style={{ ["--tinggi-sel" as string]: `${tinggiSel}mm` }}>
               <thead><tr>{["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {Array.from({ length: sel.length / 7 }, (_, r) => (

@@ -1,6 +1,8 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Suspense } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BookOpen, ClipboardCheck, Home, PencilLine, UserCircle } from "lucide-react";
-import { PengirimAntrean } from "./ui";
+import { Memuat, PengirimAntrean } from "./ui";
+import { PenjagaGalat } from "./PenjagaGalat";
 import { PengumumanPopup } from "./PengumumanPopup";
 import { PenyediaTur } from "./Tur";
 import { PitaArsip } from "./PilihPeriode";
@@ -16,6 +18,7 @@ const MENU = [
 
 /** Kerangka setelah masuk: isi halaman + navigasi bawah (HP) / samping (laptop). */
 export function Kerangka() {
+  const lokasi = useLocation();
   return (
     <PenyediaTur>
     <div className="app">
@@ -23,7 +26,9 @@ export function Kerangka() {
       <PengumumanPopup />
       <PitaArsip />
       <Sidebar />
-      <Outlet />
+      <PenjagaGalat key={lokasi.pathname}>
+        <Suspense fallback={<Memuat />}><Outlet /></Suspense>
+      </PenjagaGalat>
       <nav className="nav-bawah" aria-label="Menu utama">
         {MENU.map(({ ke, label, ikon: Ikon, akhir, tengah }) => (
           <NavLink key={ke} to={ke} end={akhir} data-tur={`nav-${label.toLowerCase()}`} className={({ isActive }) => (tengah ? "nav-tengah " : "") + (isActive ? "aktif" : "")}>

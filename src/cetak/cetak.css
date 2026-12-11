@@ -114,7 +114,7 @@
   .jc-kertas.pratinjau { width: auto !important; min-width: 0 !important; }
 }
 .kalender-cetak { table-layout: fixed; }
-.kalender-cetak td { height: 21mm; padding: 1mm 1.2mm !important; vertical-align: top; }
+.kalender-cetak td { height: var(--tinggi-sel, 21mm); padding: 1mm 1.2mm !important; vertical-align: top; }
 .kalender-cetak th { padding: 1.2mm !important; font-size: 10pt !important; }
 .kalender-cetak .kc-item { font-size: 7.5pt; line-height: 1.2; border-radius: 1mm; padding: 0.3mm 1mm; margin-top: 0.6mm; overflow: hidden; }
 

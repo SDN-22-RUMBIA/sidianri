@@ -14,6 +14,10 @@ import { AuthProvider } from "./lib/auth";
 import { PenyediaToast } from "./components/ui";
 import App from "./App";
 import { PasangAplikasi } from "./components/PasangAplikasi";
+import { PenjagaGalat, muatUlangSekali } from "./components/PenjagaGalat";
+
+// Setelah aplikasi diperbarui, potongan kode versi lama bisa hilang dari server: muat ulang sekali ke versi baru.
+window.addEventListener("vite:preloadError", (e) => { if (muatUlangSekali()) e.preventDefault(); });
 
 const klien = new QueryClient({
   defaultOptions: {
@@ -28,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
       <BrowserRouter>
         <AuthProvider>
           <PenyediaToast>
-            <App />
+            <PenjagaGalat><App /></PenjagaGalat>
             <PasangAplikasi />
           </PenyediaToast>
         </AuthProvider>

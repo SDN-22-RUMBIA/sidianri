@@ -271,9 +271,9 @@ export function JendelaCetak({
    * Bentuk setiap kertas sebagai gambar: lembar dipotong per kertas (di batas baris), lalu kepala & kaki
    * digambar di tengah area margin atas/bawah SETIAP kertas. Dipakai Unduh PDF dan Cetak (bila kepala/kaki aktif).
    */
-  async function bangunKertas(skalaPx: number): Promise<{ url: string; datar: boolean }[]> {
+  async function bangunKertas(skalaPx: number, terima: (kertas: HTMLCanvasElement, datar: boolean) => Promise<void> | void): Promise<number> {
     const el = area.current;
-    if (!el) return [];
+    if (!el) return 0;
     const hal = [...el.querySelectorAll<HTMLElement>(".halaman-cetak")];
     const { domToCanvas } = await import("modern-screenshot");
     // watermark (logo samar) dari variabel CSS dokumen, digambar di tengah setiap kertas
@@ -306,7 +306,7 @@ export function JendelaCetak({
       const total = new Map<string, number>();
       rencana.forEach((r) => total.set(r.grup, (total.get(r.grup) ?? 0) + r.potongan.length));
       const ke = new Map<string, number>();
-      const hasil: { url: string; datar: boolean }[] = [];
+      let hasil = 0;
       let n = 0;
       const semua = rencana.reduce((a, r) => a + r.potongan.length, 0);
       for (const r of rencana) {
@@ -367,7 +367,9 @@ export function JendelaCetak({
             const bawahPx = r.pad.bawah * k;
             if (bawahPx > 0) g.drawImage(kanvas, 0, kanvas.height - bawahPx, kanvas.width, bawahPx, 0, pxPerKertas - bawahPx, c.width, bawahPx);
           }
-          hasil.push({ url: c.toDataURL("image/jpeg", 0.92), datar: r.datar });
+          // kertas langsung diserahkan (tidak ditimbun) agar memori tetap ringan untuk satu kelas penuh
+          await terima(c, r.datar);
+          hasil++;
           n++;
         }
         await new Promise((res) => setTimeout(res, 0));
@@ -383,17 +385,18 @@ export function JendelaCetak({
     if (pdf) return;
     setPdf("Menyiapkan…");
     try {
-      const [{ jsPDF }, kertasGambar] = await Promise.all([import("jspdf"), bangunKertas(2)]);
-      if (!kertasGambar.length) return;
-      setPdf("Menyimpan…");
+      const { jsPDF } = await import("jspdf");
       let dok: InstanceType<typeof jsPDF> | null = null;
-      for (const kg of kertasGambar) {
-        const [pw, ph] = kg.datar ? [h, w] : [w, h];
-        if (!dok) dok = new jsPDF({ unit: "mm", format: [w, h], orientation: kg.datar ? "landscape" : "portrait", compress: true });
-        else dok.addPage([w, h], kg.datar ? "landscape" : "portrait");
-        dok.addImage(kg.url, "JPEG", 0, 0, pw, ph, undefined, "FAST");
-      }
-      dok?.save(`${namaBerkas(judul)}.pdf`);
+      await bangunKertas(2, (c, datar) => {
+        const [pw, ph] = datar ? [h, w] : [w, h];
+        if (!dok) dok = new jsPDF({ unit: "mm", format: [w, h], orientation: datar ? "landscape" : "portrait", compress: true });
+        else dok.addPage([w, h], datar ? "landscape" : "portrait");
+        dok.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pw, ph, undefined, "FAST");
+        c.width = c.height = 0; // lepaskan memori kanvas
+      });
+      if (!dok) return;
+      setPdf("Menyimpan…");
+      (dok as InstanceType<typeof jsPDF>).save(`${namaBerkas(judul)}.pdf`);
       kabar("PDF tersimpan di folder unduhan");
     } catch (e) {
       kabar(`PDF gagal dibuat: ${e instanceof Error ? e.message : String(e)}`, "salah");
@@ -410,26 +413,33 @@ export function JendelaCetak({
     setPdf("Menyiapkan…");
     let bersih = () => {};
     try {
-      const kertasGambar = await bangunKertas(2.2);
-      if (!kertasGambar.length) return;
-      setPdf("Membuka printer…");
+      document.querySelectorAll(".cetak-gambar").forEach((x) => x.remove()); // sisa cetak sebelumnya (afterprint tidak selalu terpanggil)
       const wadah = document.createElement("div");
       wadah.className = "cetak-gambar";
-      const gambar = kertasGambar.map((kg) => {
+      const tautan: string[] = [];
+      const gambar: HTMLImageElement[] = [];
+      await bangunKertas(2.2, async (c, datar) => {
+        const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+        c.width = c.height = 0;
+        if (!blob) throw new Error("gambar kertas tidak bisa dibuat");
+        const url = URL.createObjectURL(blob);
+        tautan.push(url);
         const img = new Image();
-        img.src = kg.url;
-        img.className = kg.datar ? "datar" : "tegak";
-        img.style.width = `${kg.datar ? h : w}mm`;
-        img.style.height = `${kg.datar ? w : h}mm`;
+        img.src = url;
+        img.className = datar ? "datar" : "tegak";
+        img.style.width = `${datar ? h : w}mm`;
+        img.style.height = `${datar ? w : h}mm`;
         wadah.appendChild(img);
-        return img;
+        gambar.push(img);
       });
+      if (!gambar.length) return;
+      setPdf("Membuka printer…");
       const gaya = document.createElement("style");
       gaya.textContent = `@page tegak { size: ${w}mm ${h}mm; margin: 0; } @page datar { size: ${h}mm ${w}mm; margin: 0; }`;
       document.head.appendChild(gaya);
       document.body.appendChild(wadah);
       document.body.classList.add("cetak-gambar-aktif");
-      bersih = () => { wadah.remove(); gaya.remove(); document.body.classList.remove("cetak-gambar-aktif"); };
+      bersih = () => { wadah.remove(); gaya.remove(); document.body.classList.remove("cetak-gambar-aktif"); tautan.forEach((u) => URL.revokeObjectURL(u)); };
       await Promise.all(gambar.map((i) => i.decode().catch(() => null)));
       window.addEventListener("afterprint", () => bersih(), { once: true });
       setPdf(null);
