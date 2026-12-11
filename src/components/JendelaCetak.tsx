@@ -40,8 +40,77 @@ const namaBerkas = (judul: string) => judul.replace(/^Pratinjau:\s*/i, "").repla
  */
 type Potongan = [awal: number, akhir: number, tujuan: number, kepalaTabel?: readonly [number, number]];
 
-function potongLembar(sec: HTMLElement, tinggiKertas: number): Potongan[] {
-  const tinggi = sec.scrollHeight;
+/**
+ * Pemindai hasil tangkapan: posisi DOM bisa bergeser beberapa piksel dari gambar hasil domToCanvas
+ * (mis. di Windows dengan skala layar 125–150%: garis 1px dibulatkan berbeda, teks dibungkus berbeda).
+ * Karena itu titik potong akhir dicari pada gambarnya sendiri: garis tabel yang membentang, atau baris piksel kosong.
+ */
+type Pemindai = {
+  tinggi: number;
+  /** titik potong aman terdekat dari y (px CSS), tidak melewati maks: [akhir lembar ini, awal lembar berikut] */
+  jepret: (y: number, min: number, maks: number) => readonly [number, number] | null;
+  /** garis membentang terdekat dari y: [atas, bawah] px CSS */
+  garisDekat: (y: number, rentang: number) => readonly [number, number] | null;
+};
+
+function pindaiKanvas(kanvas: HTMLCanvasElement, k: number, kiri: number, kanan: number): Pemindai | null {
+  const g = kanvas.getContext("2d");
+  if (!g) return null;
+  try { g.getImageData(0, 0, 1, 1); } catch { return null; } // kanvas tercemar (gambar lintas asal): pakai posisi DOM saja
+  const x0 = Math.max(0, Math.round(kiri * k)), lebar = Math.max(1, Math.round(kanvas.width - kanan * k) - x0);
+  const H = kanvas.height;
+  // 0 = belum dihitung, 1 = garis membentang, 2 = kosong, 3 = berisi
+  const jenis = new Uint8Array(H);
+  const baris = (y: number) => {
+    if (y < 0 || y >= H) return 3;
+    if (jenis[y]) return jenis[y];
+    const d = g.getImageData(x0, y, lebar, 1).data;
+    let run = 0, maks = 0, tinta = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3], l = (d[i] + d[i + 1] + d[i + 2]) / 3;
+      if (a > 30 && l < 245) tinta++;
+      if (a > 128 && l < 130) { run++; if (run > maks) maks = run; } else run = 0;
+    }
+    jenis[y] = maks >= lebar * 0.3 ? 1 : tinta === 0 ? 2 : 3;
+    return jenis[y];
+  };
+  const grup = (r: number): [number, number] => {
+    let a = r, b = r;
+    while (baris(a - 1) === 1) a--;
+    while (baris(b + 1) === 1) b++;
+    return [a, b];
+  };
+  const garisDekat = (y: number, rentang: number) => {
+    const c = Math.round(y * k), w = Math.round(rentang * k);
+    for (let d = 0; d <= w; d++) for (const r of [c - d, c + d]) if (baris(r) === 1) { const [a, b] = grup(r); return [a / k, (b + 1) / k] as const; }
+    return null;
+  };
+  const jepret = (y: number, min: number, maks: number) => {
+    const c = Math.round(y * k), bawah = Math.floor(maks * k) - 1, atas = Math.ceil(Math.max(min, y - 24) * k);
+    const w = Math.round(24 * k);
+    let kosong: number | null = null;
+    for (let d = 0; d <= w; d++) for (const r of [c - d, c + d]) {
+      if (r < atas || r > bawah) continue;
+      const j = baris(r);
+      if (j === 1) {
+        const [a, b] = grup(r);
+        if (b + 1 <= bawah + 1) return [(b + 1) / k, a / k] as const; // garis ikut di kedua lembar
+      } else if (j === 2 && kosong === null) kosong = r;
+    }
+    if (kosong !== null) return [kosong / k, kosong / k] as const;
+    // tidak ada di dekat titik DOM (gambar bergeser jauh): naik terus sampai menemukan garis atau baris kosong
+    for (let r = Math.min(c, bawah), batasNaik = Math.ceil(min * k); r >= batasNaik; r--) {
+      const j = baris(r);
+      if (j === 1) { const [a, b] = grup(r); if (b <= bawah) return [(b + 1) / k, a / k] as const; r = a; }
+      else if (j === 2) return [r / k, r / k] as const;
+    }
+    return null;
+  };
+  return { tinggi: H / k, jepret, garisDekat };
+}
+
+function potongLembar(sec: HTMLElement, tinggiKertas: number, p?: Pemindai | null): Potongan[] {
+  const tinggi = Math.max(sec.scrollHeight, p ? Math.floor(p.tinggi) : 0);
   if (tinggi <= tinggiKertas + 2) return [[0, tinggiKertas, 0]];
   const gaya = getComputedStyle(sec);
   const atas = parseFloat(gaya.paddingTop) || 0, bawah = parseFloat(gaya.paddingBottom) || 0;
@@ -75,11 +144,17 @@ function potongLembar(sec: HTMLElement, tinggiKertas: number): Potongan[] {
     if (sampai >= tinggi - bawah) { hasil.push([mulai, tinggi - bawah, n === 0 ? 0 : atas, kepala]); break; }
     const pilih = [...batas].reverse().find((y) => y + 1.5 <= sampai && y > mulai + ruang * 0.3) ?? sampai - 1.5;
     // garis batas ikut di kedua sisi: penutup baris di lembar ini, garis atas baris lanjutan di lembar berikut
-    hasil.push([mulai, pilih + 1.5, n === 0 ? 0 : atas, kepala]);
-    mulai = pilih - 1;
+    let [akhir, lanjut] = [pilih + 1.5, pilih - 1];
+    const j = p?.jepret(pilih, mulai + ruang * 0.3, sampai);
+    if (j) [akhir, lanjut] = j;
+    hasil.push([mulai, akhir, n === 0 ? 0 : atas, kepala]);
+    mulai = lanjut;
     const t = tabel.find((x) => pilih > x.kepala[1] + 2 && pilih < x.kotak[1] - 2);
     // kepala tanpa garis bawahnya: garis atas baris lanjutan menjadi pemisah (tidak dobel)
-    kepala = t ? [t.kepala[0] - 0.5, t.kepala[1] - 1.5] as const : undefined;
+    if (t) {
+      const ga = p?.garisDekat(t.kepala[0], 6), gb = p?.garisDekat(t.kepala[1], 12);
+      kepala = ga && gb && gb[0] > ga[1] ? [ga[0], gb[0]] as const : [t.kepala[0] - 0.5, t.kepala[1] - 1.5] as const;
+    } else kepala = undefined;
   }
   return hasil;
 }
@@ -218,7 +293,7 @@ export function JendelaCetak({
         const gaya = getComputedStyle(sec);
         const tinggiKertas = parseFloat(gaya.minHeight) || sec.offsetHeight;
         return {
-          sec, potongan: potongLembar(sec, tinggiKertas), datar: sec.offsetWidth > tinggiKertas, grup: sec.dataset.grup ?? "*",
+          sec, tinggiKertas, potongan: potongLembar(sec, tinggiKertas), datar: sec.offsetWidth > tinggiKertas, grup: sec.dataset.grup ?? "*",
           pad: { atas: parseFloat(gaya.paddingTop) || 0, bawah: parseFloat(gaya.paddingBottom) || 0, kiri: parseFloat(gaya.paddingLeft) || 0, kanan: parseFloat(gaya.paddingRight) || 0 },
         };
       });
@@ -234,6 +309,12 @@ export function JendelaCetak({
         const [pw, ph] = r.datar ? [h, w] : [w, h];
         const kanvas = await domToCanvas(r.sec, { scale: skalaPx });
         const k = kanvas.width / lebarPx;
+        if (r.potongan.length > 1) {
+          // potong ulang berpatokan pada gambar hasil tangkapan (bukan hanya posisi DOM)
+          const baru = potongLembar(r.sec, r.tinggiKertas, pindaiKanvas(kanvas, k, r.pad.kiri, r.pad.kanan));
+          if (baru.length !== r.potongan.length) total.set(r.grup, (total.get(r.grup) ?? 0) + baru.length - r.potongan.length);
+          r.potongan = baru;
+        }
         const pxPerKertas = Math.round(kanvas.width * (ph / pw));
         const meta = { murid: r.sec.dataset.murid, kelas: r.sec.dataset.kelas, nomor: r.sec.dataset.nomor };
         for (const [j, [a, b, t, kepalaTabel]] of r.potongan.entries()) {
