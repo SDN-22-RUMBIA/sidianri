@@ -46,6 +46,13 @@ function potongLembar(sec: HTMLElement, tinggiKertas: number): [number, number, 
   const dasar = sec.getBoundingClientRect().top;
   const kotak = (e: Element) => { const r = e.getBoundingClientRect(); return [r.top - dasar, r.bottom - dasar] as const; };
   const utuh = [...sec.querySelectorAll(".tanpa-pecah, tr, img, svg")].map(kotak);
+  // judul bagian (mis. "A. Intrakurikuler") tidak boleh tertinggal sendirian: ikat dengan awal isi sesudahnya
+  sec.querySelectorAll(".judul-bagian").forEach((j) => {
+    const lanjut = j.nextElementSibling;
+    if (!lanjut) return;
+    const baris = lanjut.matches("table") ? lanjut.querySelector("tbody tr") : lanjut;
+    utuh.push([kotak(j)[0], kotak(baris ?? lanjut)[1]] as const);
+  });
   const batas = [...new Set([...sec.querySelectorAll("tr, p, div, table, li, h1, h2, h3, section > *")].map((e) => Math.ceil(kotak(e)[1]) + 1))]
     .filter((y) => !utuh.some(([a, b]) => y > a + 1 && y < b - 1))
     .sort((a, b) => a - b);
@@ -173,6 +180,19 @@ export function JendelaCetak({
     if (!el) return [];
     const hal = [...el.querySelectorAll<HTMLElement>(".halaman-cetak")];
     const { domToCanvas } = await import("modern-screenshot");
+    // watermark (logo samar) dari variabel CSS dokumen, digambar di tengah setiap kertas
+    let wm: { img: HTMLImageElement; opasitas: number; lebarMm: number } | null = null;
+    if (el.classList.contains("dengan-watermark")) {
+      const gs = getComputedStyle(el);
+      const url = /url\(["']?(.+?)["']?\)/.exec(gs.getPropertyValue("--watermark"))?.[1];
+      if (url) {
+        const img = new Image();
+        if (/^https?:/i.test(url)) img.crossOrigin = "anonymous"; // logo tautan: tanpa izin CORS watermark dilewati, bukan galat
+        img.src = url;
+        await img.decode().catch(() => null);
+        if (img.naturalWidth) wm = { img, opasitas: parseFloat(gs.getPropertyValue("--wm-opasitas")) || 0.08, lebarMm: parseFloat(gs.getPropertyValue("--wm-ukuran")) || 115 };
+      }
+    }
     const zoomLama = el.style.zoom;
     el.style.zoom = "1";
     el.classList.add("sedang-diambil");
@@ -197,7 +217,7 @@ export function JendelaCetak({
         setPdf(`Menyiapkan ${n + 1}/${semua}`);
         const lebarPx = r.sec.offsetWidth;
         const [pw, ph] = r.datar ? [h, w] : [w, h];
-        const kanvas = await domToCanvas(r.sec, { scale: skalaPx, backgroundColor: "#ffffff" });
+        const kanvas = await domToCanvas(r.sec, { scale: skalaPx });
         const k = kanvas.width / lebarPx;
         const pxPerKertas = Math.round(kanvas.width * (ph / pw));
         const meta = { murid: r.sec.dataset.murid, kelas: r.sec.dataset.kelas, nomor: r.sec.dataset.nomor };
@@ -209,6 +229,13 @@ export function JendelaCetak({
           const g = c.getContext("2d")!;
           g.fillStyle = "#fff";
           g.fillRect(0, 0, c.width, c.height);
+          if (wm) {
+            const lebar = wm.lebarMm * (c.width / pw);
+            const tinggiWm = lebar * (wm.img.naturalHeight / wm.img.naturalWidth);
+            g.globalAlpha = wm.opasitas;
+            g.drawImage(wm.img, (c.width - lebar) / 2, (c.height - tinggiWm) / 2, lebar, tinggiWm);
+            g.globalAlpha = 1;
+          }
           const tinggi = Math.min(y1 - y0, kanvas.height - y0);
           if (tinggi > 0) g.drawImage(kanvas, 0, y0, kanvas.width, tinggi, 0, tujuan, c.width, tinggi);
           // kepala & kaki di setiap kertas, di tengah area margin
@@ -267,10 +294,11 @@ export function JendelaCetak({
     }
   }
 
-  /** Cetak: tanpa kepala/kaki → cetak biasa (cepat). Dengan kepala/kaki → cetak kertas yang sudah dibentuk. */
+  /** Cetak: tanpa kepala/kaki & watermark → cetak biasa (cepat). Selain itu → cetak kertas yang sudah dibentuk. */
   async function cetak() {
     if (pdf) return;
-    if (!kk.aktif) { window.print(); return; }
+    // kertas dibentuk dulu bila ada kepala/kaki atau watermark (keduanya harus muncul di setiap kertas)
+    if (!kk.aktif && !area.current?.classList.contains("dengan-watermark")) { window.print(); return; }
     setPdf("Menyiapkan…");
     let bersih = () => {};
     try {

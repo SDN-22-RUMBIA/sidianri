@@ -225,9 +225,12 @@ export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
         </tbody>
       </table>
 
-      <div className="judul-bagian">B. Kokurikuler</div>
-      <div className="kotak-teks">{r?.kokurikuler || "-"}</div>
+      <div className="tanpa-pecah">
+        <div className="judul-bagian">B. Kokurikuler</div>
+        <div className="kotak-teks">{r?.kokurikuler || "-"}</div>
+      </div>
 
+      <div className={ek.length <= 8 ? "tanpa-pecah" : undefined}>
       <div className="judul-bagian">C. Ekstrakurikuler</div>
       <table className="tabel-cetak">
         <thead><tr><th style={{ width: "9mm" }}>No</th><th style={{ width: "52mm" }}>Ekstrakurikuler</th><th>Keterangan</th></tr></thead>
@@ -239,6 +242,7 @@ export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
           ))}
         </tbody>
       </table>
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "70mm 1fr", gap: "6mm", alignItems: "start" }} className="tanpa-pecah">
         <div>
@@ -274,7 +278,7 @@ export function HasilBelajar({ k, s }: { k: KonteksRapor; s: MuridKelas }) {
 
       <div className="tanpa-pecah" style={{ marginTop: "6mm" }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <TandaTangan atas="Orang Tua/Wali Murid," jabatan="" nama="" />
+          <TandaTangan atas={"\u00a0"} jabatan="Orang Tua/Wali Murid," nama="" />
           <TandaTangan atas={`${k.tempat}, ${tanggalPanjang(p.tanggal)}`} jabatan="Wali Kelas," nama={p.waliNama} nip={p.waliNip} />
         </div>
         <div style={{ textAlign: "center", marginTop: "4mm" }}>
