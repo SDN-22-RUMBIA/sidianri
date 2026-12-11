@@ -78,7 +78,8 @@ function potongLembar(sec: HTMLElement, tinggiKertas: number): Potongan[] {
     hasil.push([mulai, pilih + 1.5, n === 0 ? 0 : atas, kepala]);
     mulai = pilih - 1;
     const t = tabel.find((x) => pilih > x.kepala[1] + 2 && pilih < x.kotak[1] - 2);
-    kepala = t ? [t.kepala[0] - 0.5, t.kepala[1] + 0.5] as const : undefined;
+    // kepala tanpa garis bawahnya: garis atas baris lanjutan menjadi pemisah (tidak dobel)
+    kepala = t ? [t.kepala[0] - 0.5, t.kepala[1] - 1.5] as const : undefined;
   }
   return hasil;
 }
@@ -254,7 +255,7 @@ export function JendelaCetak({
           if (kepalaTabel) {
             const [ka, kb] = [kepalaTabel[0] * k, kepalaTabel[1] * k];
             g.drawImage(kanvas, 0, ka, kanvas.width, kb - ka, 0, tujuan, c.width, kb - ka);
-            tujuan += kb - ka - 1.5 * k; // garis bawah kepala menyatu dengan garis atas baris lanjutan
+            tujuan += kb - ka;
           }
           const tinggi = Math.min(y1 - y0, kanvas.height - y0);
           if (tinggi > 0) g.drawImage(kanvas, 0, y0, kanvas.width, tinggi, 0, tujuan, c.width, tinggi);
