@@ -19,6 +19,23 @@ export const KonteksKK = createContext<InfoKK | null>(null);
 /** Data lembar: murid, nomor induk, kelas; `grup` = penomoran halaman per murid. */
 export type MetaHalaman = { murid?: string; nomor?: string; kelas?: string; grup?: string };
 
+/** Teks satu slot (untuk digambar di setiap kertas saat cetak/unduh PDF). */
+export function teksSlot(slot: IsiSlot, kk: InfoKK, m: MetaHalaman | undefined, halaman: string): string {
+  const kelas = m?.kelas ?? kk.kelas;
+  switch (slot) {
+    case "sekolah": return kk.sekolah ?? "";
+    case "murid": return m?.murid ?? "";
+    case "kelas": return kelas ?? "";
+    case "kelas_murid": return [kelas, m?.murid].filter(Boolean).join(" / ");
+    case "nomor": return m?.nomor ?? "";
+    case "halaman": return halaman;
+    case "dokumen": return kk.judul ?? "";
+    case "semester": return kk.semester ?? "";
+    case "tanggal": return tanggalPanjang(hariIni());
+    default: return "";
+  }
+}
+
 function isi(slot: IsiSlot, kk: InfoKK, m?: MetaHalaman): ReactNode {
   const kelas = m?.kelas ?? kk.kelas;
   switch (slot) {
@@ -47,7 +64,7 @@ function Baris({ posisi, slot, kk, meta }: { posisi: "kepala" | "kaki"; slot: Sl
 export function Halaman({ children, kelas = "", meta, style }: { children: ReactNode; kelas?: string; meta?: MetaHalaman; style?: CSSProperties }) {
   const kk = useContext(KonteksKK);
   return (
-    <section className={"halaman-cetak " + kelas} data-grup={meta?.grup} style={style}>
+    <section className={"halaman-cetak " + kelas} data-grup={meta?.grup} data-murid={meta?.murid} data-kelas={meta?.kelas} data-nomor={meta?.nomor} style={style}>
       {kk?.aktif && <Baris posisi="kepala" slot={kk.kepala} kk={kk} meta={meta} />}
       {children}
       {kk?.aktif && <Baris posisi="kaki" slot={kk.kaki} kk={kk} meta={meta} />}

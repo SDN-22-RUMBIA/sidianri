@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, Loader2, Maximize2, Minus, PanelBottom, Plus, Printer, X } from "lucide-react";
-import { KK_BAWAAN, KonteksKK, LABEL_SLOT, type IsiSlot, type SetelanKK, type Slot3 } from "../cetak/Halaman";
+import { KK_BAWAAN, KonteksKK, LABEL_SLOT, teksSlot, type InfoKK, type IsiSlot, type SetelanKK, type Slot3 } from "../cetak/Halaman";
 import { useSekolah } from "../lib/data";
 import { useToast } from "./ui";
 import "../cetak/cetak.css";
@@ -142,6 +142,17 @@ export function JendelaCetak({
         ke.set(g, awal + lembar[i] - 1);
         const teks = `Halaman ${awal} dari ${total.get(g)}`;
         x.querySelectorAll<HTMLElement>(".kk-hal").forEach((s) => { if (s.dataset.hal !== teks) s.dataset.hal = teks; });
+        // kepala/kaki di tengah area margin atas/bawah, kiri/kanan sejajar margin samping
+        const gaya = getComputedStyle(x);
+        const posisi = (sel: string, sisi: "top" | "bottom", pad: string) => {
+          const b = x.querySelector<HTMLElement>(sel);
+          if (!b) return;
+          b.style[sisi] = `${(parseFloat(pad) || 0) / 2}px`;
+          b.style.left = gaya.paddingLeft;
+          b.style.right = gaya.paddingRight;
+        };
+        posisi(":scope > .kk-baris.kepala", "top", gaya.paddingTop);
+        posisi(":scope > .kk-baris.kaki", "bottom", gaya.paddingBottom);
       });
     };
     const jadwal = () => { if (!antre) antre = requestAnimationFrame(ukur); };
@@ -151,31 +162,47 @@ export function JendelaCetak({
     return () => { mo.disconnect(); if (antre) cancelAnimationFrame(antre); };
   }, [kk]);
 
-  async function unduhPdf() {
+  const infoKK: InfoKK = { ...kk, sekolah: sekolah.data?.nama, judul: judul.replace(/^Pratinjau:\s*/i, ""), kelas: info?.kelas, semester: info?.semester };
+
+  /**
+   * Bentuk setiap kertas sebagai gambar: lembar dipotong per kertas (di batas baris), lalu kepala & kaki
+   * digambar di tengah area margin atas/bawah SETIAP kertas. Dipakai Unduh PDF dan Cetak (bila kepala/kaki aktif).
+   */
+  async function bangunKertas(skalaPx: number): Promise<{ url: string; datar: boolean }[]> {
     const el = area.current;
-    if (!el || pdf) return;
+    if (!el) return [];
     const hal = [...el.querySelectorAll<HTMLElement>(".halaman-cetak")];
-    if (!hal.length) return;
-    setPdf("Menyiapkan…");
+    const { domToCanvas } = await import("modern-screenshot");
     const zoomLama = el.style.zoom;
+    el.style.zoom = "1";
+    el.classList.add("sedang-diambil");
     try {
-      const [{ jsPDF }, { domToCanvas }] = await Promise.all([import("jspdf"), import("modern-screenshot")]);
-      el.style.zoom = "1";
-      await new Promise((r) => requestAnimationFrame(() => r(null)));
-      let dok: InstanceType<typeof jsPDF> | null = null;
-      for (let i = 0; i < hal.length; i++) {
-        setPdf(`Halaman ${i + 1}/${hal.length}`);
-        const sec = hal[i];
-        const lebarPx = sec.offsetWidth;
-        const tinggiKertasPx = parseFloat(getComputedStyle(sec).minHeight) || sec.offsetHeight;
-        const datar = lebarPx > tinggiKertasPx;
-        const [pw, ph] = datar ? [h, w] : [w, h];
-        const kanvas = await domToCanvas(sec, { scale: 2, backgroundColor: "#ffffff" });
-        const k = kanvas.width / lebarPx; // piksel kanvas per piksel CSS
-        const pxPerKertas = Math.round(kanvas.width * (ph / pw)); // tinggi satu kertas dalam piksel kanvas
-        const potongan = potongLembar(sec, tinggiKertasPx);
-        const bawahPx = (parseFloat(getComputedStyle(sec).paddingBottom) || 0) * k;
-        for (const [j, [y0, y1, tujuan]] of potongan.map(([a, b, t]) => [a * k, b * k, t * k]).entries()) {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+      // rencana: potongan per lembar + nomor halaman per murid (data-grup) atau seluruh dokumen
+      const rencana = hal.map((sec) => {
+        const gaya = getComputedStyle(sec);
+        const tinggiKertas = parseFloat(gaya.minHeight) || sec.offsetHeight;
+        return {
+          sec, potongan: potongLembar(sec, tinggiKertas), datar: sec.offsetWidth > tinggiKertas, grup: sec.dataset.grup ?? "*",
+          pad: { atas: parseFloat(gaya.paddingTop) || 0, bawah: parseFloat(gaya.paddingBottom) || 0, kiri: parseFloat(gaya.paddingLeft) || 0, kanan: parseFloat(gaya.paddingRight) || 0 },
+        };
+      });
+      const total = new Map<string, number>();
+      rencana.forEach((r) => total.set(r.grup, (total.get(r.grup) ?? 0) + r.potongan.length));
+      const ke = new Map<string, number>();
+      const hasil: { url: string; datar: boolean }[] = [];
+      let n = 0;
+      const semua = rencana.reduce((a, r) => a + r.potongan.length, 0);
+      for (const r of rencana) {
+        setPdf(`Menyiapkan ${n + 1}/${semua}`);
+        const lebarPx = r.sec.offsetWidth;
+        const [pw, ph] = r.datar ? [h, w] : [w, h];
+        const kanvas = await domToCanvas(r.sec, { scale: skalaPx, backgroundColor: "#ffffff" });
+        const k = kanvas.width / lebarPx;
+        const pxPerKertas = Math.round(kanvas.width * (ph / pw));
+        const meta = { murid: r.sec.dataset.murid, kelas: r.sec.dataset.kelas, nomor: r.sec.dataset.nomor };
+        for (const [j, [a, b, t]] of r.potongan.entries()) {
+          const [y0, y1, tujuan] = [a * k, b * k, t * k];
           const c = document.createElement("canvas");
           c.width = kanvas.width;
           c.height = pxPerKertas;
@@ -184,23 +211,97 @@ export function JendelaCetak({
           g.fillRect(0, 0, c.width, c.height);
           const tinggi = Math.min(y1 - y0, kanvas.height - y0);
           if (tinggi > 0) g.drawImage(kanvas, 0, y0, kanvas.width, tinggi, 0, tujuan, c.width, tinggi);
-          // lembar panjang: margin bawah (berisi kaki halaman) dari akhir lembar ditaruh di dasar halaman terakhir
-          if (potongan.length > 1 && j === potongan.length - 1 && bawahPx > 0) {
-            g.drawImage(kanvas, 0, kanvas.height - bawahPx, kanvas.width, bawahPx, 0, pxPerKertas - bawahPx, c.width, bawahPx);
+          // kepala & kaki di setiap kertas, di tengah area margin
+          if (kk.aktif) {
+            const nomor = (ke.get(r.grup) ?? 0) + 1;
+            ke.set(r.grup, nomor);
+            const halTeks = `Halaman ${nomor} dari ${total.get(r.grup)}`;
+            g.fillStyle = "#333";
+            g.font = `${(8.5 * 96 / 72) * k}px Arial, Helvetica, sans-serif`;
+            g.textBaseline = "middle";
+            const tulis = (slot: Slot3, y: number) => slot.forEach((s, i) => {
+              const teks = teksSlot(s, infoKK, meta, halTeks);
+              if (!teks) return;
+              g.textAlign = i === 0 ? "left" : i === 1 ? "center" : "right";
+              const x = i === 0 ? r.pad.kiri * k : i === 1 ? c.width / 2 : c.width - r.pad.kanan * k;
+              g.fillText(teks, x, y, (c.width - (r.pad.kiri + r.pad.kanan) * k) / (i === 1 ? 2.2 : 2.6));
+            });
+            tulis(kk.kepala, (r.pad.atas * k) / 2);
+            tulis(kk.kaki, c.height - (r.pad.bawah * k) / 2);
+          } else if (r.potongan.length > 1 && j === r.potongan.length - 1) {
+            const bawahPx = r.pad.bawah * k;
+            if (bawahPx > 0) g.drawImage(kanvas, 0, kanvas.height - bawahPx, kanvas.width, bawahPx, 0, pxPerKertas - bawahPx, c.width, bawahPx);
           }
-          const gambar = c.toDataURL("image/jpeg", 0.9);
-          if (!dok) dok = new jsPDF({ unit: "mm", format: [w, h], orientation: datar ? "landscape" : "portrait", compress: true });
-          else dok.addPage([w, h], datar ? "landscape" : "portrait");
-          dok.addImage(gambar, "JPEG", 0, 0, pw, ph, undefined, "FAST");
+          hasil.push({ url: c.toDataURL("image/jpeg", 0.92), datar: r.datar });
+          n++;
         }
-        await new Promise((r) => setTimeout(r, 0));
+        await new Promise((res) => setTimeout(res, 0));
+      }
+      return hasil;
+    } finally {
+      el.style.zoom = zoomLama;
+      el.classList.remove("sedang-diambil");
+    }
+  }
+
+  async function unduhPdf() {
+    if (pdf) return;
+    setPdf("Menyiapkan…");
+    try {
+      const [{ jsPDF }, kertasGambar] = await Promise.all([import("jspdf"), bangunKertas(2)]);
+      if (!kertasGambar.length) return;
+      setPdf("Menyimpan…");
+      let dok: InstanceType<typeof jsPDF> | null = null;
+      for (const kg of kertasGambar) {
+        const [pw, ph] = kg.datar ? [h, w] : [w, h];
+        if (!dok) dok = new jsPDF({ unit: "mm", format: [w, h], orientation: kg.datar ? "landscape" : "portrait", compress: true });
+        else dok.addPage([w, h], kg.datar ? "landscape" : "portrait");
+        dok.addImage(kg.url, "JPEG", 0, 0, pw, ph, undefined, "FAST");
       }
       dok?.save(`${namaBerkas(judul)}.pdf`);
       kabar("PDF tersimpan di folder unduhan");
     } catch (e) {
-      kabar(`PDF gagal dibuat: ${e instanceof Error ? e.message : String(e)}. Coba tombol Cetak lalu pilih "Simpan sebagai PDF".`, "salah");
+      kabar(`PDF gagal dibuat: ${e instanceof Error ? e.message : String(e)}`, "salah");
     } finally {
-      el.style.zoom = zoomLama;
+      setPdf(null);
+    }
+  }
+
+  /** Cetak: tanpa kepala/kaki → cetak biasa (cepat). Dengan kepala/kaki → cetak kertas yang sudah dibentuk. */
+  async function cetak() {
+    if (pdf) return;
+    if (!kk.aktif) { window.print(); return; }
+    setPdf("Menyiapkan…");
+    let bersih = () => {};
+    try {
+      const kertasGambar = await bangunKertas(2.2);
+      if (!kertasGambar.length) return;
+      setPdf("Membuka printer…");
+      const wadah = document.createElement("div");
+      wadah.className = "cetak-gambar";
+      const gambar = kertasGambar.map((kg) => {
+        const img = new Image();
+        img.src = kg.url;
+        img.className = kg.datar ? "datar" : "tegak";
+        img.style.width = `${kg.datar ? h : w}mm`;
+        img.style.height = `${kg.datar ? w : h}mm`;
+        wadah.appendChild(img);
+        return img;
+      });
+      const gaya = document.createElement("style");
+      gaya.textContent = `@page tegak { size: ${w}mm ${h}mm; margin: 0; } @page datar { size: ${h}mm ${w}mm; margin: 0; }`;
+      document.head.appendChild(gaya);
+      document.body.appendChild(wadah);
+      document.body.classList.add("cetak-gambar-aktif");
+      bersih = () => { wadah.remove(); gaya.remove(); document.body.classList.remove("cetak-gambar-aktif"); };
+      await Promise.all(gambar.map((i) => i.decode().catch(() => null)));
+      window.addEventListener("afterprint", () => bersih(), { once: true });
+      setPdf(null);
+      window.print();
+    } catch (e) {
+      bersih();
+      kabar(`Gagal menyiapkan cetak: ${e instanceof Error ? e.message : String(e)}`, "salah");
+    } finally {
       setPdf(null);
     }
   }
@@ -228,7 +329,7 @@ export function JendelaCetak({
           <AksiCetak ikon={<PanelBottom size={22} />} label="Kepala & kaki halaman" aktif={kk.aktif || panel} onClick={() => setPanel((p) => !p)} />
           {aksi}
           <AksiCetak ikon={pdf ? <Loader2 size={20} className="putar" /> : <FileDown size={20} />} label={pdf ?? "Unduh PDF"} warna="merah" teks disabled={Boolean(pdf)} onClick={unduhPdf} />
-          <AksiCetak ikon={<Printer size={20} />} label="Cetak" warna="biru" teks disabled={Boolean(pdf)} onClick={() => window.print()} />
+          <AksiCetak ikon={<Printer size={20} />} label="Cetak" warna="biru" teks disabled={Boolean(pdf)} onClick={cetak} />
           <button className="jc-tutup" onClick={tutup} aria-label="Tutup pratinjau" title="Tutup (Esc)"><X size={28} /></button>
         </div>
         {panel && (
@@ -256,7 +357,7 @@ export function JendelaCetak({
       </header>
       <div className="jc-badan" ref={badan}>
         <div className="pratinjau jc-kertas">
-          <KonteksKK.Provider value={{ ...kk, sekolah: sekolah.data?.nama, judul: judul.replace(/^Pratinjau:\s*/i, ""), kelas: info?.kelas, semester: info?.semester }}>
+          <KonteksKK.Provider value={infoKK}>
             <div ref={area} className={"area-cetak " + kelas} style={{ zoom, ...gaya }}>{children}</div>
           </KonteksKK.Provider>
         </div>

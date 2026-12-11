@@ -139,3 +139,19 @@
   .jc-baris-slot select { min-width: 0; width: 100%; }
   .jc-baris-slot label { flex: 1 1 30%; }
 }
+
+/* saat kertas dibentuk menjadi gambar, kepala/kaki digambar ulang per kertas */
+.sedang-diambil .kk-baris { display: none !important; }
+.kk-baris.kepala { transform: translateY(-50%); }
+.kk-baris.kaki { transform: translateY(50%); }
+
+/* cetak kertas yang sudah dibentuk (kepala & kaki di setiap kertas) */
+.cetak-gambar { display: none; }
+@media print {
+  body.cetak-gambar-aktif #root, body.cetak-gambar-aktif .jendela-cetak { display: none !important; }
+  body.cetak-gambar-aktif .cetak-gambar { display: block !important; visibility: visible !important; }
+  body.cetak-gambar-aktif .cetak-gambar img { display: block; visibility: visible !important; break-after: page; margin: 0; }
+  body.cetak-gambar-aktif .cetak-gambar img:last-child { break-after: auto; }
+  body.cetak-gambar-aktif .cetak-gambar img.tegak { page: tegak; }
+  body.cetak-gambar-aktif .cetak-gambar img.datar { page: datar; }
+}
